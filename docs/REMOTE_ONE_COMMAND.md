@@ -85,3 +85,28 @@ are still dependent on the GPU node and must be verified from the resulting logs
 ### CUDAARCHS_BACKUP unbound variable during Conda package installation
 
 Conda CUDA activation/deactivation hooks may read unset backup variables under strict Bash nounset. The launcher disables nounset only while invoking Conda and restores it after each operation. The CUDA versioned channel and explicit compiler/nvcc pins avoid accidentally installing a CUDA 13.3 compiler alongside PyTorch cu124. Existing Conda environments are reused; full GPU generation and rendering still need real node validation.
+
+### CUDA runtime headers missing in nvdiffrast extension build
+
+For Conda-provided CUDA, nvcc can exist even when its runtime headers are not
+on the compiler's search path. NVIDIA packages put cuda_runtime.h under
+$CONDA_PREFIX/targets/x86_64-linux/include instead of $CUDA_HOME/include.
+The worker now checks the exact header and exports CUDA_INC_PATH, CPATH,
+C_INCLUDE_PATH and CPLUS_INCLUDE_PATH for CUDA and host C++ compiler builds.
+If the development runtime is absent or mismatched, it pins cudart-dev and
+cudart 12.4.127 from NVIDIA's CUDA 12.4.1 label. A real nvcc preprocess
+probe must pass before nvdiffrast is built.
+
+CUDA 12.4 supports GCC up to major version 13. A Conda GCC 15 toolchain is
+not compatible; the worker searches for GCC/G++ 13, 12 or 11 and exports
+CC, CXX and NVCC_CCBIN. Install gcc-13 and g++-13 if no compatible compiler
+exists. This does not disable NVIDIA's version checking.
+
+Interrupted upstream builds leave /tmp/extensions/nvdiffrast populated. The
+launcher will verify the original Git remote, the pinned nvdiffrast commit,
+and absence of modified tracked files, then reinstall from that checkout
+instead of executing a failing duplicate git clone. Other extension origins
+are similarly checked. No directories are blindly removed.
+
+These are offline-tested installer improvements, not evidence that a real
+H100 CUDA extension build or Godot runtime capture has completed.

@@ -68,7 +68,7 @@ grep -Fq "'flash-attn==2.7.3' --no-build-isolation" "$NODE"
 grep -Fq "'flash-attn==2.7.3' --no-build-isolation" "$FORGE"
 grep -Fq 'INSTALL_MARKER=' "$NODE"
 grep -Fq "source ./setup.sh --basic" "$NODE"
-grep -Fq "source ./setup.sh --nvdiffrast" "$NODE"
+grep -Fq "trellis_extension --nvdiffrast nvdiffrast" "$NODE"
 if grep -Eq 'source ./setup.sh.*--flash-attn' "$NODE" "$FORGE"; then
   echo 'Regression: default upstream flash-attn isolated build reintroduced' >&2
   exit 1
@@ -82,7 +82,7 @@ printf 'PASS: resumable CUDA setup and flash-attn no-build-isolation regression 
 python3 - "$NODE" "$TEMP/cuda-toolkit-block.sh" <<'PY_CUDA_BLOCK'
 import pathlib,sys
 s=pathlib.Path(sys.argv[1]).read_text()
-block=s.split("  STAGE='cuda_toolkit'\n",1)[1].split("\n  STAGE='install_trellis_basic'",1)[0]
+block=s.split("  STAGE='cuda_toolkit'\n",1)[1].split("\n  STAGE='cuda_headers_preflight'",1)[0]
 assert "set +u\n    conda install" in block
 assert "set -u\n    export CUDA_HOME" in block
 assert "cuda-nvcc=12.4.131" in block
@@ -120,3 +120,97 @@ NVCC12
   [[ "$("$CONDA_PREFIX/bin/nvcc" --version)" == *'release 12.4,'* ]] || exit 77
 )
 printf 'PASS: Conda hook nounset and CUDA 12.4 compiler pin mock regression\n'
+
+# Conda CUDA target-specific headers: test real installer block with fake nvcc.
+python3 - "$NODE" "$TEMP/cuda-header-block.sh" <<'PY_HEADERS_BLOCK'
+from pathlib import Path
+import sys
+script=Path(sys.argv[1]).read_text()
+block=script.split("  STAGE='cuda_headers_preflight'\n",1)[1].split("\n  STAGE='install_trellis_basic'",1)[0]
+assert "targets/x86_64-linux/include" in block
+assert "export CPATH=" in block
+assert "cuda-cudart-dev=12.4.127" in block
+assert 'nvcc" -E "$CUDA_PROBE"' in block
+Path(sys.argv[2]).write_text(block+"\n")
+PY_HEADERS_BLOCK
+(
+  set -Eeuo pipefail
+  export WORK="$TEMP" CONDA_PREFIX="$TEMP/header-env" CUDA_HOME="$TEMP/header-env"
+  mkdir -p "$CONDA_PREFIX/bin" "$CONDA_PREFIX/targets/x86_64-linux/include"
+  cat > "$CONDA_PREFIX/bin/nvcc" <<'MOCK_NVCC_HEADER'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == '-E' && "$3" == '-o' ]] || exit 31
+[[ "$(head -n 1 "$2")" == '#include <cuda_runtime.h>' ]] || exit 32
+[[ -f "${CPATH%%:*}/cuda_runtime.h" ]] || exit 33
+[[ "$CUDA_INC_PATH" == "${CPATH%%:*}" ]] || exit 34
+MOCK_NVCC_HEADER
+  chmod +x "$CONDA_PREFIX/bin/nvcc"
+  cat > "$CONDA_PREFIX/bin/gcc-13" <<'MOCK_GCC'
+#!/usr/bin/env bash
+if [[ "${1:-}" == -dumpfullversion ]]; then echo 13.2.0; else exit 0; fi
+MOCK_GCC
+  cp "$CONDA_PREFIX/bin/gcc-13" "$CONDA_PREFIX/bin/g++-13"
+  chmod +x "$CONDA_PREFIX/bin/gcc-13" "$CONDA_PREFIX/bin/g++-13"
+  export PATH="$CONDA_PREFIX/bin:$PATH"
+  conda() {
+    if [[ "$1" == list ]]; then
+      printf '[{"name":"cuda-cudart-dev","version":"12.4.127"}]\n'
+    elif [[ "$1" == install ]]; then
+      [[ "$-" != *u* ]] || { echo 'Conda invoked with nounset enabled' >&2; return 37; }
+      [[ "$*" == *'cuda-cudart-dev=12.4.127'* ]] || return 38
+      printf '/* CUDA 12.4 repair fixture */\n' > "$CONDA_PREFIX/targets/x86_64-linux/include/cuda_runtime.h"
+    elif [[ "$1" == activate ]]; then
+      [[ "$-" != *u* ]] || return 39
+    else
+      return 40
+    fi
+  }
+  printf '/* mocked CUDA 12.4 dev header */\n' > "$CONDA_PREFIX/targets/x86_64-linux/include/cuda_runtime.h"
+  source "$TEMP/cuda-header-block.sh"
+  [[ "$CUDA_HEADERS" == "$CONDA_PREFIX/targets/x86_64-linux/include" ]] || exit 35
+  [[ "$CC" == "$CONDA_PREFIX/bin/gcc-13" && "$CXX" == "$CONDA_PREFIX/bin/g++-13" ]] || exit 43
+  [[ ! -e "$TEMP"/cuda-header-probe.*.cu ]] || exit 36
+  rm "$CUDA_HEADERS/cuda_runtime.h"
+  unset CUDA_INC_PATH CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+  source "$TEMP/cuda-header-block.sh"
+  [[ "$-" == *u* && -f "$CUDA_HEADERS/cuda_runtime.h" ]] || exit 40
+)
+printf 'PASS: CUDA header visibility, nvcc preflight, GCC selection and pinned repair mock\n'
+
+# Verify resumption from an interrupted upstream extension clone, no network.
+python3 - "$NODE" "$TEMP/reuse-extension.sh" <<'PY_EXTENSION_BLOCK'
+from pathlib import Path
+import sys
+script=Path(sys.argv[1]).read_text()
+body=script.split('  trellis_extension() {\n',1)[1].split('\n  trellis_extension --nvdiffrast',1)[0]
+body=body.replace('"/tmp/extensions/$leaf"','"$TEMP/test-extensions/$leaf"')
+assert 'remote get-url origin' in body
+assert 'git -C "$location" status --porcelain --untracked-files=no' in body
+assert '253ac4fcea7de5f396371124af597e6cc957bfae' in body
+Path(sys.argv[2]).write_text('trellis_extension() {\n'+body+'\n')
+PY_EXTENSION_BLOCK
+(
+  set -Eeuo pipefail
+  export WORK="$TEMP" TEMP
+  dir="$TEMP/test-extensions/nvdiffrec"
+  mkdir -p "$dir" "$TEMP/source/TRELLIS.2"
+  git -C "$dir" init -q
+  git -C "$dir" config user.name 'Mock Repo'
+  git -C "$dir" config user.email 'mock@example.invalid'
+  git -C "$dir" remote add origin https://github.com/JeffreyXiang/nvdiffrec.git
+  printf 'fixture\n' > "$dir/README.md"
+  git -C "$dir" add README.md
+  git -C "$dir" -c commit.gpgsign=false commit -qm fixture
+  python() { printf '%s\n' "$*" >> "$TEMP/pip-calls"; }
+  source "$TEMP/reuse-extension.sh"
+  trellis_extension --nvdiffrec nvdiffrec https://github.com/JeffreyXiang/nvdiffrec.git
+  grep -Fq -- "-m pip install $dir --no-build-isolation" "$TEMP/pip-calls"
+  before="$(wc -l < "$TEMP/pip-calls")"
+  git -C "$dir" remote set-url origin https://invalid.example/untrusted.git
+  if trellis_extension --nvdiffrec nvdiffrec https://github.com/JeffreyXiang/nvdiffrec.git; then
+    echo 'Untrusted existing extension origin was accepted' >&2; exit 41
+  fi
+  [[ "$(wc -l < "$TEMP/pip-calls")" == "$before" ]] || exit 42
+)
+printf 'PASS: Existing extension checkout origin verification and safe resume mock\n'
