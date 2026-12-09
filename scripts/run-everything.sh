@@ -9,7 +9,7 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
-  --mode demo|world|assets   Choose demo, custom Godot world, or neural asset collection
+  --mode demo|world|assets|resume   Generate, or resume rendering (prompt = existing world slug)
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --quality draft|quality|ultra  Default: quality
   --assets N            Generate N neural world assets, 1..18 (default: 3)
@@ -53,7 +53,11 @@ if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets ]] || { echo 'Invalid --mode' >&2; exit 2; }
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume ]] || { echo 'Invalid --mode' >&2; exit 2; }
+if [[ "$MODE" == resume ]]; then
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
+  SKIP_SETUP=1
+fi
 [[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }

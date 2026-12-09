@@ -32,6 +32,7 @@ MENU = (
     ("8", "Hugging Face logout", "Remove token from node; revoke online separately"),
     ("9", "Live node logs", "Follow runtime logs over SSH (Ctrl+C exits)"),
     ("0", "Local results", "Show local screenshot, video and ZIP locations"),
+    ("r", "Resume world render", "Reuse existing generated assets; capture + transfer only"),
     ("q", "Quit", "Exit without stopping other terminal jobs"),
 )
 
@@ -129,9 +130,9 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
             "--planner", "deterministic" if mode == "assets" else session.planner,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
-    if session.skip_setup:
+    if session.skip_setup or mode == "resume":
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack"}[mode])
+    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
 
 
@@ -190,6 +191,12 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
     elif key == "5":
         prompt = prompt_line(screen, "Describe the unique 3D object(s), materials, and style:")
         if prompt: launch(screen, session, "assets", prompt)
+    elif key == "r":
+        slug = prompt_line(screen, "Existing remote world slug (for example neon-burnout-midnight-times-square):")
+        if re.fullmatch(r"[a-z0-9-]{1,64}", slug):
+            launch(screen, session, "resume", slug)
+        elif slug:
+            session.note = "Invalid world slug."
     elif key == "6": settings(screen, session)
     elif key == "7":
         if not session.target: session.note = "Set the node first (1)."

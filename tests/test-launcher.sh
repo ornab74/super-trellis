@@ -450,3 +450,6 @@ python3 "$ROOT/tests/test_dino_compat.py"
 
 # Offline ONNX background model pins, real alpha contract and local-config adapter.
 python3 "$ROOT/tests/test_background_removal.py"
+
+# Render recovery contracts (synthetic fixtures).
+python3 "$ROOT/tests/test_godot_recovery.py"

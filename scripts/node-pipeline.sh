@@ -12,7 +12,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume ]] || exit 2
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || exit 2
 
@@ -110,6 +110,72 @@ git -C "$REPO" checkout --detach "$SOURCE_COMMIT"
 [[ "$(git -C "$REPO" rev-parse HEAD)" == "$SOURCE_COMMIT" ]] || exit 3
 FORGE="$REPO/forge/trellis_forge.py"
 [[ -f "$FORGE" && -f "$REPO/forge/hayabusa_reference.png" ]] || { echo 'Source or Hayabusa image absent from repo' >&2; exit 3; }
+
+validate_render_project() {
+  python "$FORGE" --home "$WORK" godot-validate --world "$WORLD_DIR" > "$EXPORT/godot-validation.json" || return
+  python3 - "$EXPORT/godot-validation.json" <<'PY_VALID'
+import json,sys
+if json.load(open(sys.argv[1])).get('status')!='passed':raise SystemExit('Godot validation failed; see godot-import.log')
+PY_VALID
+}
+repair_render_stage() {
+  [[ "$PLANNER" == muse ]] || { echo 'Muse diagnosis disabled for deterministic planner' >&2; return 1; }
+  python -u "$FORGE" --home "$WORK" muse-repair-godot --world "$WORLD_DIR" --log "$1" --approve
+}
+render_world() {
+  STAGE='validate_actual_godot'
+  python "$FORGE" --home "$WORK" audit-world --world "$WORLD_DIR" > "$EXPORT/world-audit.json"
+  python "$FORGE" --home "$WORK" menu-audit --world "$WORLD_DIR" > "$EXPORT/menu-audit.json"
+  python3 - "$EXPORT" <<'PY_AUDIT'
+import json,pathlib,sys
+base=pathlib.Path(sys.argv[1])
+for name in ('world-audit.json','menu-audit.json'):
+    if json.loads((base/name).read_text()).get('ok') is not True:raise SystemExit(name+' failed')
+PY_AUDIT
+  if ! validate_render_project; then
+    repair_render_stage godot-import.log
+    validate_render_project
+  fi
+  echo 'World, interface and actual Godot script checks passed'
+  STAGE='capture_real_playthrough'
+  if ! python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30; then
+    repair_render_stage godot-capture.log
+    validate_render_project
+    python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+  fi
+  STAGE='capture_real_neural_interface'
+  if ! python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30; then
+    repair_render_stage menu-capture.log
+    validate_render_project
+    python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+  fi
+  STAGE='package_project'
+  python "$FORGE" --home "$WORK" package --world "$WORLD_DIR"
+  STAGE='complete'
+  [[ -f "$WORK/captures/$WORLD_SLUG/screenshot.png" ]] || { echo 'Gameplay screenshot absent' >&2; exit 6; }
+  [[ -f "$WORK/captures/$WORLD_SLUG/playthrough.mp4" ]] || { echo 'Gameplay MP4 absent' >&2; exit 6; }
+  [[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_screenshot.png" ]] || { echo 'Menu screenshot absent' >&2; exit 6; }
+  [[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_video.mp4" ]] || { echo 'Menu MP4 absent' >&2; exit 6; }
+  [[ -f "$WORLD_DIR/menus/portal.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+  [[ -f "$WORLD_DIR/menus/selector.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+  [[ -f "$WORLD_DIR/menus/emblem.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+  echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
+}
+
+# Resume bypasses all neural generation, setup and downloads.
+if [[ "$MODE" == resume ]]; then
+  STAGE='resume_existing_world'
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ && "$SKIP_SETUP" == 1 ]] || { echo 'Resume requires an existing world slug and --skip-setup' >&2; exit 2; }
+  WORLD_SLUG="$PROMPT"
+  WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+  [[ -d "$WORLD_DIR/godot" && -f "$WORLD_DIR/run_receipt.json" ]] || { echo 'Completed world receipt not found' >&2; exit 5; }
+  export HF_HOME="$WORK/huggingface-cache"
+  [[ -x "$HOME/miniforge3/envs/trellis2/bin/python" ]] || { echo 'Existing trellis2 interpreter missing' >&2; exit 4; }
+  python() { "$HOME/miniforge3/envs/trellis2/bin/python" "$@"; }
+  python -u "$FORGE" --home "$WORK" refresh-godot-scripts --world "$WORLD_DIR"
+  render_world
+  exit 0
+fi
 
 STAGE='system_packages'
 if ((SKIP_SETUP==0)); then
@@ -606,33 +672,4 @@ WORLD_DIR="$(dirname "$WORLD_RECEIPT")"
 WORLD_SLUG="$(basename "$WORLD_DIR")"
 [[ "$WORLD_SLUG" =~ ^[a-z0-9-]{1,64}$ ]] || exit 5
 
-STAGE='validate_actual_godot'
-python "$FORGE" --home "$WORK" audit-world --world "$WORLD_DIR" > "$EXPORT/world-audit.json"
-python "$FORGE" --home "$WORK" menu-audit --world "$WORLD_DIR" > "$EXPORT/menu-audit.json"
-python "$FORGE" --home "$WORK" godot-validate --world "$WORLD_DIR" > "$EXPORT/godot-validation.json"
-python3 - "$EXPORT" <<'PY'
-import json,pathlib,sys
-base=pathlib.Path(sys.argv[1]); items={'world-audit.json':('ok',True),
-    'menu-audit.json':('ok',True),'godot-validation.json':('status','passed')}
-for file,(key,value) in items.items():
-    doc=json.loads((base/file).read_text())
-    if doc.get(key)!=value: raise SystemExit(f'{file}: {key} not {value!r}; see logs')
-print('World, interface and actual Godot engine import checks passed')
-PY
-
-STAGE='capture_real_playthrough'
-python "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
-STAGE='capture_real_neural_interface'
-python "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
-STAGE='package_project'
-python "$FORGE" --home "$WORK" package --world "$WORLD_DIR"
-
-STAGE='complete'
-[[ -f "$WORK/captures/$WORLD_SLUG/screenshot.png" ]] || { echo 'Gameplay screenshot absent' >&2; exit 6; }
-[[ -f "$WORK/captures/$WORLD_SLUG/playthrough.mp4" ]] || { echo 'Gameplay MP4 absent' >&2; exit 6; }
-[[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_screenshot.png" ]] || { echo 'Menu screenshot absent' >&2; exit 6; }
-[[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_video.mp4" ]] || { echo 'Menu MP4 absent' >&2; exit 6; }
-[[ -f "$WORLD_DIR/menus/portal.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
-[[ -f "$WORLD_DIR/menus/selector.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
-[[ -f "$WORLD_DIR/menus/emblem.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
-echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
+render_world

@@ -364,3 +364,26 @@ Sources:
 - https://huggingface.co/onnx-community/BiRefNet-ONNX/raw/main/onnx/model.onnx
 - https://pypi.org/project/onnxruntime-gpu/1.20.2/
 - https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html
+
+
+### Render-only recovery and bounded Muse diagnosis
+
+Godot scripts are explicitly checked with --check-only after import. Render
+logs are monitored for script errors and frame counts. Gameplay and menu
+captures explicitly select their respective scenes. Existing captures and
+changed generated scripts are backed up rather than discarded.
+
+With the Muse planner selected, a failed validation or render invokes the
+pinned local Muse model for a constrained JSON diagnosis. Only a reviewed
+template refresh is allowed automatically; unknown failures stop for review.
+One repair retry per failed stage is allowed. The model cannot execute code
+or shell commands. The original world and neural GLBs are preserved.
+
+Stop any previous capture before using TUI option **r: Resume world render**.
+Supply the existing world slug, or run the launcher directly:
+
+    bash scripts/run-everything.sh --ssh USER@HOST --mode resume --prompt neon-burnout-midnight-times-square --skip-setup --frames 180
+
+Resume skips all neural generation, validates scripts and assets, records
+captures, packages, and transfers results. The OpenGL compatibility renderer
+is unchanged; GPU-accelerated Godot rendering is a separate task.
