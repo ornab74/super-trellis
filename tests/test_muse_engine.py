@@ -112,4 +112,74 @@ class MuseTests(unittest.TestCase):
         for patch_ in ({'seed':True},{'cell_size_m':1000},{'genre':'platformer'},{'bad':1}):
             with self.assertRaises(ValueError):m.check_schema({**PLAN, **patch_}, m.PLAN_SCHEMA)
 
+    def test_local_blueprint_repairs_preserve_original_and_pass_first_attempt(self):
+        from copy import deepcopy
+        def entity(id_, controller, controllable, size, caps):
+            return dict(id=id_, label=id_, controller=controller, capabilities=caps,
+                        spawn=[0,0,0], size=size, visual_scale=[1,1,1],
+                        asset_prompt='Detailed isolated studio reference of this object',
+                        description='Prototype object', dialogue='', controllable=controllable, collidable=True)
+        original = dict(title='Rain ride', entities=[
+            entity('player_asset','vehicle',True,[1,1,3],['drive','burnout']),
+            entity('a_garage','static',False,[4,3,5],['open']),
+            entity('b_facade','static',False,[12,61,8],['inspect'])],
+            objectives=[dict(action='open',target='a_garage',description='Open garage'),
+                        dict(action='reach',target='b_facade',description='Reach the facade')])
+        unchanged = deepcopy(original)
+        schema=m.blueprint_schema(['drive','burnout','open','inspect'],['vehicle','static'])
+        calls=[]
+        def fake(payload):
+            calls.append(payload)
+            return completion(json.dumps(original),reasoning='not included in audit')
+        with tempfile.TemporaryDirectory() as td:
+            audit=Path(td)/'muse_blueprint_audit.json'
+            repaired=m.request_json(m.BLUEPRINT_POLICY,'Rain ride',schema,stage='gameplay_blueprint',
+                                    semantic=m.blueprint_semantics,transport=fake,repair=m.repair_blueprint,audit_path=audit)
+            self.assertEqual(len(calls),1)
+            self.assertEqual(original,unchanged)
+            self.assertEqual(repaired['entities'][2]['size'],[12,30,8])
+            self.assertEqual(repaired['entities'][0],original['entities'][0])
+            self.assertEqual(repaired['objectives'][1]['target'],'')
+            self.assertIn('110 m',repaired['objectives'][1]['description'])
+            report=json.loads(audit.read_text())
+            attempt=report['attempts'][0]
+            self.assertEqual(attempt['status'],'accepted')
+            self.assertEqual(attempt['original_proposal'],original)
+            self.assertEqual(attempt['accepted_proposal'],repaired)
+            self.assertEqual(len(attempt['repairs']),2)
+            self.assertNotIn('not included in audit',audit.read_text())
+            m.check_schema(repaired,schema)
+            m.blueprint_semantics(repaired)
+
+    def test_repairs_never_hide_invalid_actor_or_malformed_static_geometry(self):
+        for size,controller,controllable in [([1,31,2],'vehicle',True),([1,301,2],'static',False),
+               ([1,-2,2],'static',False),([True,60,2],'static',False),([1,60],'static',False)]:
+            original={'entities':[{'controller':controller,'controllable':controllable,'size':size}]}
+            result,changes=m.repair_blueprint(original)
+            self.assertEqual(result,original)
+            self.assertEqual(changes,[])
+        invalid={'objectives':[{'action':'reach','target':7,'description':'Travel'}]}
+        self.assertEqual(m.repair_blueprint(invalid),(invalid,[]))
+        invalid={'objectives':[{'action':'open','target':'nonexistent','description':'Open'}]}
+        self.assertEqual(m.repair_blueprint(invalid),(invalid,[]))
+
+    def test_strict_json_rejects_duplicates_and_nonfinite_values(self):
+        for raw in ['{"a":1,"a":2}','{"a":NaN}','{"a":1e999}']:
+            with self.assertRaises(ValueError):m.strict_plan_json(raw)
+
+    def test_audit_preserves_rejected_then_accepted_final_proposals(self):
+        calls=[]
+        invalid={**PLAN,'cell_size_m':1000}
+        def fake(payload):
+            calls.append(payload)
+            return completion(json.dumps(invalid if len(calls)==1 else PLAN))
+        with tempfile.TemporaryDirectory() as td:
+            audit=Path(td)/'world.json'
+            self.assertEqual(m.request_json(m.PLAN_POLICY,'test',m.PLAN_SCHEMA,stage='world',transport=fake,audit_path=audit),PLAN)
+            attempts=json.loads(audit.read_text())['attempts']
+            self.assertEqual([x['status'] for x in attempts],['rejected','accepted'])
+            self.assertEqual(attempts[0]['original_proposal'],invalid)
+            self.assertIn('outside supported bounds',attempts[0]['error'])
+            self.assertEqual(attempts[1]['accepted_proposal'],PLAN)
+
 if __name__ == '__main__':unittest.main()

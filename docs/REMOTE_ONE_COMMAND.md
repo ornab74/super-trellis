@@ -250,3 +250,26 @@ exit 120 can indicate a standard-stream flush error, but it is not definitive
 evidence of an SSH fault. A fresh node needs setup enabled until its model
 locks exist. The worker preserves already downloaded bytes and continues to
 require publisher hashes. No node address or credentials are stored in source.
+
+
+### Muse blueprint validation and bounded local repair
+
+GPU/DFlash throughput does not guarantee a valid game blueprint. For
+recoverable, well-typed output differences, Forge now normalizes static
+prop collider dimensions into the engine's 0.15..30 m per-axis limits
+(original dimensions must be positive and no larger than 300 m). The mesh
+itself and player actor dimensions are not silently changed. A named
+target on a cumulative-distance reach objective is cleared and the
+displayed objective is made consistent with the current Godot distance
+trigger (55 m times the one-based objective index). Other interactions
+are not invented or rewritten. The schema and semantic checks still run
+after repair; invalid actor geometry, unsupported actions, missing or
+incompatible targets, duplicate JSON keys, non-finite values and truncated
+completions are not accepted. Each attempt's final JSON, actual reported
+metrics, repairs and accepted/rejected status are retained in the generated
+world's muse_blueprint_audit.json; separate reasoning content is excluded.
+The normal SSH results transfer includes the receipt. No node addresses or
+credentials are committed. The focused offline Muse suite has 13 tests,
+including a fixture reproducing oversized static props and named reach
+targets; GPU generation and Godot rendering must still be validated on the
+actual node.

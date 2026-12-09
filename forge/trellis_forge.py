@@ -663,12 +663,13 @@ def validate_blueprint(data: dict, prompt: str, plan: dict) -> dict:
         "capability_contract":"validated finite action vocabulary; gaps reported, never code-generated"}
 
 
-def muse_blueprint(prompt:str,plan:dict,*,port:int=8000,timeout:int=300)->dict:
+def muse_blueprint(prompt:str,plan:dict,*,port:int=8000,timeout:int=300,audit_path:Path|None=None)->dict:
     engine=_muse_engine()
     brief="User game brief: "+prompt[:3000]+"\nValidated district plan: "+json.dumps(plan,ensure_ascii=False)
     proposal=engine.request_json(engine.BLUEPRINT_POLICY,brief,engine.blueprint_schema(IMPLEMENTED_CAPS,CONTROLLERS),
                                  stage="gameplay_blueprint",port=port,budget=8192,timeout=max(timeout,300),
-                                 semantic=engine.blueprint_semantics)
+                                 semantic=engine.blueprint_semantics,repair=engine.repair_blueprint,
+                                 audit_path=audit_path)
     result=validate_blueprint(proposal,prompt,plan)
     result["source"]="muse_glimmer_gpu_dflash_structured_local_endpoint"
     return result
@@ -731,7 +732,8 @@ def build_game(root:Path,prompt:str,*,planner:str="deterministic",seed:int=42,po
     world_dir=create_world(root,prompt,planner=planner,port=port,seed=seed)
     world=read_json(world_dir/"world.json",ceiling=8*1024*1024)
     plan=world["plan"]
-    blueprint=(muse_blueprint(prompt,plan,port=port) if planner=="muse" else default_blueprint(prompt,plan))
+    blueprint=(muse_blueprint(prompt,plan,port=port,audit_path=world_dir/"muse_blueprint_audit.json")
+               if planner=="muse" else default_blueprint(prompt,plan))
     blueprint=validate_blueprint(blueprint,prompt,plan)
     if len(blueprint["entities"])>max_entities:blueprint["entities"]=blueprint["entities"][:max_entities]
     world["blueprint"]=blueprint

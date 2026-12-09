@@ -249,7 +249,7 @@ def blueprint_schema(caps, controllers):
         "objectives": array(obj({"action": enum(OBJECTIVES), "target": string(48, 0), "description": string(140)}), 2, 5)})
 
 
-BLUEPRINT_POLICY = """Act as a senior gameplay systems designer, environment artist, physics integrator and neural asset art director. Produce a specific small playable vertical slice from the user's brief and validated district plan. Design a coherent spatial experience rather than a list of random props: a clear start, meaningful nearby interactions, then movement toward a payoff. The existing Godot compiler is deterministic and does not execute generated scripts. Keep all positions in meters, Y up, objects grounded (aircraft may start above ground), distinct and within the starting district; leave traversable streets clear. Each object needs plausible collision dimensions [width,height,depth], a positive visual scale, and a stable lower-case ID. Include exactly one primary controllable actor, id player_asset, with the correct vehicle/aircraft/watercraft/character controller, usable movement capabilities and start near the center street. Other objects should be static interactables unless truly needed. Prioritize the first two important props with IDs a_... and b_... so the default 3-asset GPU budget generates the hero and high-value props first. A single neural asset is an isolated object, not an entire scene. Give every asset_prompt 25-300 characters describing silhouette, construction, materials, palette, distinctive details, real-world scale, full visible subject, and clean three-quarter studio framing; no captions, watermarks, scenery, or multi-object collage. Specify short descriptions and dialogue only when meaningful. Use ONLY the allowed capability and controller enums. Do not promise skeletal rigging, advanced physics, damage simulation, swimming or other unsupported mechanics. Design 2-5 ordered objectives that the existing runtime can actually trigger: reach is cumulative travel distance, target empty; burnout requires a vehicle with burnout capability; attack/shoot require a controllable actor with the matching capability and a damageable static target. Other objectives use nearby static interaction targets with matching capabilities. The engine chooses the first matching action in this order: open, collect, pick_up, talk, activate, operate, toggle, use, inspect, damage, repair. Ensure that choice matches the objective, rather than asking the player to perform an unreachable action. Never fabricate real-world maps. Return one final JSON object conforming to the schema; no tools, scripts, paths, URLs, markdown, or prose outside JSON."""
+BLUEPRINT_POLICY = """Act as a senior gameplay systems designer, environment artist, physics integrator and neural asset art director. Produce a specific small playable vertical slice from the user's brief and validated district plan. Design a coherent spatial experience rather than a list of random props: a clear start, meaningful nearby interactions, then movement toward a payoff. The existing Godot compiler is deterministic and does not execute generated scripts. Keep all positions in meters, Y up, objects grounded (aircraft may start above ground), distinct and within the starting district; leave traversable streets clear. Each object needs plausible collision dimensions [width,height,depth], a positive visual scale, and a stable lower-case ID. Include exactly one primary controllable actor, id player_asset, with the correct vehicle/aircraft/watercraft/character controller, usable movement capabilities and start near the center street. Other objects should be static interactables unless truly needed. Prioritize the first two important props with IDs a_... and b_... so the default 3-asset GPU budget generates the hero and high-value props first. A single neural asset is an isolated object, not an entire scene. Give every asset_prompt 25-300 characters describing silhouette, construction, materials, palette, distinctive details, real-world scale, full visible subject, and clean three-quarter studio framing; no captions, watermarks, scenery, or multi-object collage. Specify short descriptions and dialogue only when meaningful. COLLIDER LIMIT: every size component MUST be between 0.15 and 30 meters, inclusive. Large district skyscrapers belong to the cell generator, not individual collidable props; use a bounded entrance, sign, kiosk, or facade fragment for a landmark. A travel-distance objective MUST have target equal to the empty string, not a landmark ID. For example {"action":"reach","target":"","description":"Drive through the district to the next distance checkpoint"}. The runtime checks total distance > 55 times the one-based objective index. Use ONLY the allowed capability and controller enums. Do not promise skeletal rigging, advanced physics, damage simulation, swimming or other unsupported mechanics. Design 2-5 ordered objectives that the existing runtime can actually trigger: reach is cumulative travel distance, target empty; burnout requires a vehicle with burnout capability; attack/shoot require a controllable actor with the matching capability and a damageable static target. Other objectives use nearby static interaction targets with matching capabilities. The engine chooses the first matching action in this order: open, collect, pick_up, talk, activate, operate, toggle, use, inspect, damage, repair. Ensure that choice matches the objective, rather than asking the player to perform an unreachable action. Never fabricate real-world maps. Return one final JSON object conforming to the schema; no tools, scripts, paths, URLs, markdown, or prose outside JSON."""
 
 
 def check_schema(value, schema, path="$"):
@@ -316,7 +316,82 @@ def blueprint_semantics(data):
     return data
 
 
-def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None):
+def repair_blueprint(data):
+    """Repair only well-typed, recoverable differences from the engine contract.
+
+    This is not a substitute for schema and semantic validation. The input is
+    preserved; unknown capabilities, missing objects, malformed vectors and
+    unreasonable/controllable actor dimensions must still fail validation.
+    """
+    from copy import deepcopy
+    result = deepcopy(data)
+    repairs = []
+    if not isinstance(result, dict):
+        return result, repairs
+    entities = result.get("entities")
+    if isinstance(entities, list):
+        for index, entity in enumerate(entities):
+            if not isinstance(entity, dict) or entity.get("controller") != "static" or entity.get("controllable") is not False:
+                continue
+            size = entity.get("size")
+            if (not isinstance(size, list) or len(size) != 3
+                    or any(type(v) not in (int, float) or not 0 < v <= 300 for v in size)):
+                continue
+            fitted = [min(30, max(.15, v)) for v in size]
+            if fitted != size:
+                entity["size"] = fitted
+                repairs.append({"path": f"$.entities[{index}].size", "before": size, "after": fitted,
+                                "reason": "Static prop collider limited to 0.15..30 m per axis; visual mesh is separate"})
+    objectives = result.get("objectives")
+    if isinstance(objectives, list):
+        for index, goal in enumerate(objectives):
+            if not isinstance(goal, dict) or goal.get("action") != "reach":
+                continue
+            target, description = goal.get("target"), goal.get("description")
+            if not isinstance(target, str) or not 0 < len(target) <= 48 or not isinstance(description, str) or not 0 < len(description) <= 140:
+                continue
+            goal["target"] = ""
+            # The current Godot runtime checks cumulative distance, not a named destination.
+            goal["description"] = f"Travel more than {55 * (index + 1)} m in total to complete the distance checkpoint."
+            repairs.append({"path": f"$.objectives[{index}]", "before": {"target": target, "description": description},
+                            "after": {"target": "", "description": goal["description"]},
+                            "reason": "Reach is a cumulative travel-distance action, not a named-target trigger"})
+    return result, repairs
+
+
+def write_planning_audit(path, stage, attempts):
+    """Atomic private JSON receipt: final proposals only, never reasoning or credentials."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".muse-plan-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump({"stage": stage, "attempts": attempts}, out, indent=2, ensure_ascii=False, allow_nan=False)
+            out.write("\n")
+        os.replace(temp, path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def strict_plan_json(content):
+    def finite_float(raw):
+        value = float(raw)
+        if not math.isfinite(value):
+            raise ValueError("Non-finite numeric value in Muse JSON")
+        return value
+    def invalid_constant(raw):
+        raise ValueError("Invalid JSON numeric constant: " + raw)
+    def unique_pairs(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError("Duplicate JSON object key")
+            value[key] = item
+        return value
+    return json.loads(content, parse_float=finite_float, parse_constant=invalid_constant, object_pairs_hook=unique_pairs)
+
+
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None):
     """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
     if transport is None:
         def transport(payload):
@@ -329,8 +404,10 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             return json.loads(raw)
     failure = ""
     use_schema = True
+    audit = []
     for attempt in range(3):
         limit = min(16000, budget * (attempt + 1))
+        record = {"attempt": attempt + 1, "completion_budget": limit}
         payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
             "max_tokens": limit, "stream": False,
             "chat_template_kwargs": {"reasoning_strength": "low" if attempt else "medium"},
@@ -344,6 +421,7 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             content = message.get("content")
             timing = reply.get("timings", {})
             metrics = {k: timing[k] for k in ("predicted_per_second", "predicted_n", "draft_n", "draft_n_accepted") if k in timing and type(timing[k]) in (int, float)}
+            record.update(finish_reason=choice.get("finish_reason"), metrics=metrics)
             print(f"[Muse] {stage} finish={choice.get('finish_reason')} metrics={json.dumps(metrics)}", flush=True)
             if choice.get("finish_reason") == "length" or not isinstance(content, str) or not content.strip():
                 raise ValueError("Completion truncated or final content empty; reasoning alone is not a plan")
@@ -353,16 +431,32 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             fenced = re.fullmatch(r"```(?:json)?\s*([\s\S]*?)\s*```", content)
             if fenced:
                 content = fenced.group(1)
-            data = json.loads(content)
+            data = strict_plan_json(content)
+            if audit_path is not None:
+                record["original_proposal"] = data
+            if repair is not None:
+                data, changes = repair(data)
+                record["repairs"] = changes
+                for change in changes:
+                    print(f"[Muse] {stage}: repaired {change['path']}: {change['reason']}", flush=True)
             check_schema(data, schema)
             if semantic:
                 semantic(data)
-            return data
         except urllib.error.HTTPError as exc:
             failure = "HTTP " + str(exc.code)
             if exc.code == 400:
                 use_schema = False  # Local schema validation is still mandatory.
         except (ValueError, TypeError, KeyError, IndexError, OSError, urllib.error.URLError) as exc:
             failure = str(exc)[:200]
+        else:
+            if audit_path is not None:
+                record.update(status="accepted", accepted_proposal=data)
+                audit.append(record)
+                write_planning_audit(audit_path, stage, audit)
+            return data
+        if audit_path is not None:
+            record.update(status="rejected", error=failure)
+            audit.append(record)
+            write_planning_audit(audit_path, stage, audit)
         print(f"[Muse] {stage}: rejected response: {failure}", flush=True)
     raise RuntimeError(f"Muse {stage} could not produce a valid final JSON after 3 attempts: {failure}")
