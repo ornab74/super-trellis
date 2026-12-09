@@ -147,6 +147,34 @@ def reviewed_plan():
     motion={**DEFAULT_MOTION,"tests":"Inspect front steer hierarchy, axle roll, rear slip, hero framing, road clearance, signals and exposure. Compare modular bike against original; do not claim fused mesh articulation."}
     return {"art":art,"assets":assets,"motion":motion}
 
+# Reviewed motion profiles use radians, meters/second and dimensionless camera span.
+# Muse selects an enum; it cannot invent unsafe numbers or mix up units.
+MOTION_PRESETS = {
+    "balanced": dict(DEFAULT_MOTION),
+    "cinematic": {"lean_limit": .28, "steer_limit": .36, "burnout_slip": 5.0, "camera_span": 2.1},
+    "sport": {"lean_limit": .48, "steer_limit": .56, "burnout_slip": 9.0, "camera_span": 1.9},
+}
+
+def saved_stage(Forge, engine, path, schema, semantic=None):
+    # Older interrupted runs already have accepted proposals in the per-stage
+    # audits. Recover those instead of repeating GPU reasoning.
+    if not path.is_file():
+        return None
+    try:
+        data=Forge.read_json(path,ceiling=2*1024*1024)
+        for row in reversed(data.get("attempts",[])):
+            if row.get("status")!="accepted":
+                continue
+            result=row["accepted_proposal"]
+            engine.check_schema(result,schema)
+            if semantic:
+                semantic(result)
+            print("[advanced] Reusing accepted planning stage "+path.name,flush=True)
+            return result
+    except (ValueError,KeyError,TypeError,OSError):
+        return None
+    return None
+
 def plan(Forge, root, world, planner):
     path=world/"advanced"/"plan.json"
     if path.is_file():
@@ -162,25 +190,49 @@ def plan(Forge, root, world, planner):
         original=Forge.read_json(world/"world.json",ceiling=8*1024*1024)
         context=json.dumps({"plan":original["plan"],"blueprint":original["blueprint"],
                             "mesh_roles":ROLES,"surface_roles":SURFACES},ensure_ascii=False)
+        art_schema=engine.obj({
+            "direction":engine.string(2600,80),"materials":engine.string(1800,40),
+            "lighting":engine.enum(LIGHTS),"constraints":engine.string(1600,40)})
+        asset_schema=engine.obj({"assets":engine.array(engine.obj({
+            "role":engine.enum(set(ROLES)|set(SURFACES)),
+            "prompt":engine.string(1250,100),"review":engine.string(600,20)}),
+            len(ROLES)+len(SURFACES),len(ROLES)+len(SURFACES))})
+        motion_schema=engine.obj({"preset":engine.enum(MOTION_PRESETS),
+            "tests":engine.string(2400,80)})
+        art_path=world/"advanced"/"muse-art-audit.json"
+        asset_path=world/"advanced"/"muse-assets-audit.json"
+        motion_path=world/"advanced"/"muse-motion-preset-audit.json"
         Forge.muse_serve(root,approve=True)
         try:
-            art=engine.request_json(ART_POLICY,context,engine.obj({
-                "direction":engine.string(2600,80),"materials":engine.string(1800,40),
-                "lighting":engine.enum(LIGHTS),"constraints":engine.string(1600,40)}),
-                stage="advanced_art_direction",budget=4096,timeout=360,
-                audit_path=world/"advanced"/"muse-art-audit.json")
-            asset_schema=engine.obj({"assets":engine.array(engine.obj({
-                "role":engine.enum(set(ROLES)|set(SURFACES)),
-                "prompt":engine.string(1250,100),"review":engine.string(600,20)}),
-                len(ROLES)+len(SURFACES),len(ROLES)+len(SURFACES))})
-            assets=engine.request_json(ASSET_POLICY,context+"\nART DIRECTION:\n"+json.dumps(art),
-                asset_schema,stage="advanced_asset_director",budget=8192,timeout=600,
-                semantic=exact_roles,audit_path=world/"advanced"/"muse-assets-audit.json")
-            motion=engine.request_json(MOTION_POLICY,context+"\nART DIRECTION:\n"+json.dumps(art),
-                engine.obj({"lean_limit":engine.number(.15,.5),"steer_limit":engine.number(.25,.6),
-                    "burnout_slip":engine.number(3.,10.),"camera_span":engine.number(1.8,2.2),
-                    "tests":engine.string(2400,80)}),stage="advanced_animation_director",
-                budget=4096,timeout=360,audit_path=world/"advanced"/"muse-motion-audit.json")
+            art=saved_stage(Forge,engine,art_path,art_schema)
+            if art is None:
+                art=engine.request_json(ART_POLICY,context,art_schema,
+                    stage="advanced_art_direction",budget=4096,timeout=360,audit_path=art_path)
+            assets=saved_stage(Forge,engine,asset_path,asset_schema,exact_roles)
+            if assets is None:
+                assets=engine.request_json(ASSET_POLICY,context+"\nART DIRECTION:\n"+json.dumps(art),
+                    asset_schema,stage="advanced_asset_director",budget=8192,timeout=600,
+                    semantic=exact_roles,audit_path=asset_path)
+            chosen=saved_stage(Forge,engine,motion_path,motion_schema)
+            source="muse_preset"
+            if chosen is None:
+                try:
+                    chosen=engine.request_json(MOTION_POLICY+
+                        "\nSelect ONLY a named reviewed motion preset. Do not return numeric control values. "
+                        "Lean and steering are radians, slip is meters per second. The compiler supplies all numbers.",
+                        context+"\nART DIRECTION:\n"+json.dumps(art)+"\nREVIEWED PRESETS:\n"+json.dumps(MOTION_PRESETS),
+                        motion_schema,stage="advanced_animation_director",budget=4096,timeout=360,
+                        audit_path=motion_path)
+                except RuntimeError as exc:
+                    # A valid art/asset plan must not be thrown away because a
+                    # noncritical tuning pass fails. Preserve the error and
+                    # clearly identify the reviewed fallback in the receipt.
+                    print("[advanced] Animation tuning failed; using reviewed balanced controls: "+str(exc),flush=True)
+                    chosen={"preset":"balanced","tests":reviewed_plan()["motion"]["tests"]}
+                    source="reviewed_fallback"
+                    Forge.atomic_json(world/"advanced"/"motion-fallback.json",{"error":str(exc),"preset":"balanced"})
+            motion={**MOTION_PRESETS[chosen["preset"]],"tests":chosen["tests"],
+                    "preset":chosen["preset"],"source":source}
             result={"art":art,"assets":assets,"motion":motion}
         finally:
             Forge.muse_stop(root)

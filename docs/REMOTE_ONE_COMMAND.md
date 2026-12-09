@@ -488,3 +488,6 @@ bash scripts/run-everything.sh --ssh USER@HOST --mode advanced \
 After neural generation has succeeded, **R** can render the advanced slug
 again without generation. For partially generated advanced worlds, use **A**
 with the original source slug to resume from verified checkpoints.
+
+
+Advanced planning recovery: accepted art and asset planning audits are reused after an interrupted run. The animation director selects a reviewed motion preset (balanced, cinematic or sport), with a recorded balanced fallback if that optional tuning pass fails. Existing generation checkpoints and the original world are unchanged.

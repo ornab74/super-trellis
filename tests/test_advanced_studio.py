@@ -41,5 +41,13 @@ class AdvancedTests(unittest.TestCase):
         self.assertIn('total_front_roll',forge.GODOT_SCRIPTS["wheel_rig.gd"])
         self.assertIn('ADVANCED.motorcycle(self)',forge.GODOT_SCRIPTS["actor.gd"])
 
+
+    def test_reviewed_motion_presets(self):
+        for values in studio.MOTION_PRESETS.values():
+            self.assertTrue(.15<=values["lean_limit"]<=.5)
+            self.assertTrue(.25<=values["steer_limit"]<=.6)
+            self.assertTrue(3.<=values["burnout_slip"]<=10.)
+            self.assertTrue(1.8<=values["camera_span"]<=2.2)
+
 if __name__=="__main__":
     unittest.main()
