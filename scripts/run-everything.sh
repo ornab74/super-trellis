@@ -15,6 +15,7 @@ Usage: bash scripts/run-everything.sh --ssh USER@GPU_IP [options]
   --frames N            Render N actual frames, 1..900 (default: 180)
   --all-frames          Also transfer individual PNG frame sequences (large)
   --skip-setup          Reuse installed CUDA/Conda/models; still verify model locks
+  --hf-login            Open browser/device Hugging Face login on the GPU node first
   --dry-run             Show plan, do not connect or install anything
   --help                Print this help
 
@@ -27,7 +28,7 @@ HELP
 SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
 PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
 PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180
-ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0
+ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0; HF_LOGIN=0
 while (($#)); do
   case "$1" in
     --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames)
@@ -40,6 +41,7 @@ while (($#)); do
       esac;;
     --all-frames) ALL_FRAMES=1; shift;;
     --skip-setup) SKIP_SETUP=1; shift;;
+    --hf-login) HF_LOGIN=1; shift;;
     --dry-run) DRY_RUN=1; shift;;
     --help|-h) usage; exit 0;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2;;
@@ -75,8 +77,8 @@ RUN_ID="tx-$(date -u +%Y%m%d-%H%M%S)-$(printf '%s' "$PROMPT" | sha256sum | cut -
 OUT="${OUT/#\~/$HOME}"
 LOCAL="$OUT/$RUN_ID"
 if (( DRY_RUN )); then
-  printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s\n' \
-    "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES"
+  printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s hf-login=%s\n' \
+    "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES" "$HF_LOGIN"
   exit 0
 fi
 for command in ssh tar python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
@@ -84,6 +86,17 @@ if [[ -n "$KEY" ]]; then
   SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=20 -o IdentitiesOnly=yes -i "$KEY")
 else
   SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=20)
+fi
+# Hugging Face model licenses require the account holder's affirmative consent.
+# Browser device login runs in the GPU user's private HF_HOME, using only the
+# existing SSH connection. Never put access tokens in Git, CLI arguments,
+# prompts, launcher logs, exported artifacts or environment dumps.
+if (( HF_LOGIN )); then
+  printf '\nModel access: first accept https://huggingface.co/black-forest-labs/FLUX.1-schnell\n'
+  printf 'Then follow the browser/device instructions printed by the remote hf CLI.\n\n'
+  ssh -tt "${SSH_OPTIONS[@]}" "$SSH_TARGET" \
+    'umask 077; export HF_HOME="$HOME/trellis-forge/huggingface-cache"; mkdir -p "$HF_HOME"; if [ -x "$HOME/miniforge3/envs/trellis2/bin/hf" ]; then exec "$HOME/miniforge3/envs/trellis2/bin/hf" auth login; else echo "Missing Hugging Face CLI on node (trellis2 Conda environment)." >&2; exit 9; fi'
+  printf '\nHugging Face login returned; beginning the GPU workflow.\n'
 fi
 mkdir -p -- "$LOCAL"
 printf '%s\n' "$COMMIT" > "$LOCAL/source_commit.txt"

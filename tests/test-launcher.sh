@@ -13,6 +13,12 @@ git -C "$REPO" -c commit.gpgsign=false commit -qm 'fixture'
 cat > "$MOCK/ssh" <<'MOCKSSH'
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ "$*" == *"hf"*"auth login"* ]]; then
+  [[ "$*" == *'trellis-forge/huggingface-cache'* ]] || {
+    echo 'HF login used incorrect cache path' >&2; exit 72; }
+  touch "$MOCK_REMOTE/hf-login-called"
+  exit 0
+fi
 if [[ "$*" =~ (tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}) ]]; then
   id="${BASH_REMATCH[1]}"
 else echo 'No run ID passed into SSH command' >&2; exit 55; fi
@@ -47,7 +53,9 @@ export MOCK_REMOTE="$REMOTE" PATH="$MOCK:$PATH"
 run() { bash "$REPO/scripts/run-everything.sh" --ssh demo@162.243.249.137 --out "$TEMP/results" "$@" >/dev/null 2>"$TEMP/err.log"; }
 run --dry-run
 run --planner deterministic --quality draft --frames 2
-[[ $(find "$TEMP/results" -name screenshot.png | wc -l) -eq 1 ]] || { echo 'Success output absent'; exit 1; }
+run --hf-login --planner deterministic --quality draft --frames 6
+[[ -f "$MOCK_REMOTE/hf-login-called" ]] || { echo 'Browser login not called through SSH' >&2; exit 1; }
+[[ $(find "$TEMP/results" -name screenshot.png | wc -l) -eq 2 ]] || { echo 'Success output absent'; exit 1; }
 export MOCK_REMOTE_RC=7
 if run --planner deterministic --frames 3; then echo 'Missing failure on remote exit code'; exit 1; else [[ $? == 7 ]] || exit 1; fi
 unset MOCK_REMOTE_RC
@@ -284,3 +292,36 @@ MOCK_CPP
   [[ ! -e "$TEMP"/cuda-libs-probe.*.cpp ]] || exit 65
 )
 printf 'PASS: CUDA 12.4 library version repair, C++ preflight and Conda hook mode mock\n'
+
+# Gated-download preflight must check one small file with the active token
+# and fail closed with a useful explanation, without leaking credentials.
+python3 - "$NODE" "$TEMP/hf-check.py" <<'PY_HF_EXTRACT'
+from pathlib import Path
+import sys
+s=Path(sys.argv[1]).read_text()
+assert "STAGE='gated_model_access_preflight'" in s
+block=s.split("python - <<'PY_HF_ACCESS'\n",1)[1].split('\nPY_HF_ACCESS',1)[0]
+assert "filename='scheduler/scheduler_config.json', token=True" in block
+assert 'sys.exit(9)' in block
+Path(sys.argv[2]).write_text(block+'\n')
+PY_HF_EXTRACT
+mkdir -p "$TEMP/hfmock/huggingface_hub"
+cat > "$TEMP/hfmock/huggingface_hub/__init__.py" <<'PY_HF_MOCK'
+import os
+
+def hf_hub_download(*,repo_id,filename,token):
+    assert repo_id=='black-forest-labs/FLUX.1-schnell'
+    assert filename=='scheduler/scheduler_config.json' and token is True
+    if os.environ.get('MOCK_HF_GRANTED')=='1': return '/tmp/scheduler_config.json'
+    raise PermissionError('Denied to fixture')
+PY_HF_MOCK
+if PYTHONPATH="$TEMP/hfmock" python3 "$TEMP/hf-check.py" >"$TEMP/hf-stdout" 2>"$TEMP/hf-stderr"; then
+  echo 'Unauthorized HF access should be rejected' >&2; exit 1
+else
+  [[ $? -eq 9 ]] || exit 1
+fi
+grep -Fq 'FLUX.1-schnell requires Hugging Face authorization' "$TEMP/hf-stderr"
+grep -Fq -- '--hf-login' "$TEMP/hf-stderr"
+MOCK_HF_GRANTED=1 PYTHONPATH="$TEMP/hfmock" python3 "$TEMP/hf-check.py" >"$TEMP/hf-stdout"
+grep -Fq 'gated-file access verified' "$TEMP/hf-stdout"
+printf 'PASS: SSH browser login, gated-model preflight and no-token-output regression\n'

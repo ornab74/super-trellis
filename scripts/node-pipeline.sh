@@ -435,6 +435,27 @@ if ((SKIP_SETUP==0)); then
 fi
 python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable in Conda env"; import cv2, trimesh, huggingface_hub, diffusers'
 
+# Validate gated FLUX read permission with one small config file, before the
+# dozens-of-GB snapshot download. Reuse an existing verified model lock.
+# This does not accept third-party terms on the user's behalf.
+STAGE='gated_model_access_preflight'
+if [[ ! -f "$WORK/models/black-forest-labs--FLUX.1-schnell.lock.json" ]]; then
+  python - <<'PY_HF_ACCESS'
+import sys
+from huggingface_hub import hf_hub_download
+try:
+    hf_hub_download(repo_id='black-forest-labs/FLUX.1-schnell',
+                    filename='scheduler/scheduler_config.json', token=True)
+except Exception:
+    print('FLUX.1-schnell requires Hugging Face authorization for this GPU user.',file=sys.stderr)
+    print('1. Accept access conditions: https://huggingface.co/black-forest-labs/FLUX.1-schnell',file=sys.stderr)
+    print('2. Re-run the Chromebook launcher with --hf-login for browser/device login.',file=sys.stderr)
+    print('Credentials must live in the node HF_HOME, not a local/default cache.',file=sys.stderr)
+    sys.exit(9)
+print('FLUX model gated-file access verified; credential is not printed.')
+PY_HF_ACCESS
+fi
+
 STAGE='download_and_verify_weights'
 if ((SKIP_SETUP==0)); then
   python "$FORGE" --home "$WORK" download trellis --approve

@@ -59,7 +59,7 @@ individual commits are not all locked**; review before running it on a
 sensitive machine. A SHA256 digest proves byte consistency, not trustworthiness.
 
 If the laptop lacks dependencies: `sudo apt-get update && sudo apt-get install
--y git rsync openssh-client python3`. The GPU node also requires a matching
+-y git openssh-client python3 tar`. The GPU node also requires a matching
 CUDA toolkit (often installed on a GPU image, but check `nvcc --version`).
 
 ## Recovering from interrupted CUDA dependency installation
@@ -135,3 +135,37 @@ libcusparse 12.3.1.170, libcufft 11.2.1.3, libcurand 10.3.5.147 and their
 -dev packages). After repair it validates all versions and compiles a C++
 header probe before retrying the nvdiffrast build. It does not replace the
 system driver, and full H100 neural inference remains unverified.
+
+## First-time Hugging Face model access (FLUX.1-schnell)
+
+The first image-generation model may return **HTTP 401** even when the public
+TRELLIS.2 model downloaded successfully. This is not a CUDA error.
+
+1. Sign in to your own account and accept the access conditions at
+   https://huggingface.co/black-forest-labs/FLUX.1-schnell . This step cannot
+   be automated or approved by the launcher. Some other models, including Meta
+   DINOv3 variants, have separate approval requirements.
+2. From the **local Chromebook**, pass **`--hf-login`** to the normal launcher:
+
+   ```bash
+   git -C "$HOME/trellis/super-trellis" pull --ff-only origin main && \
+   bash "$HOME/trellis/super-trellis/scripts/run-everything.sh" \
+     --ssh root@162.243.249.137 --hf-login \
+     --planner muse --quality quality --assets 3 --frames 180 \
+     --out "$HOME/trellis/Trellis-Results"
+   ```
+
+   SSH allocates a terminal to run `hf auth login` on the GPU node. Follow the
+   browser/device instructions it prints. The token is retained by Hugging Face
+   under `~/trellis-forge/huggingface-cache` on the node with private permissions;
+   it is not included in the local results transfer, output manifest, Git history,
+   script args or remote stdout. Do not send a token to anyone or paste it into
+   the chat. Accepting the website conditions is distinct from login.
+3. Once authorized, the same launcher continues with its verified model setup,
+   TRELLIS.2 and Godot run. On future runs omit `--hf-login`, unless you need
+   to switch account or refresh access.
+
+The worker checks a small FLUX scheduler file using `token=True` before
+attempting the much larger FLUX snapshot download. If access is still denied,
+it reports the missing authorization, keeps existing TRELLIS model downloads,
+and transfers its failure report home over SSH.
