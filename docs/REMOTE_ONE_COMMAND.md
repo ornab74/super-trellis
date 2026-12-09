@@ -24,7 +24,7 @@ start Muse on 127.0.0.1, wait for the local API; generate a game blueprint;
 stop Muse before neural asset inference; generate 3 world GLBs and 3 TRELLIS.2
 menu GLBs; build a Godot project; perform actual Godot import checks; attempt
 real rendered game/menu PNG + MP4 capture; package project; write receipts,
-logs and a SHA256 transfer manifest; copy back outputs over SSH with rsync;
+logs and a SHA256 transfer manifest; copy back outputs via streamed tar over SSH (no rsync);
 verify local SHA256 after transfer.
 
 **Where the files appear:** `~/Trellis-Results/tx-YYYYMMDD-HHMMSS-hash/`

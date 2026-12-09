@@ -17,6 +17,14 @@ if [[ "$*" =~ (tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}) ]]; then
   id="${BASH_REMATCH[1]}"
 else echo 'No run ID passed into SSH command' >&2; exit 55; fi
 p="$MOCK_REMOTE/trellis-forge/exports/$id"
+if [[ "$*" == *"tar -C"* ]]; then
+  if [[ "$*" == *"--exclude="* ]]; then
+    tar -C "$MOCK_REMOTE/trellis-forge/exports" --exclude='*/frames/*' -cf - "$id"
+  else
+    tar -C "$MOCK_REMOTE/trellis-forge/exports" -cf - "$id"
+  fi
+  exit 0
+fi
 mkdir -p "$p/captures/testworld" "$p/worlds/testworld" "$p/logs"
 if [[ "${MOCK_NO_SCREENSHOT:-0}" != 1 ]]; then printf 'PNG' > "$p/captures/testworld/screenshot.png"; fi
 printf 'video' > "$p/captures/testworld/playthrough.mp4"
@@ -34,18 +42,7 @@ if __import__('os').getenv('MOCK_BAD_HASH')=='1': rows['WORLD_SLUG']['sha256']='
 PY
 exit "${MOCK_REMOTE_RC:-0}"
 MOCKSSH
-cat > "$MOCK/rsync" <<'MOCKRSYNC'
-#!/usr/bin/env bash
-set -euo pipefail
-args=("$@")
-last=$((${#args[@]}-1)); before=$((last-1))
-remote="${args[before]}"; dest="${args[last]}"
-rel="${remote#*:}"
-src="$MOCK_REMOTE/$rel"
-mkdir -p "$dest"
-cp -a "$src/." "$dest/"
-MOCKRSYNC
-chmod +x "$MOCK/ssh" "$MOCK/rsync"
+chmod +x "$MOCK/ssh"
 export MOCK_REMOTE="$REMOTE" PATH="$MOCK:$PATH"
 run() { bash "$REPO/scripts/run-everything.sh" --ssh demo@162.243.249.137 --out "$TEMP/results" "$@" >/dev/null 2>"$TEMP/err.log"; }
 run --dry-run

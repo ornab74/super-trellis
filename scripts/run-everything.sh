@@ -79,7 +79,7 @@ if (( DRY_RUN )); then
     "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES"
   exit 0
 fi
-for command in ssh rsync python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
+for command in ssh tar python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
 if [[ -n "$KEY" ]]; then
   SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=20 -o IdentitiesOnly=yes -i "$KEY")
 else
@@ -100,22 +100,23 @@ remote_rc=${PIPESTATUS[0]}
 set -e
 printf '%s\n' "$remote_rc" > "$LOCAL/remote_exit_code.txt"
 printf '\nCollecting remote results, even when the GPU job failed...\n'
+# Stream a tar archive through the authenticated SSH connection.
+# Only ssh + tar are required locally; no rsync or scp.
+# A validated run token and fixed export root prevent path injection.
 if (( ALL_FRAMES )); then
-  RSYNC_EXCLUDES=()
+  TAR_EXCLUDE=""
 else
-  RSYNC_EXCLUDES=(--exclude='frames/')
+  TAR_EXCLUDE="--exclude='*/frames/*'"
 fi
-# Remote export folder is constructed only from a validated token. No model
-# weights, credentials, conda environments, or ~/.ssh are copied home.
-remote_export=":trellis-forge/exports/$RUN_ID/"
+remote_archive="tar -C ~/trellis-forge/exports $TAR_EXCLUDE -cf - '$RUN_ID'"
 set +e
-rsync -az --partial --info=progress2 "${RSYNC_EXCLUDES[@]}" \
-  -e "ssh -o BatchMode=yes -o ConnectTimeout=20${KEY:+ -o IdentitiesOnly=yes -i $KEY}" \
-  "$SSH_TARGET$remote_export" "$LOCAL/" 2>&1 | tee "$LOCAL/transfer.log"
-rsync_rc=${PIPESTATUS[0]}
+ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_archive" | tar -C "$OUT" -xf - 2>"$LOCAL/transfer.log"
+transfer_codes=("${PIPESTATUS[@]}")
+ssh_rc=${transfer_codes[0]}
+tar_rc=${transfer_codes[1]}
 set -e
-if ((rsync_rc)); then
-  echo "Transfer failed (rsync=$rsync_rc); SSH succeeded/failed code=$remote_rc. Files already present in $LOCAL" >&2
+if (( ssh_rc || tar_rc )); then
+  echo "SSH archive transfer failed (ssh=$ssh_rc, tar=$tar_rc); remote pipeline exit=$remote_rc. See $LOCAL/transfer.log" >&2
   exit 4
 fi
 python3 - "$LOCAL" <<'PY'
