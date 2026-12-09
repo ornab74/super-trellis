@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Run from your *local* Linux machine/Chromebook. The GPU job executes remotely.
+set -Eeuo pipefail
+
+usage() {
+  cat <<'HELP'
+Usage: bash scripts/run-everything.sh --ssh USER@GPU_IP [options]
+  --ssh USER@HOST       Working SSH login to the NVIDIA GPU node (required)
+  --ssh-key PATH        Optional SSH private key (never uploaded)
+  --out DIR             Local output root (default: ~/Trellis-Results)
+  --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
+  --planner muse|deterministic   Default: muse (requires verified Glimmer download)
+  --quality draft|quality|ultra  Default: quality
+  --assets N            Generate N neural world assets, 1..18 (default: 3)
+  --frames N            Render N actual frames, 1..900 (default: 180)
+  --all-frames          Also transfer individual PNG frame sequences (large)
+  --skip-setup          Reuse installed CUDA/Conda/models; still verify model locks
+  --dry-run             Show plan, do not connect or install anything
+  --help                Print this help
+
+This executes reviewed, pinned third-party code and downloads large model weights
+on a billed GPU server. It is designed to fail rather than fabricate neural assets
+or Godot captures. The remote stage can require hundreds of GB of disk space.
+HELP
+}
+
+SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
+PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
+PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180
+ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0
+while (($#)); do
+  case "$1" in
+    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames)
+      if (($# < 2)); then echo "Option $1 needs a value" >&2; exit 2; fi
+      flag="$1"; val="$2"; shift 2
+      case "$flag" in
+        --ssh) SSH_TARGET="$val";; --ssh-key) KEY="$val";; --out) OUT="$val";;
+        --prompt) PROMPT="$val";; --planner) PLANNER="$val";;
+        --quality) QUALITY="$val";; --assets) ASSETS="$val";; --frames) FRAMES="$val";;
+      esac;;
+    --all-frames) ALL_FRAMES=1; shift;;
+    --skip-setup) SKIP_SETUP=1; shift;;
+    --dry-run) DRY_RUN=1; shift;;
+    --help|-h) usage; exit 0;;
+    *) echo "Unknown argument: $1" >&2; usage >&2; exit 2;;
+  esac
+done
+if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$ ]]; then
+  echo "Specify --ssh YOUR_WORKING_USER@162.243.249.137 (no passwords or tokens)." >&2; exit 2
+fi
+[[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
+[[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
+[[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
+[[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
+[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || { echo 'Prompt must be 1..3000 chars' >&2; exit 2; }
+if [[ -n "$KEY" && ( ! -f "$KEY" || -L "$KEY" || "$KEY" =~ [[:space:]] ) ]]; then
+  echo 'SSH key must be an existing ordinary file with no whitespace in its path' >&2; exit 2
+fi
+
+PROJECT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+if ! command -v git >/dev/null 2>&1; then echo 'Install git locally first' >&2; exit 2; fi
+if [[ ! -f "$PROJECT/scripts/node-pipeline.sh" ]]; then echo 'Missing scripts/node-pipeline.sh' >&2; exit 2; fi
+COMMIT="$(git -C "$PROJECT" rev-parse HEAD 2>/dev/null || true)"
+[[ "$COMMIT" =~ ^[0-9a-f]{40}$ || "$COMMIT" =~ ^[0-9a-f]{64}$ ]] || { echo 'Run from a GitHub clone containing the pinned source commit.' >&2; exit 2; }
+if [[ -n "$(git -C "$PROJECT" status --porcelain --untracked-files=no)" ]]; then
+  echo 'Local checkout has modifications; commit or restore before running remote code.' >&2; exit 2
+fi
+
+if command -v openssl >/dev/null 2>&1; then
+  PROMPT64="$(printf '%s' "$PROMPT" | openssl base64 -A)"
+else
+  PROMPT64="$(printf '%s' "$PROMPT" | base64 | tr -d '\n')"
+fi
+RUN_ID="tx-$(date -u +%Y%m%d-%H%M%S)-$(printf '%s' "$PROMPT" | sha256sum | cut -c1-8)"
+OUT="${OUT/#\~/$HOME}"
+LOCAL="$OUT/$RUN_ID"
+if (( DRY_RUN )); then
+  printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s\n' \
+    "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES"
+  exit 0
+fi
+for command in ssh rsync python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
+if [[ -n "$KEY" ]]; then
+  SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=20 -o IdentitiesOnly=yes -i "$KEY")
+else
+  SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=20)
+fi
+mkdir -p -- "$LOCAL"
+printf '%s\n' "$COMMIT" > "$LOCAL/source_commit.txt"
+printf '%s\n' "$PROMPT" > "$LOCAL/prompt.txt"
+printf 'Launch: %s | target: %s | revision: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMMIT"
+
+# No private key or password crosses the connection. The remote side clones the
+# exact commit whose launcher was reviewed locally; no untrusted model-output shell.
+remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES'"
+set +e
+ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_cmd" \
+  < "$PROJECT/scripts/node-pipeline.sh" 2>&1 | tee "$LOCAL/launch.log"
+remote_rc=${PIPESTATUS[0]}
+set -e
+printf '%s\n' "$remote_rc" > "$LOCAL/remote_exit_code.txt"
+printf '\nCollecting remote results, even when the GPU job failed...\n'
+if (( ALL_FRAMES )); then
+  RSYNC_EXCLUDES=()
+else
+  RSYNC_EXCLUDES=(--exclude='frames/')
+fi
+# Remote export folder is constructed only from a validated token. No model
+# weights, credentials, conda environments, or ~/.ssh are copied home.
+remote_export=":trellis-forge/exports/$RUN_ID/"
+set +e
+rsync -az --partial --info=progress2 "${RSYNC_EXCLUDES[@]}" \
+  -e "ssh -o BatchMode=yes -o ConnectTimeout=20${KEY:+ -o IdentitiesOnly=yes -i $KEY}" \
+  "$SSH_TARGET$remote_export" "$LOCAL/" 2>&1 | tee "$LOCAL/transfer.log"
+rsync_rc=${PIPESTATUS[0]}
+set -e
+if ((rsync_rc)); then
+  echo "Transfer failed (rsync=$rsync_rc); SSH succeeded/failed code=$remote_rc. Files already present in $LOCAL" >&2
+  exit 4
+fi
+python3 - "$LOCAL" <<'PY'
+import hashlib, json, pathlib, sys
+base=pathlib.Path(sys.argv[1]).resolve()
+manifest=base/'SHA256_MANIFEST.json'
+if not manifest.is_file(): raise SystemExit('ERROR: remote did not supply SHA256_MANIFEST.json')
+records=json.loads(manifest.read_text())
+verified=0
+for name,spec in records['files'].items():
+    candidate=base/name
+    path=candidate.resolve()
+    if candidate.is_symlink() or not path.is_relative_to(base) or not path.is_file():
+        raise SystemExit('ERROR: unsafe or missing file: '+name)
+    h=hashlib.sha256()
+    with path.open('rb') as handle:
+        for block in iter(lambda:handle.read(4*1024*1024),b''):h.update(block)
+    actual=h.hexdigest()
+    if path.stat().st_size!=spec['bytes'] or actual!=spec['sha256']:
+        raise SystemExit('ERROR: transfer hash mismatch: '+name)
+    verified+=1
+print(f'Verified {verified} transferred artifacts with SHA-256.')
+PY
+if ((remote_rc)); then
+  echo "GPU pipeline failed at a logged stage; diagnostic artifacts copied to $LOCAL" >&2
+  exit "$remote_rc"
+fi
+if [[ ! -f "$LOCAL/captures/$(cat "$LOCAL/WORLD_SLUG")/screenshot.png" ]]; then
+  echo 'ERROR: Godot screenshot missing; refusing success' >&2; exit 5
+fi
+printf '\nSUCCESS: Screenshots, videos, project, receipts and logs: %s\n' "$LOCAL"

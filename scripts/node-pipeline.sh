@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# Uploaded to the GPU via stdin by run-everything.sh; does not require a remote agent.
+set -Eeuo pipefail
+if (($#!=9)); then echo 'Expected 9 vetted launcher parameters' >&2; exit 2; fi
+SOURCE_COMMIT="$1"; RUN_ID="$2"; PROMPT64="$3"; PLANNER="$4"
+QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"
+[[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || "$SOURCE_COMMIT" =~ ^[0-9a-f]{64}$ ]] || exit 2
+[[ "$RUN_ID" =~ ^tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$ ]] || exit 2
+[[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || exit 2
+[[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || exit 2
+[[ "$ASSETS" =~ ^[1-9][0-9]?$ ]] && ((ASSETS<=18)) || exit 2
+[[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
+[[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
+[[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
+PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
+[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || exit 2
+
+WORK="$HOME/trellis-forge"; REPO="$HOME/super-trellis"
+EXPORT="$WORK/exports/$RUN_ID"; STAGE='preflight'; WORLD_SLUG=''
+mkdir -p "$WORK/logs" "$WORK/exports" "$EXPORT"
+RUN_START_MARKER="$EXPORT/.started"
+touch "$RUN_START_MARKER"
+
+# Always transfer the exact failure stage and whatever genuine artifacts exist.
+finish() {
+  local rc=$?; trap - EXIT
+  set +e
+  mkdir -p "$EXPORT/captures" "$EXPORT/logs" "$EXPORT/worlds"
+  if [[ -f "$REPO/forge/trellis_forge.py" && -f "$WORK/jobs/muse.pid.json" ]]; then
+    python3 "$REPO/forge/trellis_forge.py" --home "$WORK" muse-stop || true
+  fi
+  # On partial failures, preserve the freshly created world even without a
+  # completed run_receipt.json; never accidentally export an old run.
+  if [[ -z "$WORLD_SLUG" && -d "$WORK/worlds" ]]; then
+    local candidate
+    candidate="$(find "$WORK/worlds" -mindepth 2 -maxdepth 2 -type f -name world.json -newer "$RUN_START_MARKER" -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)"
+    if [[ -n "$candidate" ]]; then WORLD_SLUG="$(basename "$(dirname "$candidate")")"; fi
+  fi
+  if [[ -n "$WORLD_SLUG" && "$WORLD_SLUG" =~ ^[a-z0-9-]{1,64}$ && -d "$WORK/worlds/$WORLD_SLUG" ]]; then
+    if command -v rsync >/dev/null; then
+      rsync -a --exclude '.godot/' --exclude '__pycache__/' \
+        "$WORK/worlds/$WORLD_SLUG/" "$EXPORT/worlds/$WORLD_SLUG/" || true
+    else
+      cp -a "$WORK/worlds/$WORLD_SLUG" "$EXPORT/worlds/" || true
+    fi
+    if [[ -f "$WORK/worlds/$WORLD_SLUG.zip" ]]; then
+      cp -- "$WORK/worlds/$WORLD_SLUG.zip" "$EXPORT/worlds/" || true
+    fi
+    if [[ -d "$WORK/captures/$WORLD_SLUG" ]]; then
+      if command -v rsync >/dev/null; then
+        if [[ "$ALL_FRAMES" == 1 ]]; then
+          rsync -a "$WORK/captures/$WORLD_SLUG/" "$EXPORT/captures/$WORLD_SLUG/" || true
+        else
+          rsync -a --exclude 'frames/' "$WORK/captures/$WORLD_SLUG/" \
+            "$EXPORT/captures/$WORLD_SLUG/" || true
+        fi
+      else
+        cp -a "$WORK/captures/$WORLD_SLUG" "$EXPORT/captures/" || true
+      fi
+    fi
+  fi
+  if [[ -d "$WORK/logs" ]]; then
+    if command -v rsync >/dev/null; then rsync -a --exclude '*.part' "$WORK/logs/" "$EXPORT/logs/" || true
+    else cp -a "$WORK/logs/." "$EXPORT/logs/" || true; fi
+  fi
+  printf '%s\n' "$WORLD_SLUG" > "$EXPORT/WORLD_SLUG"
+  python3 - "$EXPORT" "$STAGE" "$rc" "$SOURCE_COMMIT" "$ALL_FRAMES" <<'PY'
+import datetime,hashlib,json,pathlib,sys
+root=pathlib.Path(sys.argv[1]); stage=sys.argv[2]; rc=int(sys.argv[3]); commit=sys.argv[4]
+state={'run_id':root.name,'stage':stage,'return_code':rc,'status':'success' if rc==0 else 'failed',
+       'source_commit':commit,'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+       'limitation':'Actual neural/Godot results must be checked from generation and capture receipts.'}
+(root/'STATUS.json').write_text(json.dumps(state,indent=2)+'\n')
+rows={}
+for path in sorted(root.rglob('*')):
+    if not path.is_file() or path.is_symlink() or path.name=='SHA256_MANIFEST.json' or ('frames' in path.parts and sys.argv[5]=='0'):continue
+    relative=path.relative_to(root).as_posix()
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        for piece in iter(lambda:f.read(4*1024*1024),b''):h.update(piece)
+    rows[relative]={'sha256':h.hexdigest(),'bytes':path.stat().st_size}
+(root/'SHA256_MANIFEST.json').write_text(json.dumps({'format':'trellis-forge-transfer-v1','files':rows},indent=2)+'\n')
+PY
+  echo "Remote status=$rc stage=$STAGE export=$EXPORT"
+  exit "$rc"
+}
+trap finish EXIT
+
+echo "START $RUN_ID on $(hostname)"
+command -v nvidia-smi >/dev/null || { echo 'No NVIDIA driver; run on a real GPU Droplet.' >&2; exit 3; }
+nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader
+GPU_MIB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')"
+[[ "$GPU_MIB" =~ ^[0-9]+$ ]] && ((GPU_MIB>=24000)) || { echo 'At least 24GB NVIDIA VRAM is required.' >&2; exit 3; }
+command -v git >/dev/null || { echo 'git missing on GPU node; install git first' >&2; exit 3; }
+command -v curl >/dev/null || { echo 'curl missing on GPU node; install curl first' >&2; exit 3; }
+command -v python3 >/dev/null || { echo 'python3 missing on GPU node' >&2; exit 3; }
+
+[[ "$(uname -m)" == x86_64 ]] || { echo 'This release targets Linux x86_64' >&2; exit 3; }
+
+STAGE='clone_source'
+if [[ ! -d "$REPO/.git" ]]; then
+  git clone --filter=blob:none https://github.com/ornab74/super-trellis.git "$REPO"
+fi
+if [[ -n "$(git -C "$REPO" status --porcelain --untracked-files=no)" ]]; then
+  echo 'Remote repository has modified tracked files; refusing forced checkout' >&2; exit 3
+fi
+git -C "$REPO" fetch --depth 1 origin "$SOURCE_COMMIT"
+git -C "$REPO" checkout --detach "$SOURCE_COMMIT"
+[[ "$(git -C "$REPO" rev-parse HEAD)" == "$SOURCE_COMMIT" ]] || exit 3
+FORGE="$REPO/forge/trellis_forge.py"
+[[ -f "$FORGE" && -f "$REPO/forge/hayabusa_reference.png" ]] || { echo 'Source or Hayabusa image absent from repo' >&2; exit 3; }
+
+STAGE='system_packages'
+if ((SKIP_SETUP==0)); then
+  if [[ $EUID -eq 0 ]]; then SUDO=(); else
+    command -v sudo >/dev/null && sudo -n true || { echo 'Need passwordless sudo for first setup, or run --skip-setup on preconfigured node.' >&2; exit 4; }
+    SUDO=(sudo -n)
+  fi
+  "${SUDO[@]}" apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive "${SUDO[@]}" apt-get install -y -qq \
+    ca-certificates curl git rsync sudo python3 python3-venv python3-pip \
+    build-essential ninja-build cmake pkg-config libjpeg-dev zlib1g-dev \
+    ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libegl1 libopengl0 \
+    libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 libasound2t64 libfontconfig1
+fi
+
+STAGE='conda_bootstrap'
+CONDA_BASE="$HOME/miniforge3"
+CONDA_SCRIPT="$CONDA_BASE/etc/profile.d/conda.sh"
+if [[ ! -f "$CONDA_SCRIPT" ]]; then
+  if ((SKIP_SETUP)); then echo 'Conda absent with --skip-setup' >&2; exit 4; fi
+  # Official installer, fixed version, publicly published independent SHA256.
+  MF='Miniforge3-26.9.4-2-Linux-x86_64.sh'
+  MF_HASH='bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf'
+  curl --fail --show-error --location --retry 5 --output "$WORK/$MF" \
+    "https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/$MF"
+  printf '%s  %s\n' "$MF_HASH" "$WORK/$MF" | sha256sum -c -
+  bash "$WORK/$MF" -b -p "$CONDA_BASE"
+fi
+# Source conda in this non-interactive shell; a mere PATH addition is insufficient.
+# shellcheck disable=SC1090
+source "$CONDA_SCRIPT"
+export PATH="$CONDA_BASE/bin:$PATH"
+export CONDA_EXE="$CONDA_BASE/bin/conda"
+export HF_HOME="$WORK/huggingface-cache"
+mkdir -p "$HF_HOME"
+
+STAGE='official_trellis_install'
+python3 "$FORGE" --home "$WORK" init
+if ((SKIP_SETUP==0)); then
+  python3 "$FORGE" --home "$WORK" checkout --approve
+  git -C "$WORK/source/TRELLIS.2" submodule update --init --recursive
+  if ! conda env list | grep -Eq '^trellis2[[:space:]]'; then
+    # The official script assumes an initialized bash. Keep its activation
+    # in one shell, and do not use `bash setup.sh` (would break conda activate).
+    (
+      set +u
+      cd "$WORK/source/TRELLIS.2"
+      source ./setup.sh --new-env --basic --flash-attn --nvdiffrast \
+        --nvdiffrec --cumesh --o-voxel --flexgemm
+    )
+  fi
+else
+  [[ -f "$WORK/source/trellis_checkout.json" ]] || { echo 'Missing pinned TRELLIS source in --skip-setup' >&2; exit 4; }
+fi
+conda activate trellis2
+# A shared environment is intentional: Forge's FLUX launcher uses sys.executable.
+if ((SKIP_SETUP==0)); then
+  python -m pip install 'huggingface_hub>=0.28,<2' 'diffusers>=0.32,<1' \
+    'accelerate>=1,<2' 'safetensors>=0.5,<1' 'transformers>=4.50,<6' \
+    'sentencepiece>=0.2,<1' 'protobuf>=5,<7' opencv-python-headless numpy trimesh
+fi
+python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable in Conda env"; import cv2, trimesh, huggingface_hub, diffusers'
+
+STAGE='download_and_verify_weights'
+if ((SKIP_SETUP==0)); then
+  python "$FORGE" --home "$WORK" download trellis --approve
+  python "$FORGE" --home "$WORK" download flux --approve
+  if [[ "$PLANNER" == muse ]]; then
+    python "$FORGE" --home "$WORK" download muse --approve
+    python "$FORGE" --home "$WORK" llama-download --approve
+  fi
+  python "$FORGE" --home "$WORK" godot-download --approve
+fi
+python "$FORGE" --home "$WORK" verify trellis
+python "$FORGE" --home "$WORK" verify flux
+if [[ "$PLANNER" == muse ]]; then python "$FORGE" --home "$WORK" verify muse; fi
+python "$FORGE" --home "$WORK" doctor
+
+STAGE='start_muse'
+if [[ "$PLANNER" == muse ]]; then
+  # The registered process must stop before FLUX and TRELLIS inference.
+  if [[ -e "$WORK/jobs/muse.pid.json" ]]; then
+    python "$FORGE" --home "$WORK" muse-stop || true
+  fi
+  python "$FORGE" --home "$WORK" muse-serve --approve
+  python - <<'PY'
+import json,time,urllib.request
+for _ in range(150):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=3) as response:
+            value=json.load(response)
+        if isinstance(value,dict):print('Muse local API responds');break
+    except Exception: time.sleep(2)
+else: raise SystemExit('Muse server not ready; inspect muse-serve.log')
+PY
+fi
+
+STAGE='generate_neural_world_and_interface'
+python "$FORGE" --home "$WORK" one-shot \
+  --prompt "$PROMPT" --planner "$PLANNER" \
+  --generate-assets --count "$ASSETS" --generate-menu-assets \
+  --quality "$QUALITY" --image "$REPO/forge/hayabusa_reference.png" \
+  --capture 0 --live-cells --approve
+
+# Identify the specific world written by this run from the newest receipt.
+WORLD_RECEIPT="$(find "$WORK/worlds" -mindepth 2 -maxdepth 2 -type f -name run_receipt.json -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)"
+[[ -n "$WORLD_RECEIPT" && -f "$WORLD_RECEIPT" ]] || { echo 'No completed world receipt' >&2; exit 5; }
+WORLD_DIR="$(dirname "$WORLD_RECEIPT")"
+WORLD_SLUG="$(basename "$WORLD_DIR")"
+[[ "$WORLD_SLUG" =~ ^[a-z0-9-]{1,64}$ ]] || exit 5
+
+STAGE='validate_actual_godot'
+python "$FORGE" --home "$WORK" audit-world --world "$WORLD_DIR" > "$EXPORT/world-audit.json"
+python "$FORGE" --home "$WORK" menu-audit --world "$WORLD_DIR" > "$EXPORT/menu-audit.json"
+python "$FORGE" --home "$WORK" godot-validate --world "$WORLD_DIR" > "$EXPORT/godot-validation.json"
+python3 - "$EXPORT" <<'PY'
+import json,pathlib,sys
+base=pathlib.Path(sys.argv[1]); items={'world-audit.json':('ok',True),
+    'menu-audit.json':('ok',True),'godot-validation.json':('status','passed')}
+for file,(key,value) in items.items():
+    doc=json.loads((base/file).read_text())
+    if doc.get(key)!=value: raise SystemExit(f'{file}: {key} not {value!r}; see logs')
+print('World, interface and actual Godot engine import checks passed')
+PY
+
+STAGE='capture_real_playthrough'
+python "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+STAGE='capture_real_neural_interface'
+python "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+STAGE='package_project'
+python "$FORGE" --home "$WORK" package --world "$WORLD_DIR"
+
+STAGE='complete'
+[[ -f "$WORK/captures/$WORLD_SLUG/screenshot.png" ]] || { echo 'Gameplay screenshot absent' >&2; exit 6; }
+[[ -f "$WORK/captures/$WORLD_SLUG/playthrough.mp4" ]] || { echo 'Gameplay MP4 absent' >&2; exit 6; }
+[[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_screenshot.png" ]] || { echo 'Menu screenshot absent' >&2; exit 6; }
+[[ -f "$WORK/captures/$WORLD_SLUG/neural-interface/interface_video.mp4" ]] || { echo 'Menu MP4 absent' >&2; exit 6; }
+[[ -f "$WORLD_DIR/menus/portal.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+[[ -f "$WORLD_DIR/menus/selector.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+[[ -f "$WORLD_DIR/menus/emblem.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."

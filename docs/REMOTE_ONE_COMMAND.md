@@ -1,0 +1,63 @@
+# TRELLIS FORGE — one command from your laptop
+
+Run this **on your local Linux machine / Chromebook `penguin` terminal**, **not**
+on the GPU server. Replace `YOUR_WORKING_USERNAME` with the login that worked.
+The IP shown is the server address the operator supplied.
+
+```bash
+bash -lc 'set -euo pipefail; R="$HOME/super-trellis"; if [ -d "$R/.git" ]; then git -C "$R" fetch origin main && git -C "$R" checkout --detach origin/main; else git clone https://github.com/ornab74/super-trellis.git "$R"; fi; bash "$R/scripts/run-everything.sh" --ssh YOUR_WORKING_USERNAME@162.243.249.137 --planner muse --quality quality --assets 3 --frames 180 --out "$HOME/Trellis-Results"'
+```
+
+This performs an **expensive, authorized setup** on the user's own DigitalOcean GPU
+node. It may download multiple large repositories/model files. It expects an
+Ubuntu 24.04 x86_64 server, the NVIDIA driver and CUDA **toolkit (nvcc)**
+installed, at least 24 GB GPU VRAM (more recommended), sufficient RAM/disk,
+a working passwordless sudo or root account on the node, and SSH key-based
+access from the local terminal. It does not provision or bill a Droplet itself.
+
+**What the remote script does:** verify hardware; check out the exact Forge
+revision; install system packages; SHA256-check a pinned Miniforge installer;
+activate Conda; obtain official pinned TRELLIS.2 source; install CUDA extensions;
+download and verify TRELLIS.2 and FLUX weights using LFS SHA256 and lockfiles;
+optionally download and verify pinned Muse Glimmer 30B GGUF plus llama.cpp;
+start Muse on 127.0.0.1, wait for the local API; generate a game blueprint;
+stop Muse before neural asset inference; generate 3 world GLBs and 3 TRELLIS.2
+menu GLBs; build a Godot project; perform actual Godot import checks; attempt
+real rendered game/menu PNG + MP4 capture; package project; write receipts,
+logs and a SHA256 transfer manifest; copy back outputs over SSH with rsync;
+verify local SHA256 after transfer.
+
+**Where the files appear:** `~/Trellis-Results/tx-YYYYMMDD-HHMMSS-hash/`
+contains `captures/<world-name>/screenshot.png`, `playthrough.mp4`,
+`captures/<world-name>/neural-interface/interface_screenshot.png`,
+`interface_video.mp4`, `worlds/<world-name>/godot/` (editable project),
+`worlds/<world-name>.zip` (packaged project), `logs/`, and `STATUS.json`.
+
+For higher model quality choose `--quality ultra` (may exceed 48GB VRAM).
+For a more reliable first pipeline test choose `--planner deterministic` (skips
+Muse model download and planning; still does TRELLIS.2 + FLUX). `--frames 90`
+reduces capture size; `--all-frames` copies individual PNG frames too.
+
+If you're already configured and model hashes validate, add `--skip-setup`.
+Use `--dry-run` to inspect the local launch command before connecting.
+
+**Failure behavior:** a failed neural inference is *not* replaced with a
+procedural model claiming to be neural. An unavailable renderer does not
+produce fake screenshots. The launcher still pulls available project files,
+error stage, and logs on failure. Do not interpret the code path as guaranteed
+AAA/photorealistic results. Performance and visual quality need real runs on
+the chosen GPU and engine, which are not executed in this environment.
+
+**Security notes:** Local SSH private keys never leave the client. SSH host key
+verification uses your existing `known_hosts`. The remote worker does not
+publish model APIs on public interfaces. Miniforge uses pinned publisher SHA256;
+TRELLIS source is checked to a fixed Git commit; model LFS files are checked
+against publisher digests, and both the Godot and llama.cpp downloaders verify
+pinned or published checksums. **The official TRELLIS setup.sh still installs
+third-party Python/CUDA packages and fetches some dependency repositories whose
+individual commits are not all locked**; review before running it on a
+sensitive machine. A SHA256 digest proves byte consistency, not trustworthiness.
+
+If the laptop lacks dependencies: `sudo apt-get update && sudo apt-get install
+-y git rsync openssh-client python3`. The GPU node also requires a matching
+CUDA toolkit (often installed on a GPU image, but check `nvcc --version`).
