@@ -1405,7 +1405,7 @@ def create_parser() -> argparse.ArgumentParser:
     ld=sub.add_parser("llama-download",help="Verify pinned sha256 llama.cpp CUDA runtime from user workstation")
     ld.add_argument("--approve",action="store_true")
     serve=sub.add_parser("muse-serve",help="Start local Muse server bound to 127.0.0.1")
-    serve.add_argument("--profile",choices=["fast","studio","deep"],default="fast")
+    serve.add_argument("--profile",choices=["fast","studio","deep"],default=None)
     serve.add_argument("--vision",action="store_true")
     serve.add_argument("--approve",action="store_true")
     serve.add_argument("--port",type=int,default=8000)
@@ -2313,6 +2313,14 @@ def create_parser()->argparse.ArgumentParser:
     capture.add_argument('--fps',type=int,default=30)
     capture.add_argument('--width',type=int,default=1600)
     capture.add_argument('--height',type=int,default=900)
+    agent=group.add_parser('agent-build',help='Muse-planned neural asset library, component rigs and visual repair')
+    agent.add_argument('--job',required=True)
+    agent.add_argument('--prompt',required=True)
+    agent.add_argument('--quality',choices=['draft','quality','ultra'],default='ultra')
+    agent.add_argument('--budget',type=int,default=8)
+    agent.add_argument('--profile',choices=['fast','studio','deep'],default='deep')
+    agent.add_argument('--frames',type=int,default=90)
+    agent.add_argument('--approve',action='store_true')
     advanced=group.add_parser('advanced-build',help='Build a separate checkpointed neural vehicle-world variant')
     advanced.add_argument('--world-slug',required=True)
     advanced.add_argument('--quality',choices=['draft','quality','ultra'],default='ultra')
@@ -2336,6 +2344,10 @@ def create_parser()->argparse.ArgumentParser:
 
 def dispatch(args)->dict|None:
     root=directories(find_root(args.home))
+    if args.command=='agent-build':
+        import agent_studio
+        return agent_studio.build(sys.modules[__name__],root,args.job,args.prompt,args.quality,
+                                  args.budget,args.profile,args.frames,approve=args.approve)
     if args.command in {'advanced-build','advanced-audit','advanced-rig-capture'}:
         import advanced_studio
         Forge=sys.modules[__name__]
@@ -2649,7 +2661,7 @@ _ORIGINAL_MUSE_SERVE = muse_serve
 _OLDER_OFFLINE_TESTS = offline_tests
 
 
-def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str='fast',vision:bool=False)->dict:
+def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str|None=None,vision:bool=False)->dict:
     if not approve:raise PermissionError('Starting large local model requires --approve')
     if not 1024<=port<=65535:raise ValueError('port out of range')
     verification=verify_download(root,MUSE_ID)
@@ -2671,6 +2683,7 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str='fast',v
     pidfile=root/'jobs/muse.pid.json'
     if pidfile.exists():raise RuntimeError('Muse process already recorded; inspect before restart')
     engine=_muse_engine()
+    profile=profile or os.environ.get("TRELLIS_MUSE_PROFILE","fast")
     if profile not in engine.PROFILES:raise ValueError("Unknown Muse profile")
     print("[Muse] Preparing "+profile+" GPU profile; vision="+str(vision),flush=True)
     cuda=engine.prepare_cuda(root,checked_stream)
@@ -2693,6 +2706,7 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str='fast',v
             "tool_sha256":sha256(tool),"started":stamp(),"command":arguments,
             "draft_sha256":engine.DRAFT_SHA256 if not vision else None,"gpu_device":device,"dflash_requested":not vision,
             "profile":profile,"context":engine.PROFILES[profile]["context"],"thinking_budget":engine.PROFILES[profile]["thinking"],
+            "run_id":os.environ.get("TRELLIS_RUN_ID",""),
             "vision_sha256":engine.VISION_SHA256 if vision else None}
     try:
         atomic_json(pidfile,record)

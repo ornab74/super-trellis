@@ -442,7 +442,7 @@ def strict_plan_json(content):
     return json.loads(content, parse_float=finite_float, parse_constant=invalid_constant, object_pairs_hook=unique_pairs)
 
 
-def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile="fast", images=()):
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile=None, images=()):
     """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
     if transport is None:
         def transport(payload):
@@ -453,6 +453,7 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             if len(raw) > 2 * 1024**2:
                 raise ValueError("Muse reply exceeds size cap")
             return json.loads(raw)
+    profile=profile or os.environ.get("TRELLIS_MUSE_PROFILE","fast")
     selected=PROFILES[profile]
     # Reserve conservative space for system text, schema, template and images.
     # Byte count is intentionally an overestimate rather than a tokenizer promise.

@@ -35,6 +35,8 @@ MENU = (
     ("0", "Local results", "Show local screenshot, video and ZIP locations"),
     ("r", "Resume world render", "Reuse existing generated assets; capture + transfer only"),
     ("a", "Advanced neural demo", "New neural city variant + modular animated bike (GPU generation)"),
+    ("g", "Muse Agent Studio", "Autonomous asset planning, component rigs, visual QA + repairs"),
+    ("w", "List remote worlds", "Find exact existing world names before resume"),
     ("h", "Encrypted history", "Unlock local vault; recall prompts, nodes and settings"),
     ("u", "Update from GitHub", "Review and fast-forward local main"),
     ("q", "Quit", "Exit without stopping other terminal jobs"),
@@ -104,7 +106,7 @@ def draw(screen: curses.window, session: Session) -> None:
             except curses.error: pass
     put(1, "TRELLIS FORGE   |   NEURAL WORLD FOUNDRY", curses.A_BOLD)
     put(2, "Node: " + (session.target if session.target else "NOT SET (runtime only; never saved to GitHub)"))
-    put(3, f"Mode: {session.planner}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
+    put(3, f"Mode: {session.planner}  |  Muse: {session.muse_profile}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
     put(4, "Results: " + str(OUTPUTS) + " | Vault: " + ("unlocked" if session.vault else "locked/off"))
     put(5, "-" * min(max(0, width - 2), 100))
     visible=max(1,height-10)
@@ -244,17 +246,19 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
     if not LAUNCHER.is_file():
         session.note = "Missing scripts/run-everything.sh in this checkout."
         return
-    if not 1 <= len(prompt) <= 3000:
-        session.note = "Prompt must contain 1 to 3000 characters."
+    limit=12000 if mode=="agent" else 3000
+    if not 1 <= len(prompt) <= limit:
+        session.note = f"Prompt must contain 1 to {limit} characters."
         return
     args = ["bash", str(LAUNCHER), "--ssh", session.target,
             "--mode", mode, "--prompt", prompt,
-            "--planner", "deterministic" if mode == "assets" else session.planner,
+            "--planner", "muse" if mode=="agent" else ("deterministic" if mode=="assets" else session.planner),
+            "--muse-profile",session.muse_profile,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
-    if session.skip_setup or mode in ("resume", "advanced"):
+    if session.skip_setup or mode in ("resume", "advanced", "agent"):
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production"}[mode])
+    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
     remember(session,{"mode":mode,"prompt":prompt,"target":session.target,"settings":snapshot(session),
         "timestamp":dt.datetime.now(dt.timezone.utc).isoformat(),"return_code":result})
@@ -263,7 +267,7 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
 def settings(screen: curses.window, session: Session) -> None:
     while True:
         response = prompt_line(screen,
-            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  Enter=done")
+            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  6=cycle Muse profile  Enter=done")
         if not response:
             return
         if response == "1":
@@ -281,6 +285,9 @@ def settings(screen: curses.window, session: Session) -> None:
                 session.frames = int(value)
         elif response == "5":
             session.skip_setup = not session.skip_setup
+        elif response == "6":
+            profiles=("fast","studio","deep")
+            session.muse_profile=profiles[(profiles.index(session.muse_profile)+1)%len(profiles)]
         session.note = f"Settings: {session.planner}, {session.quality}, {session.assets} assets, {session.frames} frames; skip={session.skip_setup}."
         remember(session)
 
@@ -350,6 +357,30 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
                         launch(screen,session,"advanced",slug)
                     finally:
                         session.quality = saved_quality
+    elif key == "g":
+        brief=prompt_line(screen,"Describe the interactive assets you want. Muse chooses objects, names, components, lights, motion drivers and part prompts.")
+        if not brief:return True
+        count=prompt_line(screen,"Initial visual-part budget 1..18 (default 8); up to two extra generation attempts across the job:",default="8") or "8"
+        quality=(prompt_line(screen,"Mesh quality: draft / quality / ultra (default ultra):",default="ultra") or "ultra").lower()
+        profile=(prompt_line(screen,"Muse profile: fast / studio / deep (default deep):",default="deep") or "deep").lower()
+        if not count.isascii() or not count.isdecimal() or not 1<=int(count)<=18 or quality not in ("draft","quality","ultra") or profile not in ("fast","studio","deep"):
+            session.note="Invalid agent budget, quality or Muse profile."
+        elif prompt_line(screen,"Type YES to approve GPU production and the pinned 1.4 GB vision encoder download:")=="YES":
+            before=snapshot(session)
+            try:
+                session.assets=int(count)
+                session.quality=quality
+                session.muse_profile=profile
+                session.frames=min(180,max(30,session.frames))
+                launch(screen,session,"agent",brief)
+            finally:
+                restore_settings(session,before)
+                remember(session)
+    elif key=="w":
+        if not session.target:session.note="Select the GPU node first."
+        else:
+            cmd=remote_cmd(session,'for d in "$HOME"/trellis-forge/worlds/*; do [ -d "$d" ] || continue; [ -f "$d/world.json" ] || continue; if [ -f "$d/run_receipt.json" ]; then printf "%s\\n" "$(basename "$d")"; fi; done')
+            execute(screen,cmd,label="Existing generated world names")
     elif key == "6": settings(screen, session)
     elif key == "7":
         if not session.target: session.note = "Set the node first (1)."

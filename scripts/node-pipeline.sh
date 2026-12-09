@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Uploaded to the GPU via stdin by run-everything.sh; does not require a remote agent.
 set -Eeuo pipefail
-if (($#<9 || $#>10)); then echo 'Expected 9 or 10 vetted launcher parameters' >&2; exit 2; fi
+if (($#<9 || $#>11)); then echo 'Expected 9 to 11 vetted launcher parameters' >&2; exit 2; fi
 SOURCE_COMMIT="$1"; RUN_ID="$2"; PROMPT64="$3"; PLANNER="$4"
-QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"
+QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"; MUSE_PROFILE="${11:-fast}"
 [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || "$SOURCE_COMMIT" =~ ^[0-9a-f]{64}$ ]] || exit 2
 [[ "$RUN_ID" =~ ^tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$ ]] || exit 2
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || exit 2
@@ -12,22 +12,44 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent ]] || exit 2
+[[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || exit 2
+export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
-[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || exit 2
+MAX_PROMPT=3000
+[[ "$MODE" != agent ]] || MAX_PROMPT=12000
+[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || exit 2
 
 WORK="$HOME/trellis-forge"; REPO="$HOME/super-trellis"
 EXPORT="$WORK/exports/$RUN_ID"; STAGE='preflight'; WORLD_SLUG=''
 mkdir -p "$WORK/logs" "$WORK/exports" "$EXPORT"
 RUN_START_MARKER="$EXPORT/.started"
 touch "$RUN_START_MARKER"
+# Serialize jobs from this revision before touching the shared checkout.
+# Older launcher revisions do not participate; finish those first.
+if ! command -v flock >/dev/null || ! command -v python3 >/dev/null; then
+  echo 'flock and python3 are required for serialized node jobs' >&2; exit 8
+fi
+exec 9>"$WORK/.pipeline.lock"
+if ! flock -n 9; then
+  python3 - "$EXPORT" <<'PY_BUSY'
+import hashlib,json,pathlib,sys
+d=pathlib.Path(sys.argv[1])
+status=d/'STATUS.json'
+status.write_text(json.dumps({'status':'failed','stage':'node_busy','return_code':8})+'\n')
+(d/'WORLD_SLUG').write_text('\n')
+(d/'SHA256_MANIFEST.json').write_text(json.dumps({'format':'trellis-forge-transfer-v1','files':{p.name:{'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in (status,d/'WORLD_SLUG')}})+'\n')
+PY_BUSY
+  echo 'Another launcher owns the node; refusing to alter its checkout or server' >&2
+  exit 8
+fi
 
 # Always transfer the exact failure stage and whatever genuine artifacts exist.
 finish() {
   local rc=$?; trap - EXIT
   set +e
   mkdir -p "$EXPORT/captures" "$EXPORT/logs" "$EXPORT/worlds"
-  if [[ -f "$REPO/forge/trellis_forge.py" && -f "$WORK/jobs/muse.pid.json" ]]; then
+  if [[ -f "$REPO/forge/trellis_forge.py" && -f "$WORK/jobs/muse.pid.json" ]] && python3 -c 'import json,sys;sys.exit(json.load(open(sys.argv[1])).get("run_id") != sys.argv[2])' "$WORK/jobs/muse.pid.json" "$RUN_ID"; then
     python3 "$REPO/forge/trellis_forge.py" --home "$WORK" muse-stop || true
   fi
   # On partial failures, preserve the freshly created world even without a
@@ -176,6 +198,32 @@ PY_AUDIT
   fi
   echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
 }
+
+# Muse Agent is a separate opt-in asset lab; reuse the pinned runtime.
+if [[ "$MODE" == agent ]]; then
+  STAGE='agent_neural_production'
+  [[ "$PLANNER" == muse && "$SKIP_SETUP" == 1 ]] && (( FRAMES >= 30 && FRAMES <= 180 )) || exit 2
+  WORLD_SLUG="agent-$(printf '%s\0%s\0%s\0%s\0%s' "$PROMPT" "$QUALITY" "$ASSETS" "$MUSE_PROFILE" "$FRAMES" | sha256sum | cut -c1-16)"
+  WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+  export HF_HOME="$WORK/huggingface-cache"
+  export PATH="$HOME/miniforge3/bin:$PATH"
+  [[ -f "$HOME/miniforge3/etc/profile.d/conda.sh" && -x "$HOME/miniforge3/envs/trellis2/bin/python" ]] || { echo 'Existing trellis2 setup required' >&2; exit 4; }
+  set +u
+  source "$HOME/miniforge3/etc/profile.d/conda.sh"
+  conda activate trellis2
+  set -u
+  python -u "$FORGE" --home "$WORK" agent-build --job "$WORLD_SLUG" --prompt "$PROMPT" --quality "$QUALITY" --budget "$ASSETS" --profile "$MUSE_PROFILE" --frames "$FRAMES" --approve
+  STAGE='agent_visual_review'
+  python3 - "$WORLD_DIR/agent/summary.json" <<'PY_AGENT'
+import json,sys
+report=json.load(open(sys.argv[1]))
+print('Agent asset outcomes:',json.dumps(report['results']))
+if report.get('status')!='accepted':raise SystemExit(7)
+PY_AGENT
+  STAGE='complete'
+  echo "ALL AGENT STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
+  exit 0
+fi
 
 # Advanced production reuses the installed environment and builds a separate
 # checkpointed world. No modifications to the original world or model weights.

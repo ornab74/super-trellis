@@ -36,6 +36,10 @@ The server remains headless and does not install a system boot daemon.
 See [GPU TUI and private node setup](docs/REMOTE_ONE_COMMAND.md) and
 [terminal menu code](scripts/trellis_tui.py).
 
+## Muse Agent Studio (experimental)
+
+Choose **G** for a separate, checkpointed interactive asset laboratory. Muse allocates the visual-part budget, designs category-specific component graphs, generates neural meshes and diffuse surfaces, and reviews actual Godot frames using the pinned perception encoder. Reviewed rigid joints and real light emitters are supported; skeletal skinning, deformable creatures and full-world integration remain future work. Fast / Studio / Deep planning profiles are configurable, up to 131,072 context tokens. This workflow requires live GPU/vision/renderer validation. [Agent guide](docs/MUSE_AGENT_STUDIO.md).
+
 ## Main entry point
 
 **[Trellis Forge v18](forge/README.md)** — a single-file Python TUI/CLI for official TRELLIS.2 inference integration, optional Muse Glimmer planning, block-by-block world generation, Godot scene compilation, custom 3D menu artifacts, and actual-engine screenshot/video capture.

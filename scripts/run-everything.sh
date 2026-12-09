@@ -9,10 +9,11 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
-  --mode demo|world|assets|resume|advanced   Generate, resume, or build neural variant (resume/advanced prompt = existing world slug)
+  --mode demo|world|assets|resume|advanced|agent   Generate, resume, or build neural variant/asset lab
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
+  --muse-profile fast|studio|deep  Default fast; agent defaults deep
   --quality draft|quality|ultra  Default: quality
-  --assets N            Generate N neural world assets, 1..18 (default: 3)
+  --assets N            1..18; agent uses this as initial unique visual-part budget
   --frames N            Render N actual frames, 1..900 (default: 180)
   --all-frames          Also transfer individual PNG frame sequences (large)
   --skip-setup          Reuse installed CUDA/Conda/models; still verify model locks
@@ -28,18 +29,18 @@ HELP
 
 SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
 PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
-PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"
+PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"; MUSE_PROFILE=""
 ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0; HF_LOGIN=0
 while (($#)); do
   case "$1" in
-    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode)
+    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode|--muse-profile)
       if (($# < 2)); then echo "Option $1 needs a value" >&2; exit 2; fi
       flag="$1"; val="$2"; shift 2
       case "$flag" in
         --ssh) SSH_TARGET="$val";; --ssh-key) KEY="$val";; --out) OUT="$val";;
         --prompt) PROMPT="$val";; --planner) PLANNER="$val";;
         --quality) QUALITY="$val";; --assets) ASSETS="$val";; --frames) FRAMES="$val";;
-        --mode) MODE="$val";;
+        --mode) MODE="$val";; --muse-profile) MUSE_PROFILE="$val";;
       esac;;
     --all-frames) ALL_FRAMES=1; shift;;
     --skip-setup) SKIP_SETUP=1; shift;;
@@ -53,9 +54,18 @@ if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced ]] || { echo 'Invalid --mode' >&2; exit 2; }
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent ]] || { echo 'Invalid --mode' >&2; exit 2; }
 if [[ "$MODE" == resume || "$MODE" == advanced ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume/advanced requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
+  SKIP_SETUP=1
+fi
+if [[ -z "$MUSE_PROFILE" ]]; then
+  MUSE_PROFILE=fast
+  [[ "$MODE" != agent ]] || MUSE_PROFILE=deep
+fi
+[[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || { echo 'Invalid Muse profile' >&2; exit 2; }
+if [[ "$MODE" == agent ]]; then
+  PLANNER=muse
   SKIP_SETUP=1
 fi
 if [[ "$MODE" == advanced ]]; then
@@ -66,7 +76,10 @@ fi
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
 if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
-[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || { echo 'Prompt must be 1..3000 chars' >&2; exit 2; }
+if [[ "$MODE" == agent ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent mode requires --frames 30..180" >&2; exit 2; fi
+MAX_PROMPT=3000
+[[ "$MODE" != agent ]] || MAX_PROMPT=12000
+[[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || { echo "Prompt must be 1..$MAX_PROMPT chars" >&2; exit 2; }
 if [[ -n "$KEY" && ( ! -f "$KEY" || -L "$KEY" || "$KEY" =~ [[:space:]] ) ]]; then
   echo 'SSH key must be an existing ordinary file with no whitespace in its path' >&2; exit 2
 fi
@@ -91,6 +104,7 @@ LOCAL="$OUT/$RUN_ID"
 if (( DRY_RUN )); then
   printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s hf-login=%s\n' \
     "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES" "$HF_LOGIN"
+  printf 'Muse profile: %s\n' "$MUSE_PROFILE"
   exit 0
 fi
 for command in ssh tar python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
@@ -117,7 +131,7 @@ printf 'Launch: %s | target: %s | revision: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMM
 
 # No private key or password crosses the connection. The remote side clones the
 # exact commit whose launcher was reviewed locally; no untrusted model-output shell.
-remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE'"
+remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE' '$MUSE_PROFILE'"
 set +e
 ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_cmd" \
   < "$PROJECT/scripts/node-pipeline.sh" 2>&1 | tee "$LOCAL/launch.log"
@@ -166,11 +180,20 @@ for name,spec in records['files'].items():
 print(f'Verified {verified} transferred artifacts with SHA-256.')
 PY
 if ((remote_rc)); then
+  if [[ "$MODE" == agent && "$remote_rc" == 7 && -f "$LOCAL/WORLD_SLUG" ]]; then
+    echo "Agent retained its generated library but some assets require review. Inspect $LOCAL/worlds/$(cat "$LOCAL/WORLD_SLUG")/agent/summary.json" >&2
+  fi
   echo "GPU pipeline failed at a logged stage; diagnostic artifacts copied to $LOCAL" >&2
   exit "$remote_rc"
 fi
 if [[ "$MODE" == advanced && ! -s "$LOCAL/advanced-audit.json" ]]; then
   echo "Advanced generation audit missing from transfer" >&2; exit 5
+fi
+if [[ "$MODE" == agent ]]; then
+  slug="$(cat "$LOCAL/WORLD_SLUG")"
+  [[ "$slug" =~ ^agent-[0-9a-f]{16}$ && -s "$LOCAL/worlds/$slug/agent/summary.json" && -s "$LOCAL/worlds/$slug.zip" ]] || { echo 'Agent receipts or verified project archive absent' >&2; exit 5; }
+  printf '\nSUCCESS: Agent library, component rigs, actual preview samples, review receipts and project: %s\n' "$LOCAL"
+  exit 0
 fi
 if [[ "$MODE" == assets ]]; then
   if [[ ! -s "$LOCAL/asset_collection.zip" ]] ||

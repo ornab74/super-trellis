@@ -18,7 +18,7 @@ AAD=b"trellis-forge-local-history-v1:"
 LIMIT=4*1024*1024
 TARGET=re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*@(?:[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$")
 SETTINGS=("quality","planner","assets","frames","skip_setup","muse_profile")
-MODES=("demo","world","assets","resume","advanced","agent","review")
+MODES=("demo","world","assets","resume","advanced","agent")
 
 def default_path():
     return Path.home()/".local/share/trellis-forge/history.sqlite3"
@@ -121,7 +121,7 @@ class Vault:
             state["nodes"]=([target]+[x for x in state["nodes"] if x!=target])[:40]
         state["settings"]=validate_settings(settings)
         if run is not None:
-            if run["mode"] not in MODES or not TARGET.fullmatch(run["target"]) or not 1<=len(run["prompt"])<=3000:
+            if run["mode"] not in MODES or not TARGET.fullmatch(run["target"]) or not 1<=len(run["prompt"])<=(12000 if run["mode"]=="agent" else 3000):
                 raise ValueError("Invalid run history")
             row={"mode":run["mode"],"target":run["target"],"prompt":run["prompt"],
                  "settings":validate_settings(run["settings"]),"timestamp":str(run["timestamp"])[:64],

@@ -459,3 +459,7 @@ run --mode advanced --prompt neon-burnout-midnight-times-square --quality ultra 
 python3 "$ROOT/tests/test_advanced_studio.py"
 
 python3 "$ROOT/tests/test_history_vault.py"
+
+# Muse Agent schema, mechanical hierarchy and persistent repair-budget contracts.
+python3 "$ROOT/tests/test_agent_studio.py"
+run --mode agent --prompt "An articulated motorcycle and a street lamp" --assets 5 --quality ultra --muse-profile deep --dry-run
