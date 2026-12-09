@@ -26,6 +26,30 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(asset.read_bytes(),b"original")
             self.assertEqual((Path(report["backup"])/"world.gd").read_text(),"old")
             self.assertEqual(forge.refresh_generated_scripts(root,world)["status"],"already_current")
+    def test_model_fit_and_camera_contract(self):
+        fit=forge.GODOT_SCRIPTS["asset_fit.gd"]
+        world=forge.GODOT_SCRIPTS["world.gd"]
+        actor=forge.GODOT_SCRIPTS["actor.gd"]
+        self.assertIn("local * mesh_node.get_aabb()",fit)
+        self.assertIn("bottom - box.position.y * factor",fit)
+        self.assertIn("FIT.attach(self, instance, target",actor)
+        self.assertIn("_update_follow_camera()",world)
+        self.assertNotIn("camera.global_position.lerp(preferred",world)
+        self.assertIn("ambient_light_sky_contribution = 0.0",world)
+        self.assertIn("FORGE_HERO_FRAME ",world)
+        self.assertTrue(forge.render_failure("FORGE_VISIBILITY_ERROR: too small"))
+        self.assertIn('cards[i].rotation.y +=',forge.CINEMATIC_MENU_GD)
+    def test_add_new_fit_script_to_old_world(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);world=root/"worlds/demo";scripts=world/"godot/scripts"
+            scripts.mkdir(parents=True)
+            (world/"world.json").write_text("{}")
+            for name in ("actor.gd","entity.gd","world.gd","cinematic_menu.gd"):
+                (scripts/name).write_text("old")
+            report=forge.refresh_generated_scripts(root,world)
+            self.assertIn("asset_fit.gd",report["changed"])
+            self.assertEqual((scripts/"asset_fit.gd").read_text(),forge.GODOT_SCRIPTS["asset_fit.gd"])
+            self.assertFalse((Path(report["backup"])/"asset_fit.gd").exists())
     def test_old_capture_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);folder=root/"capture";(folder/"frames").mkdir(parents=True)

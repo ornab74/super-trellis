@@ -387,3 +387,25 @@ Supply the existing world slug, or run the launcher directly:
 Resume skips all neural generation, validates scripts and assets, records
 captures, packages, and transfers results. The OpenGL compatibility renderer
 is unchanged; GPU-accelerated Godot rendering is a separate task.
+
+
+### Visual presentation recovery (existing GLBs)
+
+The initial H200 demo generated real neural meshes, but the captured bike
+became tiny and the scene was underlit. New generated scripts recursively
+measure actual imported mesh bounds, fit the visual uniformly to planned
+dimensions, align elongated vehicle axes, center and ground the visual,
+and frame the camera relative to the actor rather than smoothing its
+world position. Imported textures and GLB bytes are unchanged. Imported
+asset failures and undersized/off-screen projected hero bounds abort
+capture instead of silently producing misleading screenshots. The
+capture receipt reports first/middle/last projected hero size samples.
+This is a geometric gate, not an occlusion or image-quality detector.
+
+Lighting and road materials are adjusted for readability, and the 3D
+menu retains its animated turning selectors with larger fitted models.
+The same **R — Resume world render** action upgrades an existing project
+with the new script (including asset_fit.gd), preserving old captures and
+backing up changed scripts. No neural regeneration is required. Buildings
+are still procedural; the model's front/back orientation, artistic fidelity,
+and live rendering of the new revision must be inspected.
