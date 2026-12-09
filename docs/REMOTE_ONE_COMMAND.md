@@ -61,3 +61,23 @@ sensitive machine. A SHA256 digest proves byte consistency, not trustworthiness.
 If the laptop lacks dependencies: `sudo apt-get update && sudo apt-get install
 -y git rsync openssh-client python3`. The GPU node also requires a matching
 CUDA toolkit (often installed on a GPU image, but check `nvcc --version`).
+
+## Recovering from interrupted CUDA dependency installation
+
+The installer is resumable: if the `trellis2` Conda environment exists but a previous
+run failed at `flash-attn`, rerunning the same launcher repairs that environment.
+FlashAttention 2.7.3 is installed *after* PyTorch 2.6.0+cu124 with
+`python -m pip install 'flash-attn==2.7.3' --no-build-isolation` and `MAX_JOBS=4`.
+The installer records an upstream-commit-specific completion marker only after
+CUDA extensions and imports succeed. A Conda environment merely existing is not
+considered proof of installation. If nvcc 12.4 is missing, it attempts to install
+`cuda-toolkit=12.4` into the Conda environment from NVIDIA's channel.
+
+The warning about pip running as root is separate from `flash-attn`'s build
+isolation error. Using a dedicated Conda environment avoids changing system
+Python packages, although running the script as an unprivileged GPU-node user
+with passwordless `sudo` for initial apt setup is preferable.
+
+**Limits:** Build scripts and pretrained models are downloaded from upstream;
+CUDA, driver, Hugging Face terms/access, engine rendering and actual inference
+are still dependent on the GPU node and must be verified from the resulting logs.

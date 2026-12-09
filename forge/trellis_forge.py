@@ -135,8 +135,34 @@ def install_trellis(root:Path,*,approve:bool=False) -> None:
     if head!=TRELLIS_COMMIT:raise RuntimeError("source not pinned")
     if not shutil.which("conda") and not shutil.which("mamba"):
         raise RuntimeError("Official setup requires conda/mamba. Install Miniforge from reviewed source first.")
-    # Deliberately RUNS third-party build code only after explicit approval.
-    statement="source ./setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm"
+    # Deliberately RUNS reviewed upstream build code only after explicit approval.
+    # Idempotent: recover partially-created trellis2 environments from interrupted setup.
+    # FlashAttention must see the PyTorch package in the active environment.
+    statement="""set -Eeuo pipefail
+    eval "$(conda shell.bash hook)"
+    if ! conda env list | grep -Eq '^trellis2[[:space:]]'; then
+      conda create -y -n trellis2 python=3.10
+    fi
+    conda activate trellis2
+    if ! python -c 'import torch; assert torch.__version__.split("+")[0]=="2.6.0"; assert torch.version.cuda=="12.4"; assert torch.cuda.is_available()' >/dev/null 2>&1; then
+      python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+    fi
+    python -m pip install --upgrade 'setuptools>=70.1' wheel packaging psutil ninja
+    if [[ -x /usr/local/cuda-12.4/bin/nvcc ]]; then
+      export CUDA_HOME=/usr/local/cuda-12.4
+    elif [[ -x "$CONDA_PREFIX/bin/nvcc" ]] && "$CONDA_PREFIX/bin/nvcc" --version | grep -q 'release 12.4,'; then
+      export CUDA_HOME="$CONDA_PREFIX"
+    else
+      conda install -y -n trellis2 -c nvidia 'cuda-toolkit=12.4'
+      export CUDA_HOME="$CONDA_PREFIX"
+    fi
+    [[ -x "$CUDA_HOME/bin/nvcc" ]] || { echo 'CUDA 12.4 nvcc missing' >&2; exit 4; }
+    export PATH="$CUDA_HOME/bin:$PATH"
+    (set +u; source ./setup.sh --basic)
+    MAX_JOBS="${MAX_JOBS:-4}" python -m pip install 'flash-attn==2.7.3' --no-build-isolation
+    (set +u; source ./setup.sh --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm)
+    python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()'
+    """
     run(["bash","-lc",statement],cwd=repo,timeout=3*3600,log=root/"logs/trellis-install.log")
     print("Official conda environment 'trellis2' installed; verify CUDA extensions with doctor before generation.")
 

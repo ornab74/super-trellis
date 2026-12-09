@@ -58,3 +58,21 @@ export MOCK_NO_SCREENSHOT=1
 if run --frames 5; then echo 'Absent screenshot accepted'; exit 1; else [[ $? == 5 ]] || exit 1; fi
 unset MOCK_NO_SCREENSHOT
 printf 'PASS: dry-run, remote success, partial failure transfer, tamper rejection, missing capture detection\n'
+
+# Regression: upstream setup must not use pip's isolated flash-attn build,
+# and a previous failed run must not skip the extensions merely because
+# trellis2/ exists in conda env list.
+NODE="$ROOT/scripts/node-pipeline.sh"
+FORGE="$ROOT/forge/trellis_forge.py"
+grep -Fq "'flash-attn==2.7.3' --no-build-isolation" "$NODE"
+grep -Fq "'flash-attn==2.7.3' --no-build-isolation" "$FORGE"
+grep -Fq 'INSTALL_MARKER=' "$NODE"
+grep -Fq "source ./setup.sh --basic" "$NODE"
+grep -Fq "source ./setup.sh --nvdiffrast" "$NODE"
+if grep -Eq 'source ./setup.sh.*--flash-attn' "$NODE" "$FORGE"; then
+  echo 'Regression: default upstream flash-attn isolated build reintroduced' >&2
+  exit 1
+fi
+python3 -m py_compile "$FORGE"
+bash -n "$NODE"
+printf 'PASS: resumable CUDA setup and flash-attn no-build-isolation regression checks\n'

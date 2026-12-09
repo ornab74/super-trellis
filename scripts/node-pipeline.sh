@@ -150,21 +150,78 @@ python3 "$FORGE" --home "$WORK" init
 if ((SKIP_SETUP==0)); then
   python3 "$FORGE" --home "$WORK" checkout --approve
   git -C "$WORK/source/TRELLIS.2" submodule update --init --recursive
+  # A previous attempt may have created trellis2 but stopped at flash-attn.
+  # Never treat the presence of the Conda environment as proof of a full install.
   if ! conda env list | grep -Eq '^trellis2[[:space:]]'; then
-    # The official script assumes an initialized bash. Keep its activation
-    # in one shell, and do not use `bash setup.sh` (would break conda activate).
-    (
-      set +u
-      cd "$WORK/source/TRELLIS.2"
-      source ./setup.sh --new-env --basic --flash-attn --nvdiffrast \
-        --nvdiffrec --cumesh --o-voxel --flexgemm
-    )
+    conda create -y -n trellis2 python=3.10
   fi
 else
   [[ -f "$WORK/source/trellis_checkout.json" ]] || { echo 'Missing pinned TRELLIS source in --skip-setup' >&2; exit 4; }
 fi
 conda activate trellis2
-# A shared environment is intentional: Forge's FLUX launcher uses sys.executable.
+# A shared Conda environment is intentional: Forge's FLUX launcher uses sys.executable.
+UPSTREAM_SHA="$(git -C "$WORK/source/TRELLIS.2" rev-parse HEAD)"
+[[ "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Cannot identify pinned TRELLIS source' >&2; exit 4; }
+INSTALL_MARKER="$WORK/source/.trellis2-deps-${UPSTREAM_SHA}.ok"
+if [[ -f "$INSTALL_MARKER" ]] && ! python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()' >/dev/null 2>&1; then
+  echo 'Previous CUDA dependency installation is no longer importable; repairing it.'
+  rm -f -- "$INSTALL_MARKER"
+fi
+if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
+  STAGE='install_pytorch'
+  if ! python -c 'import torch; assert torch.__version__.split("+")[0]=="2.6.0"; assert torch.version.cuda=="12.4"; assert torch.cuda.is_available()' >/dev/null 2>&1; then
+    python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+  fi
+  python -c 'import torch; assert torch.cuda.is_available(), "GPU unavailable in trellis2 Conda env"; print("PyTorch",torch.__version__,"CUDA runtime",torch.version.cuda)'
+  python -m pip install --upgrade 'setuptools>=70.1' wheel packaging psutil ninja
+
+  # PyTorch's CUDA wheel contains runtime libraries, not necessarily nvcc.
+  # All CUDA extensions must compile against a toolkit compatible with cu124.
+  STAGE='cuda_toolkit'
+  if [[ -x /usr/local/cuda-12.4/bin/nvcc ]]; then
+    export CUDA_HOME=/usr/local/cuda-12.4
+  elif [[ -x "$CONDA_PREFIX/bin/nvcc" ]] && "$CONDA_PREFIX/bin/nvcc" --version | grep -q 'release 12.4,'; then
+    export CUDA_HOME="$CONDA_PREFIX"
+  elif [[ -n "${CUDA_HOME:-}" && -x "$CUDA_HOME/bin/nvcc" ]] && "$CUDA_HOME/bin/nvcc" --version | grep -q 'release 12.4,'; then
+    : # Keep the explicit matching toolkit path.
+  else
+    echo 'Installing the CUDA 12.4 compiler/toolkit into the trellis2 environment.'
+    conda install -y -n trellis2 -c nvidia 'cuda-toolkit=12.4'
+    export CUDA_HOME="$CONDA_PREFIX"
+  fi
+  export PATH="$CUDA_HOME/bin:$PATH"
+  if [[ ! -x "$CUDA_HOME/bin/nvcc" ]]; then
+    echo "CUDA compiler not found under CUDA_HOME=$CUDA_HOME; CUDA 12.4 toolkit required." >&2
+    exit 4
+  fi
+  "$CUDA_HOME/bin/nvcc" --version | tail -4
+
+  STAGE='install_trellis_basic'
+  (
+    set +u
+    cd "$WORK/source/TRELLIS.2"
+    source ./setup.sh --basic
+  )
+
+  # flash-attn's setup imports torch during metadata generation. pip build
+  # isolation hides torch even when installed in trellis2, so disable it.
+  STAGE='install_flash_attention'
+  export MAX_JOBS="${MAX_JOBS:-4}"
+  python -m pip install 'flash-attn==2.7.3' --no-build-isolation
+  python -c 'import flash_attn,torch; print("flash-attn import OK; torch",torch.__version__)'
+
+  STAGE='install_cuda_extensions'
+  (
+    set +u
+    cd "$WORK/source/TRELLIS.2"
+    source ./setup.sh --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm
+  )
+  python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()'
+  # Written only after every upstream install step and import check completes.
+  printf '%s\n' "$UPSTREAM_SHA" > "$INSTALL_MARKER"
+fi
+STAGE='trellis_dependency_preflight'
+python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available(), "CUDA unavailable"'
 if ((SKIP_SETUP==0)); then
   python -m pip install 'huggingface_hub>=0.28,<2' 'diffusers>=0.32,<1' \
     'accelerate>=1,<2' 'safetensors>=0.5,<1' 'transformers>=4.50,<6' \
