@@ -1,6 +1,7 @@
 # super-trellis
 
 Open-source research and prototype tooling for AI-guided 3D game assets, streamed Godot worlds, and cinematic neural user interfaces.
+<img src="blob:chrome-untrusted://media-app/e8122b86-1e11-4abb-8926-592c318e9ca3" alt="screenshot.png"/><img width="1600" height="900" alt="image" src="https://github.com/user-attachments/assets/3457ae4b-68e2-4467-a59f-430ddcb58c16" />
 
 ## First successful end-to-end GPU demo — December 9, 2026
 
