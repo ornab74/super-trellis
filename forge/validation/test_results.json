@@ -1,0 +1,95 @@
+{
+  "passed": 19,
+  "failed": 0,
+  "cases": [
+    {
+      "case": "racer",
+      "pass": true,
+      "world": "times-square-midnight-burnout",
+      "entities": 6
+    },
+    {
+      "case": "action",
+      "pass": true,
+      "world": "trellisforge-world",
+      "entities": 7
+    },
+    {
+      "case": "flight",
+      "pass": true,
+      "world": "trellisforge-world",
+      "entities": 7
+    },
+    {
+      "case": "creature",
+      "pass": true,
+      "world": "trellisforge-world",
+      "entities": 6
+    },
+    {
+      "case": "boat",
+      "pass": true,
+      "world": "trellisforge-world",
+      "entities": 6
+    },
+    {
+      "case": "object",
+      "pass": true,
+      "world": "trellisforge-world",
+      "entities": 6
+    },
+    {
+      "case": "reference included and SHA256",
+      "pass": true
+    },
+    {
+      "case": "on-demand cells deterministic, no seam ID conflict",
+      "pass": true
+    },
+    {
+      "case": "unsupported ability reported, script injection rejected",
+      "pass": true
+    },
+    {
+      "case": "GLB import with unverified source label and exact SHA256",
+      "pass": true
+    },
+    {
+      "case": "false TRELLIS provenance rejected",
+      "pass": true
+    },
+    {
+      "case": "pinned Muse/llama digest formats",
+      "pass": true
+    },
+    {
+      "case": "all engine runtime scripts embedded in one Python source",
+      "pass": true
+    },
+    {
+      "case": "real 3D menu scene generated without stock controls",
+      "pass": true
+    },
+    {
+      "case": "keyboard gamepad mouse menu bound",
+      "pass": true
+    },
+    {
+      "case": "menu GLB material-preserving binding",
+      "pass": true
+    },
+    {
+      "case": "menu fake neural provenance rejected",
+      "pass": true
+    },
+    {
+      "case": "3D menu assets included in distributable world ZIP",
+      "pass": true
+    },
+    {
+      "case": "GLB EXT_texture_webp PBR conversion without PIL (original retained)",
+      "pass": true
+    }
+  ],
+  "limitation": "offline Python and GLB tests; no GPU inference or Godot scene execution tested"
+}

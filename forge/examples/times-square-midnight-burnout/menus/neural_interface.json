@@ -1,0 +1,40 @@
+{
+  "acceptance": "Only mark a menu artefact generated after real GLB, source and local receipt hashes validate.",
+  "interaction": [
+    "ui_left",
+    "ui_right",
+    "ui_up",
+    "ui_down",
+    "ui_accept",
+    "mouse_hover",
+    "mouse_click",
+    "joy_button_a"
+  ],
+  "interface_mode": "3d_worldspace_artifact_menu_no_stock_Godot_Buttons",
+  "role_count": 3,
+  "roles": [
+    {
+      "asset_prompt": "Premium sculptural interactive 3D user interface asset for a racing video game called Times Square Midnight Burnout. Art direction: neon_city, atmosphere rain. enormous open sculptural portal frame enclosing empty space, intricate machined metal, suspended geometric rings, physically plausible detailed hard-surface geometry, no planar background or letters. Single isolated asset in a studio, three-quarter view, white background, photoreal materials, coherent geometry, no text, no logos, no interface screenshots. ",
+      "glb": "res://assets/ui3d/portal.glb",
+      "preview": "explicit_procedural_3d_fallback",
+      "role": "portal",
+      "state": "PENDING_NEURAL_MODEL"
+    },
+    {
+      "asset_prompt": "Premium sculptural interactive 3D user interface asset for a racing video game called Times Square Midnight Burnout. Art direction: neon_city, atmosphere rain. three-dimensional sculptural command selector artefact, hovering toroidal rotor over a compact magnetic pedestal, elaborate metallic parts with inset glass, open negative spaces, no screen, no writing. Single isolated asset in a studio, three-quarter view, white background, photoreal materials, coherent geometry, no text, no logos, no interface screenshots. ",
+      "glb": "res://assets/ui3d/selector.glb",
+      "preview": "explicit_procedural_3d_fallback",
+      "role": "selector",
+      "state": "PENDING_NEURAL_MODEL"
+    },
+    {
+      "asset_prompt": "Premium sculptural interactive 3D user interface asset for a racing video game called Times Square Midnight Burnout. Art direction: neon_city, atmosphere rain. heroic three-dimensional insignia combining racing speedlines, atmospheric city and futuristic sci-fi architecture, intricate reflective carved metallic relief, no letters or logos. Single isolated asset in a studio, three-quarter view, white background, photoreal materials, coherent geometry, no text, no logos, no interface screenshots. ",
+      "glb": "res://assets/ui3d/emblem.glb",
+      "preview": "explicit_procedural_3d_fallback",
+      "role": "emblem",
+      "state": "PENDING_NEURAL_MODEL"
+    }
+  ],
+  "schema": "trellis-forge-neural-interface-v18",
+  "world_title": "Times Square Midnight Burnout"
+}
