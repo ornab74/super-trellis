@@ -367,3 +367,7 @@ python3 "$ROOT/tests/test_llama_runtime.py"
 # Regression: Hugging Face snapshot hidden dotfiles are real manifest members.
 # Verifier must not reject .gitattributes or accept corrupt/extra model files.
 python3 "$ROOT/tests/test-model-verification.py"
+
+# Local TUI must allow human-confirmed SSH host trust on first connection;
+# remote pipeline execution remains BatchMode=yes and never auto-accepts keys.
+python3 "$ROOT/tests/test_ssh_first_contact.py"

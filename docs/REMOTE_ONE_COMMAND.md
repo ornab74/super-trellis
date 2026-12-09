@@ -218,3 +218,19 @@ revoke the token; revoke it separately in your Hugging Face account settings.
 Transfer is performed using streamed TAR over SSH. No laptop rsync is needed.
 Results are stored at ~/trellis/Trellis-Results on the Chromebook, not GitHub.
 The 3D inference/graphics behavior still needs validation on the actual GPU.
+
+## New/rebuilt GPU node: SSH host key verification
+
+The TUI's **Check SSH + GPU** action now opens a temporary interactive
+SSH connection with `StrictHostKeyChecking=ask` (not disabled), so first
+contact can prompt for a host fingerprint. Compare the displayed ED25519
+fingerprint with the machine's actual key using the hosting provider's
+out-of-band console, for example
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+
+If SSH reports a changed key, first verify the server really was rebuilt
+or replaced. Then, on the **local Chromebook**, remove only that host's
+outdated entry with `ssh-keygen -R <HOST>` and reconnect interactively.
+Do not use `StrictHostKeyChecking=no` or accept fingerprints blindly.
+Remote SSH host and account are kept in session memory only and never
+committed to source control.

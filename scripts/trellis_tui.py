@@ -171,8 +171,17 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
     elif key == "2":
         if not session.target: session.note = "Set the node first (1)."
         else:
-            rc = execute(screen, remote_cmd(session, "nvidia-smi --query-gpu=name,memory.total,memory.used,utilization.gpu --format=csv,noheader"), label="GPU status")
-            session.note = f"GPU query exited {rc}."
+            # The very first connection needs a human to verify the host key.
+            # BatchMode=yes (used by unattended jobs) cannot ask for consent.
+            # Never auto-accept or disable SSH host-key verification.
+            cmd = ["ssh", "-tt", "-o", "BatchMode=no", "-o", "StrictHostKeyChecking=ask",
+                   "-o", "ConnectTimeout=20", session.target,
+                   "nvidia-smi --query-gpu=name,memory.total,memory.used,utilization.gpu --format=csv,noheader"]
+            rc = execute(screen, cmd, label="SSH trust and GPU status (verify SSH fingerprint)")
+            if rc == 255:
+                session.note = "SSH host key failed. Verify fingerprint in cloud console; remove stale known_hosts entry only after checking."
+            else:
+                session.note = f"GPU query exited {rc}."
     elif key == "3":
         launch(screen, session, "demo", DEFAULT_PROMPT)
     elif key == "4":
