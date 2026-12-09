@@ -169,3 +169,15 @@ The worker checks a small FLUX scheduler file using `token=True` before
 attempting the much larger FLUX snapshot download. If access is still denied,
 it reports the missing authorization, keeps existing TRELLIS model downloads,
 and transfers its failure report home over SSH.
+
+### Model verification reports extra/missing files with every weight hash passing
+
+Some model repositories legitimately include hidden `.gitattributes` files,
+which are recorded in the pinned Hugging Face snapshot lock. The previous
+file-list enumerator incorrectly excluded all dotfiles and reported
+`extra/missing model files` even when every locked SHA-256 passed. The
+verifier now includes hidden model files and excludes only Hugging Face's
+transient top-level `.cache` directory. It still rejects corrupt or missing
+locked files, unexpected files and symlinks. Failed `verify` commands now
+exit nonzero instead of allowing a model-inference run to proceed. Existing
+model weights and lockfiles can be reused without re-download.

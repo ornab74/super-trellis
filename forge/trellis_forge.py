@@ -174,7 +174,11 @@ def _hf_api():
     return HfApi,snapshot_download,hf_hub_download
 
 def _filelist(base:Path):
-    return sorted(p for p in base.rglob("*") if p.is_file() and not p.is_symlink() and not p.name.startswith("."))
+    # Hugging Face snapshots can contain tracked dotfiles such as
+    # .gitattributes. Only the downloader-managed root .cache is transient.
+    # Include unexpected symlinks in the inventory so tampering is detected.
+    return sorted(p for p in base.rglob("*")
+        if (p.is_file() or p.is_symlink()) and p.relative_to(base).parts[0] != ".cache")
 
 def secure_hf_download(root:Path, repo_id:str, *, approve:bool=False, allow_patterns:list[str]|None=None) -> dict:
     if not approve:raise PermissionError("Large model download requires --approve")
@@ -227,8 +231,14 @@ def verify_download(root:Path, repo_id:str) -> dict:
     for name,rec in lock["files"].items():
         p=base/name
         if not p.is_file() or p.is_symlink() or sha256(p)!=rec["sha256"]:bad.append(name)
-    if set(p.relative_to(base).as_posix() for p in _filelist(base) if not any(s in p.parts for s in (".cache",))) != set(lock["files"]):
+    actual={p.relative_to(base).as_posix() for p in _filelist(base)}
+    expected=set(lock["files"])
+    if actual!=expected:
         bad.append("extra/missing model files")
+        # Report a bounded sample of offending filenames, without dumping
+        # model contents or relying on model downloads to repair discrepancies.
+        bad += ["extra: "+name for name in sorted(actual-expected)[:12]]
+        bad += ["missing: "+name for name in sorted(expected-actual)[:12]]
     return {"ok":not bad,"repo":repo_id,"verified":len(lock["files"])-len([x for x in bad if x in lock["files"]]),"errors":bad}
 
 def download_godot(root:Path,approve:bool=False) -> Path:
@@ -1310,7 +1320,11 @@ def dispatch(args) -> dict|None:
             check=model_muse_verify_pinned(root)
             if not check["published_digest_matched"]:raise RuntimeError("Muse GGUF SHA256 does not match supplied pinned hash")
         return result
-    if cmd=="verify":return verify_download(root,{"trellis":TRELLIS_ID,"muse":MUSE_ID,"flux":FLUX_ID}[args.model])
+    if cmd=="verify":
+        report=verify_download(root,{"trellis":TRELLIS_ID,"muse":MUSE_ID,"flux":FLUX_ID}[args.model])
+        if not report["ok"]:
+            raise RuntimeError("model integrity verification failed for "+report["repo"]+": "+", ".join(report["errors"][:15]))
+        return report
     if cmd=="godot-download":return {"godot":str(download_godot(root,approve=args.approve))}
     if cmd=="llama-download":return download_llama(root,approve=args.approve)
     if cmd=="muse-serve":return muse_serve(root,approve=args.approve,port=args.port)

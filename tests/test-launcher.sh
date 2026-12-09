@@ -325,3 +325,7 @@ grep -Fq -- '--hf-login' "$TEMP/hf-stderr"
 MOCK_HF_GRANTED=1 PYTHONPATH="$TEMP/hfmock" python3 "$TEMP/hf-check.py" >"$TEMP/hf-stdout"
 grep -Fq 'gated-file access verified' "$TEMP/hf-stdout"
 printf 'PASS: SSH browser login, gated-model preflight and no-token-output regression\n'
+
+# Regression: Hugging Face snapshot hidden dotfiles are real manifest members.
+# Verifier must not reject .gitattributes or accept corrupt/extra model files.
+python3 "$ROOT/tests/test-model-verification.py"
