@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Trellis Forge terminal control center. SSH targets live in process memory only.
-
-Use on the local machine. All GPU work stays on the selected remote node.
-No remote address, username, token or SSH key path is persisted to a repo file.
-"""
+"""Trellis Forge local TUI. Optional encrypted history; no credentials saved."""
 from __future__ import annotations
 import argparse
 import curses
+import datetime as dt
+import getpass
+import sqlite3
 import re
+import history_vault
+import tui_update
 import subprocess
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ DEFAULT_PROMPT = (
     "interactive garage, story objective, animated 3D menus"
 )
 MENU = (
-    ("1", "Set SSH node", "Enter the current GPU username@host (not saved)"),
+    ("1", "Set SSH node", "Enter GPU username@host; opt-in local history"),
     ("2", "Check SSH + GPU", "Run nvidia-smi on the selected node"),
     ("3", "Run Hayabusa demo", "Muse/FLUX/TRELLIS -> Godot -> PNG/MP4"),
     ("4", "Create a unique world", "Write any prompt; generate a playable Godot world"),
@@ -34,12 +35,16 @@ MENU = (
     ("0", "Local results", "Show local screenshot, video and ZIP locations"),
     ("r", "Resume world render", "Reuse existing generated assets; capture + transfer only"),
     ("a", "Advanced neural demo", "New neural city variant + modular animated bike (GPU generation)"),
+    ("h", "Encrypted history", "Unlock local vault; recall prompts, nodes and settings"),
+    ("u", "Update from GitHub", "Review and fast-forward local main"),
     ("q", "Quit", "Exit without stopping other terminal jobs"),
 )
 
 class Session:
     def __init__(self) -> None:
-        self.target = ""       # deliberately NEVER written to disk
+        self.target = ""
+        self.vault = None
+        self.muse_profile = "fast"
         self.quality = "quality"
         self.planner = "muse"
         self.assets = 3
@@ -100,20 +105,136 @@ def draw(screen: curses.window, session: Session) -> None:
     put(1, "TRELLIS FORGE   |   NEURAL WORLD FOUNDRY", curses.A_BOLD)
     put(2, "Node: " + (session.target if session.target else "NOT SET (runtime only; never saved to GitHub)"))
     put(3, f"Mode: {session.planner}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
-    put(4, "Results: " + str(OUTPUTS))
+    put(4, "Results: " + str(OUTPUTS) + " | Vault: " + ("unlocked" if session.vault else "locked/off"))
     put(5, "-" * min(max(0, width - 2), 100))
-    for idx, (key, name, detail) in enumerate(MENU):
-        marker = ">" if idx == session.selected else " "
-        label = f" {marker} [{key}] {name:<25} {detail}"
-        attr = curses.A_REVERSE if idx == session.selected else curses.A_NORMAL
-        put(7 + idx, label, attr)
-    put(7 + len(MENU) + 1, "Up/Down + Enter or the shortcut key. Ctrl+C returns from log monitoring.")
+    visible=max(1,height-10)
+    first=max(0,min(session.selected-visible+1,len(MENU)-visible))
+    for idx in range(first,min(len(MENU),first+visible)):
+        key,name,detail=MENU[idx]
+        marker=">" if idx==session.selected else " "
+        label=f" {marker} [{key}] {name:<25} {detail}"
+        put(7+idx-first,label,curses.A_REVERSE if idx==session.selected else curses.A_NORMAL)
+    put(height-3,"Up/Down + Enter or shortcut key. Ctrl+C returns from log monitoring.")
     put(height - 2, session.note[:max(0, width - 3)], curses.A_BOLD)
     screen.refresh()
 
 
 def remote_cmd(session: Session, shell_command: str) -> list[str]:
     return ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", session.target, shell_command]
+
+
+def snapshot(session):
+    return {k:getattr(session,k) for k in history_vault.SETTINGS}
+
+
+def restore_settings(session,data):
+    for key,value in history_vault.validate_settings(data).items():
+        setattr(session,key,value)
+
+
+def remember(session,run=None):
+    if session.vault is None:return
+    try:
+        session.vault.remember(session.target,snapshot(session),run)
+    except (ValueError,RuntimeError,OSError,sqlite3.Error) as exc:
+        session.note="Vault save failed: "+str(exc)
+
+
+def history_menu(screen,session):
+    curses.def_prog_mode()
+    curses.endwin()
+    replay=None
+    try:
+        if session.vault is None:
+            path=history_vault.default_path()
+            if not path.exists():
+                print("Create encrypted local SQLite history? Prompts, settings and SSH targets are remembered while unlocked. Do not put passwords or tokens in prompts. Existing result logs remain outside this vault.")
+                if input("Type CREATE to enable: ").strip()!="CREATE":return
+            password=getpass.getpass("Vault passphrase (12+ characters): ")
+            if not path.exists() and password!=getpass.getpass("Confirm passphrase: "):
+                raise ValueError("Passphrases differ")
+            session.vault=history_vault.Vault(path,password)
+            del password
+            restore_settings(session,session.vault.state["settings"])
+            remember(session)
+        while session.vault:
+            state=session.vault.state
+            print("\nN=choose node, P=recall run, S=restore settings, C=clear records, L=lock, Enter=back")
+            choice=input("> ").strip().lower()
+            if not choice:break
+            if choice=="l":
+                session.vault.close()
+                session.vault=None
+                session.target=""
+                session.note="Vault locked; active target cleared."
+                break
+            if choice=="s":
+                restore_settings(session,state["settings"])
+                session.note="Settings restored."
+            elif choice=="n":
+                nodes=state["nodes"][:20]
+                for i,node in enumerate(nodes,1):print(f"{i}. {node}")
+                value=input("Node number: ").strip()
+                if value.isdecimal() and 1<=int(value)<=len(nodes) and TARGET_PATTERN.fullmatch(nodes[int(value)-1]):
+                    session.target=nodes[int(value)-1]
+                    session.note="Saved node selected; normal SSH host-key checks still apply."
+                    break
+            elif choice=="p":
+                rows=state["runs"][:20]
+                for i,row in enumerate(rows,1):
+                    preview="".join(c if c.isprintable() else " " for c in row["prompt"])
+                    print(f"{i}. {row['mode']} | exit={row.get('return_code','?')} | {preview[:150]}")
+                value=input("Run number: ").strip()
+                if value.isdecimal() and 1<=int(value)<=len(rows):
+                    row=rows[int(value)-1]
+                    if row.get("mode") not in history_vault.MODES or not TARGET_PATTERN.fullmatch(row.get("target","")):continue
+                    print("Prompt:", "".join(c if c.isprintable() else " " for c in row["prompt"]))
+                    print("Target:",row["target"],"Settings:",row["settings"])
+                    if input("Type RUN to approve this GPU workflow again: ").strip()=="RUN":
+                        restore_settings(session,row["settings"])
+                        session.target=row["target"]
+                        replay=(row["mode"],row["prompt"])
+                        break
+            elif choice=="c" and input("Type CLEAR to erase saved history records: ").strip()=="CLEAR":
+                session.vault.clear()
+                session.note="Saved history cleared."
+    except (EOFError,KeyboardInterrupt):
+        pass
+    except (ValueError,RuntimeError,OSError,sqlite3.Error) as exc:
+        session.note="History: "+str(exc)
+    finally:
+        curses.reset_prog_mode()
+        screen.clear()
+        screen.refresh()
+    if replay:launch(screen,session,*replay)
+
+
+def update_menu(screen,session):
+    curses.def_prog_mode()
+    curses.endwin()
+    updated=False
+    try:
+        plan=tui_update.check(BASE)
+        print("Local:",plan["local"],"\nGitHub:",plan["remote"])
+        if plan["local"]==plan["remote"]:
+            session.note="Already up to date."
+        else:
+            print(plan["changes"])
+            if input("Type UPDATE to fast-forward and exit the TUI: ").strip()=="UPDATE":
+                tui_update.apply(BASE,plan)
+                remember(session)
+                updated=True
+                print("Update complete. Start again with bash start.sh. Do not start another GPU job until the current one exits.")
+                input("Press Enter to exit...")
+    except (EOFError,KeyboardInterrupt):
+        pass
+    except (ValueError,RuntimeError,OSError,subprocess.TimeoutExpired) as exc:
+        session.note="Update: "+str(exc)
+    finally:
+        curses.reset_prog_mode()
+        screen.clear()
+        screen.refresh()
+    return not updated
 
 
 def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> None:
@@ -135,6 +256,8 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
         args.append("--skip-setup")
     result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
+    remember(session,{"mode":mode,"prompt":prompt,"target":session.target,"settings":snapshot(session),
+        "timestamp":dt.datetime.now(dt.timezone.utc).isoformat(),"return_code":result})
 
 
 def settings(screen: curses.window, session: Session) -> None:
@@ -159,15 +282,24 @@ def settings(screen: curses.window, session: Session) -> None:
         elif response == "5":
             session.skip_setup = not session.skip_setup
         session.note = f"Settings: {session.planner}, {session.quality}, {session.assets} assets, {session.frames} frames; skip={session.skip_setup}."
+        remember(session)
 
 
 def action(screen: curses.window, session: Session, key: str) -> bool:
-    if key == "q": return False
+    if key=="q":
+        if session.vault:session.vault.close()
+        return False
+    if key=="h":history_menu(screen,session);return True
+    if key=="u":
+        running=update_menu(screen,session)
+        if not running and session.vault:session.vault.close()
+        return running
     if key == "1":
-        value = prompt_line(screen, "SSH connection (username@IP-or-hostname). This is never saved:")
+        value = prompt_line(screen, "SSH connection (username@IP-or-hostname). Saved only to unlocked local vault:")
         if value and TARGET_PATTERN.fullmatch(value):
             session.target = value
-            session.note = "Node loaded in memory. Use option 2 to test connection."
+            session.note = "Node selected. Use option 2 to test connection."
+            remember(session)
         elif value:
             session.note = "Invalid SSH target. Expected USER@HOST or USER@IP."
     elif key == "2":
@@ -287,7 +419,7 @@ if __name__ == '__main__':
         assert TARGET_PATTERN.fullmatch('worker@gpu.example.invalid')
         assert not TARGET_PATTERN.fullmatch('root@node;rm -rf /')
         assert len({key for key, _, _ in MENU}) == len(MENU)
-        print('PASS: Trellis Forge TUI registered', len(MENU), 'menu actions; address memory-only')
+        print('PASS: Trellis Forge TUI registered', len(MENU), 'menu actions; optional encrypted history')
     else:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise SystemExit('The TUI needs an interactive terminal; run bash start.sh inside penguin or SSH.')

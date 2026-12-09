@@ -491,3 +491,8 @@ with the original source slug to resume from verified checkpoints.
 
 
 Advanced planning recovery: accepted art and asset planning audits are reused after an interrupted run. The animation director selects a reviewed motion preset (balanced, cinematic or sport), with a recorded balanced fallback if that optional tuning pass fails. Existing generation checkpoints and the original world are unchanged.
+
+
+### Local history and updater
+
+H enables or unlocks the optional history vault at `~/.local/share/trellis-forge/history.sqlite3`. Install `python3-cryptography` from the local distribution if needed. Records are encrypted and authenticated with AES-256-GCM and a scrypt-derived key; SQLite schema, salt and ciphertext length remain visible. This is not SQLCipher full-database encryption. No password, key file or HF token is stored as a history field. Never include credentials in prompts. Existing plaintext result logs and SSH config remain outside this vault. Replaying a saved run requires explicit RUN approval. Clearing history removes records, not backups or separate logs. U checks the official origin, local clean main branch and ancestry, displays incoming commits, and applies only a confirmed fast-forward. It exits rather than running mixed versions. Reopen with `bash start.sh`. Do not launch a new remote job while another one is active.

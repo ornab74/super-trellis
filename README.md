@@ -28,8 +28,7 @@ cd super-trellis
 bash start.sh
 ```
 
-The TUI asks for your GPU SSH target each session; it is **not written to
-project files or GitHub**. Choose the Hayabusa demo, a custom playable world,
+The TUI keeps GPU SSH targets in memory by default. **H — Encrypted history** optionally saves targets, past prompts and settings in a passphrase-protected local SQLite vault outside the checkout. **U — Update** reviews GitHub commits and applies a confirmed fast-forward only. Choose the Hayabusa demo, a custom playable world,
 or an asset-only neural GLB collection. Inspect GPU status/logs, manage
 Hugging Face login/logout, and recover results over SSH without local rsync.
 The server remains headless and does not install a system boot daemon.
