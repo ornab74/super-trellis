@@ -18,7 +18,7 @@ AAD=b"trellis-forge-local-history-v1:"
 LIMIT=4*1024*1024
 TARGET=re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*@(?:[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$")
 SETTINGS=("quality","planner","assets","frames","skip_setup","muse_profile")
-MODES=("demo","world","assets","resume","advanced","agent")
+MODES=("demo","world","assets","resume","advanced","agent","review")
 
 def default_path():
     return Path.home()/".local/share/trellis-forge/history.sqlite3"

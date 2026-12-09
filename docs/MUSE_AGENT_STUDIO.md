@@ -102,3 +102,10 @@ during production. Those checks require the configured remote runtime.
 ## Reusable component scenes
 
 The compiler exports each assembled, previewable object in `godot/scenes/agent/<id>.tscn` with its validated graph JSON. The lab instantiates these exact PackedScenes, so its preview checks exercise the exported assembly. Move the scene, its graph, referenced neural assets and required scripts together into another Godot project. The exported rig exposes `advance(delta, elapsed, distance, steer, throttle, brake, opened, headlights)` for a reviewed game controller. It does not create full driving physics or humanoid skinning automatically.
+
+
+## Visual world refinement (V)
+
+After the A workflow has finished neural generation, V creates an independent `-qa` copy of that advanced world. It verifies existing meshes and menus, qualifies the pinned vision encoder, and reviews three actual gameplay frames plus a separately captured articulated motorcycle frame and wheel/steering receipts. It may select a reviewed lighting or camera preset and re-render, at most two changes across three rounds. It never regenerates the neural meshes or changes the source world. A later failed render falls back to the last technically valid capture. Review decisions and sample hashes are retained in `qa/`. Unresolved defects return a nonzero status rather than being presented as success. Raw per-role inference checkpoints remain in the original advanced world, rather than being duplicated in the QA copy.
+
+Use V in the TUI with the completed advanced slug, or `bash scripts/run-everything.sh --ssh USER@HOST --mode review --prompt neon-burnout-midnight-times-square-adv-ultra --frames 90 --skip-setup`. Vision review uses Studio regardless of the selected text profile. This loop changes presentation only; arbitrary script repair, collision fixes, neural geometry repair within a city, and full video understanding are not implemented by V.

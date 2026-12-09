@@ -2313,6 +2313,10 @@ def create_parser()->argparse.ArgumentParser:
     capture.add_argument('--fps',type=int,default=30)
     capture.add_argument('--width',type=int,default=1600)
     capture.add_argument('--height',type=int,default=900)
+    review=group.add_parser('world-review',help='Copy and refine an advanced world using actual screenshots')
+    review.add_argument('--world-slug',required=True)
+    review.add_argument('--frames',type=int,default=180)
+    review.add_argument('--approve',action='store_true')
     agent=group.add_parser('agent-build',help='Muse-planned neural asset library, component rigs and visual repair')
     agent.add_argument('--job',required=True)
     agent.add_argument('--prompt',required=True)
@@ -2344,6 +2348,9 @@ def create_parser()->argparse.ArgumentParser:
 
 def dispatch(args)->dict|None:
     root=directories(find_root(args.home))
+    if args.command=='world-review':
+        import world_qa
+        return world_qa.run(sys.modules[__name__],root,args.world_slug,args.frames,approve=args.approve)
     if args.command=='agent-build':
         import agent_studio
         return agent_studio.build(sys.modules[__name__],root,args.job,args.prompt,args.quality,

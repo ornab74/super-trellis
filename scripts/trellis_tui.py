@@ -36,6 +36,7 @@ MENU = (
     ("r", "Resume world render", "Reuse existing generated assets; capture + transfer only"),
     ("a", "Advanced neural demo", "New neural city variant + modular animated bike (GPU generation)"),
     ("g", "Muse Agent Studio", "Autonomous asset planning, component rigs, visual QA + repairs"),
+    ("v", "Visual world review", "Review and tune a separate copy of an advanced city"),
     ("w", "List remote worlds", "Find exact existing world names before resume"),
     ("h", "Encrypted history", "Unlock local vault; recall prompts, nodes and settings"),
     ("u", "Update from GitHub", "Review and fast-forward local main"),
@@ -252,13 +253,13 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
         return
     args = ["bash", str(LAUNCHER), "--ssh", session.target,
             "--mode", mode, "--prompt", prompt,
-            "--planner", "muse" if mode=="agent" else ("deterministic" if mode=="assets" else session.planner),
+            "--planner", "muse" if mode in ("agent","review") else ("deterministic" if mode=="assets" else session.planner),
             "--muse-profile",session.muse_profile,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
-    if session.skip_setup or mode in ("resume", "advanced", "agent"):
+    if session.skip_setup or mode in ("resume", "advanced", "agent", "review"):
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio"}[mode])
+    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio", "review": "Muse visual world refinement"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
     remember(session,{"mode":mode,"prompt":prompt,"target":session.target,"settings":snapshot(session),
         "timestamp":dt.datetime.now(dt.timezone.utc).isoformat(),"return_code":result})
@@ -375,6 +376,18 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
                 launch(screen,session,"agent",brief)
             finally:
                 restore_settings(session,before)
+                remember(session)
+    elif key=="v":
+        slug=prompt_line(screen,"Completed advanced world slug to copy and review:",default="neon-burnout-midnight-times-square-adv-ultra") or "neon-burnout-midnight-times-square-adv-ultra"
+        if not re.fullmatch(r"[a-z0-9-]{1,60}",slug) or slug.endswith("-qa"):
+            session.note="Select the original advanced world, not its QA copy."
+        elif prompt_line(screen,"Type YES to authorize vision review and at most three gameplay/rig capture rounds. Original meshes and world remain unchanged:")=="YES":
+            before=session.frames
+            try:
+                session.frames=min(180,max(30,session.frames))
+                launch(screen,session,"review",slug)
+            finally:
+                session.frames=before
                 remember(session)
     elif key=="w":
         if not session.target:session.note="Select the GPU node first."

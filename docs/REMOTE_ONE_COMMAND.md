@@ -501,3 +501,6 @@ H enables or unlocks the optional history vault at `~/.local/share/trellis-forge
 ### Muse Agent Studio (G)
 
 The new G workflow is a separate interactive asset lab; the working A demo and its checkpoints remain unchanged. Muse selects object IDs, categories, unique visual-part allocation, component graphs, movement drivers and actual light emitters. It generates and audits neural meshes/material images using the pinned workers, creates an editable Godot project through reviewed scripts, captures three real viewport samples per asset, verifies joint motion and light-state transitions, and asks the pinned Muse perception encoder for a bounded visual repair. See [Agent Studio](MUSE_AGENT_STUDIO.md) for profiles, controls, resumption and honest limits. Select reasoning profile with Settings > 6. W lists existing game world names without generation. Do not launch a new job until older un-locked jobs have finished; new launchers serialize the shared GPU workspace.
+
+
+V — Visual world review: create a separate `-qa` copy of a completed advanced neural world, inspect actual gameplay/rig screenshots, and permit at most two reviewed camera/lighting changes. The original world is preserved. See [Muse Agent Studio](MUSE_AGENT_STUDIO.md#visual-world-refinement-v). This new workflow requires live vision and Godot validation.

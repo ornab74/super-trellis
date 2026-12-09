@@ -9,7 +9,7 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
-  --mode demo|world|assets|resume|advanced|agent   Generate, resume, or build neural variant/asset lab
+  --mode demo|world|assets|resume|advanced|agent|review   Generate, resume, or build neural variant/asset lab
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --muse-profile fast|studio|deep  Default fast; agent defaults deep
   --quality draft|quality|ultra  Default: quality
@@ -54,8 +54,8 @@ if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent ]] || { echo 'Invalid --mode' >&2; exit 2; }
-if [[ "$MODE" == resume || "$MODE" == advanced ]]; then
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review ]] || { echo 'Invalid --mode' >&2; exit 2; }
+if [[ "$MODE" == resume || "$MODE" == advanced || "$MODE" == review ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume/advanced requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
   SKIP_SETUP=1
 fi
@@ -64,9 +64,12 @@ if [[ -z "$MUSE_PROFILE" ]]; then
   [[ "$MODE" != agent ]] || MUSE_PROFILE=deep
 fi
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || { echo 'Invalid Muse profile' >&2; exit 2; }
-if [[ "$MODE" == agent ]]; then
+if [[ "$MODE" == agent || "$MODE" == review ]]; then
   PLANNER=muse
   SKIP_SETUP=1
+fi
+if [[ "$MODE" == review ]]; then
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,60}$ && "$PROMPT" != *-qa ]] || { echo "Select the original completed advanced world" >&2; exit 2; }
 fi
 if [[ "$MODE" == advanced ]]; then
   VARIANT="$PROMPT-adv-$QUALITY"
@@ -76,7 +79,7 @@ fi
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
 if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
-if [[ "$MODE" == agent ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent mode requires --frames 30..180" >&2; exit 2; fi
+if [[ "$MODE" == agent || "$MODE" == review ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent/review mode requires --frames 30..180" >&2; exit 2; fi
 MAX_PROMPT=3000
 [[ "$MODE" != agent ]] || MAX_PROMPT=12000
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || { echo "Prompt must be 1..$MAX_PROMPT chars" >&2; exit 2; }
@@ -188,6 +191,10 @@ if ((remote_rc)); then
 fi
 if [[ "$MODE" == advanced && ! -s "$LOCAL/advanced-audit.json" ]]; then
   echo "Advanced generation audit missing from transfer" >&2; exit 5
+fi
+if [[ "$MODE" == review ]]; then
+  slug="$(cat "$LOCAL/WORLD_SLUG")"
+  [[ "$slug" =~ ^[a-z0-9-]{1,64}$ && -s "$LOCAL/worlds/$slug/qa/summary.json" && -s "$LOCAL/worlds/$slug.zip" ]] || { echo "World review receipts absent" >&2; exit 5; }
 fi
 if [[ "$MODE" == agent ]]; then
   slug="$(cat "$LOCAL/WORLD_SLUG")"

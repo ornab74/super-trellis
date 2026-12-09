@@ -12,7 +12,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review ]] || exit 2
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || exit 2
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
@@ -198,6 +198,32 @@ PY_AUDIT
   fi
   echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
 }
+
+# Screenshot-guided review of a separate copy of a generated advanced world.
+if [[ "$MODE" == review ]]; then
+  STAGE='world_visual_refinement'
+  [[ "$PLANNER" == muse && "$SKIP_SETUP" == 1 && "$PROMPT" =~ ^[a-z0-9-]{1,60}$ && "$PROMPT" != *-qa ]] && (( FRAMES >= 30 && FRAMES <= 180 )) || exit 2
+  WORLD_SLUG="$PROMPT-qa"
+  WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+  export HF_HOME="$WORK/huggingface-cache"
+  export PATH="$HOME/miniforge3/bin:$PATH"
+  [[ -f "$HOME/miniforge3/etc/profile.d/conda.sh" && -x "$HOME/miniforge3/envs/trellis2/bin/python" ]] || { echo 'Existing trellis2 setup required' >&2; exit 4; }
+  set +u
+  source "$HOME/miniforge3/etc/profile.d/conda.sh"
+  conda activate trellis2
+  set -u
+  python -u "$FORGE" --home "$WORK" world-review --world-slug "$PROMPT" --frames "$FRAMES" --approve
+  STAGE='world_review_outcome'
+  python3 - "$WORLD_DIR/qa/summary.json" <<'PY_REVIEW'
+import json,sys
+report=json.load(open(sys.argv[1]))
+print('World review:',json.dumps(report))
+if report.get('status')!='accepted':raise SystemExit(7)
+PY_REVIEW
+  STAGE='complete'
+  echo "ALL WORLD REVIEW STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
+  exit 0
+fi
 
 # Muse Agent is a separate opt-in asset lab; reuse the pinned runtime.
 if [[ "$MODE" == agent ]]; then

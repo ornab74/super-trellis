@@ -463,3 +463,6 @@ python3 "$ROOT/tests/test_history_vault.py"
 # Muse Agent schema, mechanical hierarchy and persistent repair-budget contracts.
 python3 "$ROOT/tests/test_agent_studio.py"
 run --mode agent --prompt "An articulated motorcycle and a street lamp" --assets 5 --quality ultra --muse-profile deep --dry-run
+
+python3 "$ROOT/tests/test_world_qa.py"
+run --mode review --prompt neon-burnout-midnight-times-square-adv-ultra --frames 90 --dry-run
