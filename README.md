@@ -1,18 +1,29 @@
 # super-trellis
 
-Open-source research and prototype tooling for AI-guided 3D game assets, generated Godot worlds, and cinematic neural user interfaces.
+Open-source research and prototype tooling for AI-guided 3D game assets, streamed Godot worlds, and cinematic neural user interfaces.
 
 ## Main entry point
 
-**[Trellis Forge v18](forge/README.md)** — single-file Python TUI/CLI with official TRELLIS.2 inference adapters, optional Muse Glimmer planning, deterministic block/world generation, Godot project compilation, and optional real-engine screenshots/video capture.
-
-Run on a supported workstation or GPU node:
+**[Trellis Forge v18](forge/README.md)** — a single-file Python TUI/CLI for official TRELLIS.2 inference integration, optional Muse Glimmer planning, block-by-block world generation, Godot scene compilation, custom 3D menu artifacts, and actual-engine screenshot/video capture.
 
 ```bash
 python3 forge/trellis_forge.py --help
 python3 forge/trellis_forge.py --home ~/trellis-forge tui
+python3 forge/trellis_forge.py --home /tmp/trellis-forge-check test
 ```
 
-The repository intentionally does **not** contain pretrained model weights, secrets, or neural output passed off as validated. Upstream model downloads are separate, require SHA-256 verification and operator approval. Godot runtime and CUDA inference must be validated on your node. The generated Hayabusa reference PNG and packaged example output are available in the separately downloadable v18 release archive; the in-repository generator can reproduce the example project.
+### Included in the repository
 
-The repository root's GPL-3.0 license is preserved. The standalone Forge source also ships with its own [MIT license](forge/LICENSE).
+- [Forge TUI source](forge/trellis_forge.py) and [setup guide](forge/README.md).
+- [Original Hayabusa reference image](forge/hayabusa_reference.png) (full PNG, byte-for-byte preserved).
+- [Times Square burnout Godot example](forge/examples/times-square-midnight-burnout/godot/project.godot), including gameplay controllers, a 3D cinematic menu, streamed cells, and world metadata.
+- [Neural menu specification](forge/examples/times-square-midnight-burnout/menus/neural_interface.json), [implementation status](forge/IMPLEMENTATION_STATUS.md), and [offline tests](forge/validation/test_results.json).
+- [Trellis-X10 historical research notebook](forge/research/TrellisX10_Research_Notebook.ipynb).
+
+### Status
+
+The code and assets are an **engineering prototype**. The offline Python suite passed 19 tests, but official TRELLIS.2-4B GPU inference, photorealism, Godot runtime playback, and capture quality are **not** established by those tests. The included world geometry remains a procedural stand-in until actual neural models are generated and accepted.
+
+No pretrained weights or credentials are committed. Operator-approved downloads use content hashes; keep tokens private and review third-party installers before running them.
+
+The existing repository-root GPL-3.0 license remains intact. The standalone Forge source and related artifacts also include [their original MIT license](forge/LICENSE).
