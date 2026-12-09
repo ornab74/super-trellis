@@ -328,6 +328,12 @@ Microsoft ONNX Runtime GPU 1.20.2 Linux x64 CPython 3.10 wheel is installed in
 a separate tools directory from the exact PyPI URL and pinned SHA-256
 `dfba508f110ec062dedfd3032e6eee8cde325026e9d7c5792884e8b9d4ebb9c3`.
 It uses the existing CUDA 12/cuDNN 9 PyTorch libraries where possible.
+The masking CLI discovers NVIDIA wheel libraries (including split cuDNN 9
+libraries such as libcudnn_adv.so.9) in the active Python environment and
+re-execs once with a process-local LD_LIBRARY_PATH before importing torch
+or ONNX Runtime. Existing wheel directories take precedence, with Conda
+runtime directories as additional candidates; link-only CUDA stubs are
+excluded. No global linker or shell configuration is modified.
 The separate process does not upgrade or reinstall existing Conda packages.
 If the CUDA provider fails, the same pinned ONNX graph may run only the
 background-removal mask on CPU, explicitly reported in the receipt.

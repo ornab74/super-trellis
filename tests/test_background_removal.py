@@ -1,6 +1,7 @@
 """Offline fixtures for pinned ONNX files, alpha conversion and pipeline adapter."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -106,6 +107,46 @@ class TestBackgroundRemoval(unittest.TestCase):
         self.assertIs(adapter.cuda().cpu(), adapter)
         with self.assertRaisesRegex(RuntimeError, "alpha-masked"):
             adapter(object())
+
+
+    def test_cuda_library_discovery(self):
+        prefix = self.root / "env"
+        site = prefix / "lib/python3.10/site-packages"
+        cudnn = site / "nvidia/cudnn/lib"
+        cublas = site / "nvidia/cublas/lib"
+        torch = site / "torch/lib"
+        outside = self.root / "outside/nvidia/cudnn/lib"
+        for p in (cudnn, cublas, torch, outside):
+            p.mkdir(parents=True)
+        (site / "nvidia/cufft").mkdir()
+        (site / "nvidia/cufft/lib").symlink_to(outside, target_is_directory=True)
+        self.assertEqual(b.cuda_library_dirs(prefix, [site, site, self.root / "outside"]),
+            [str(cudnn), str(cublas), str(torch), str(prefix / "lib")])
+
+    def test_cuda_loader_env_isolated_and_idempotent(self):
+        original = {"LD_LIBRARY_PATH": "/old/lib::relative:/cuda/stubs:/wheel/lib", "HF_HOME": "/cache"}
+        env = b.cuda_loader_env(original, ["/wheel/lib"])
+        self.assertEqual(env["LD_LIBRARY_PATH"], "/wheel/lib:/old/lib")
+        self.assertEqual(env["HF_HOME"], "/cache")
+        self.assertIn("relative", original["LD_LIBRARY_PATH"])
+        self.assertEqual(b.cuda_loader_env(env, ["/wheel/lib"]), env)
+
+    def test_cuda_loader_reexec_only_once(self):
+        with patch.object(b, "cuda_library_dirs", return_value=["/wheel/lib"]), \
+                patch.dict(os.environ, {"LD_LIBRARY_PATH": "/old/lib"}, clear=True), \
+                patch.object(b.sys, "platform", "linux"), \
+                patch.object(b.sys, "argv", ["background_removal.py", "--force-mask"]), \
+                patch.object(b.os, "execve") as execve:
+            b.reexec_with_cuda_libraries()
+            exe, argv, env = execve.call_args.args
+            self.assertEqual(exe, sys.executable)
+            self.assertEqual(argv, [sys.executable, "-u", "background_removal.py", "--force-mask"])
+            self.assertEqual(env["LD_LIBRARY_PATH"], "/wheel/lib:/old/lib")
+            self.assertEqual(os.environ["LD_LIBRARY_PATH"], "/old/lib")
+            execve.reset_mock()
+            os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
+            b.reexec_with_cuda_libraries()
+            execve.assert_not_called()
 
 
 if __name__ == "__main__": unittest.main()

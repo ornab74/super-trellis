@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 
 REPO = "onnx-community/BiRefNet-ONNX"
@@ -21,6 +22,63 @@ ORT_SHA256 = "dfba508f110ec062dedfd3032e6eee8cde325026e9d7c5792884e8b9d4ebb9c3"
 ORT_WHEEL = ("https://files.pythonhosted.org/packages/04/ad/"
              "4e5534dcaafe36f596792ebd0049177f7f0b7afa0f696505974ed1d6f72c/"
              "onnxruntime_gpu-1.20.2-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl")
+
+
+# PyTorch CUDA 12 wheels install NVIDIA shared libraries under site-packages.
+# ORT 1.20.2 has no preload_dlls helper (introduced in 1.21), and importing
+# torch alone does not necessarily load every split cuDNN 9 component.
+CUDA_WHEEL_LIBS = ("cudnn", "cublas", "cuda_runtime", "cufft", "curand",
+                   "nvjitlink", "cuda_nvrtc", "cusolver", "cusparse", "nccl",
+                   "nvtx", "cuda_cupti")
+
+
+def cuda_library_dirs(prefix=None, package_dirs=None):
+    """Find existing runtime libraries in this interpreter's environment only."""
+    prefix = Path(sys.prefix if prefix is None else prefix).resolve()
+    if package_dirs is None:
+        package_dirs = [sysconfig.get_path(key) for key in ("purelib", "platlib")]
+    candidates = []
+    for site in package_dirs:
+        if site:
+            site = Path(site)
+            candidates.extend(site / "nvidia" / name / "lib" for name in CUDA_WHEEL_LIBS)
+            candidates.append(site / "torch" / "lib")
+    candidates.extend((prefix / "lib", prefix / "targets/x86_64-linux/lib"))
+    found = []
+    for candidate in candidates:
+        path = candidate.resolve()
+        if (path.is_relative_to(prefix) and path.is_dir()
+                and "stubs" not in path.parts and str(path) not in found):
+            found.append(str(path))
+    return found
+
+
+def cuda_loader_env(environ, library_dirs):
+    """Prefer this environment's real CUDA libraries, never link-only stubs."""
+    env = dict(environ)
+    paths = list(library_dirs)
+    for entry in env.get("LD_LIBRARY_PATH", "").split(":"):
+        if entry and Path(entry).is_absolute() and "stubs" not in Path(entry).resolve().parts:
+            paths.append(entry)
+    if paths:
+        env["LD_LIBRARY_PATH"] = ":".join(dict.fromkeys(paths))
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+def reexec_with_cuda_libraries():
+    """Set the ELF loader path before Python starts, only in the mask CLI."""
+    if sys.platform != "linux":
+        return
+    dirs = cuda_library_dirs()
+    env = cuda_loader_env(os.environ, dirs)
+    if env.get("LD_LIBRARY_PATH") == os.environ.get("LD_LIBRARY_PATH"):
+        return  # Idempotent: the replacement process already has these paths.
+    print(f"[RMBG] Reusing {len(dirs)} existing CUDA/library directories (no package changes)", flush=True)
+    if not any((Path(p) / "libcudnn_adv.so.9").is_file() for p in dirs):
+        print("[RMBG] cuDNN 9 advanced library not found in Python environment; checking system loader/CPU fallback", flush=True)
+    os.execve(sys.executable, [sys.executable, "-u", *sys.argv], env)
 
 
 def digest(path):
@@ -206,4 +264,5 @@ if __name__ == "__main__":
     parser.add_argument("--approve", action="store_true")
     parser.add_argument("--force-mask", action="store_true")
     args = parser.parse_args()
+    reexec_with_cuda_libraries()
     prepare_reference(args.home, args.image, args.output, approve=args.approve, force_mask=args.force_mask)
