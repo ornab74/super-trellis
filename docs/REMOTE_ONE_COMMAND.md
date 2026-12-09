@@ -234,3 +234,7 @@ outdated entry with `ssh-keygen -R <HOST>` and reconnect interactively.
 Do not use `StrictHostKeyChecking=no` or accept fingerprints blindly.
 Remote SSH host and account are kept in session memory only and never
 committed to source control.
+
+### CUDA 12.4 runtime headers available in NVIDIA vs. conda-forge layouts
+
+NVIDIA's pinned CUDA 12.4.1 Conda packages install `cuda_runtime.h` in `$CONDA_PREFIX/include`, while conda-forge CUDA packages may use `$CONDA_PREFIX/targets/x86_64-linux/include`. Forge now detects either layout, avoiding unnecessary reinstalls on a fresh H200. When neither location has the header, it repairs the pinned 12.4.127 developer package and can force-reinstall only if necessary. The header path is still checked by nvcc and the C++ compiler before CUDA-extension builds. GPU and Godot runs remain unverified until executed on the node.

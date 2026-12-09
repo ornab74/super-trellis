@@ -218,45 +218,62 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
   "$CUDA_HOME/bin/nvcc" --version | tail -4
 
   STAGE='cuda_headers_preflight'
-  # NVIDIA's Conda CUDA packages use $CONDA_PREFIX/targets/x86_64-linux/include.
-  # PyTorch CUDAExtension passes $CUDA_HOME/include but nvcc can miss the
-  # target-specific include. A CUDA compiler existing does not prove headers
-  # are visible to third-party extension builds.
-  CUDA_HEADERS="$CUDA_HOME/include"
+  # NVIDIA's CUDA 12.4.1 Conda label installs cuda_runtime.h into
+  # $CONDA_PREFIX/include, whereas some conda-forge CUDA packages install it
+  # under targets/x86_64-linux/include. Do not assume a single vendor layout.
+  find_cuda_headers() {
+    local candidate
+    for candidate in "$CUDA_HOME/include" "$CONDA_PREFIX/include" \
+                     "$CONDA_PREFIX/targets/x86_64-linux/include"; do
+      if [[ -r "$candidate/cuda_runtime.h" ]]; then
+        printf '%s\n' "$candidate"
+        return 0
+      fi
+    done
+    return 1
+  }
+  CUDA_HEADERS="$(find_cuda_headers || true)"
   if [[ "$CUDA_HOME" == "$CONDA_PREFIX" ]]; then
-    CUDA_HEADERS="$CONDA_PREFIX/targets/x86_64-linux/include"
     CUDA_DEV_VERSION="$(conda list -n trellis2 --json | python -c 'import json,sys; print(next((r.get("version", "") for r in json.load(sys.stdin) if r.get("name") == "cuda-cudart-dev"), "missing"))')"
-    if [[ ! -r "$CUDA_HEADERS/cuda_runtime.h" || "$CUDA_DEV_VERSION" != 12.4.127 ]]; then
-      echo "CUDA developer header/toolkit mismatch (dev=$CUDA_DEV_VERSION); pinning CUDA 12.4 runtime headers."
-      # The initial 12.4 metapackage may pull 13.3 cudart headers. A 12.4
-      # compiler needs matching 12.4 development headers; do not trust nvcc
-      # version alone. Keep Conda hooks outside bash nounset.
+    if [[ -z "$CUDA_HEADERS" || "$CUDA_DEV_VERSION" != 12.4.127 ]]; then
+      echo "CUDA 12.4 developer headers not available at installed package layout (dev=$CUDA_DEV_VERSION); repairing pinned runtime headers."
       set +u
       conda install -y -n trellis2 --override-channels \
         -c nvidia/label/cuda-12.4.1 -c conda-forge \
         'cuda-cudart-dev=12.4.127' 'cuda-cudart=12.4.127'
       conda activate trellis2
       set -u
-      export CUDA_HOME="$CONDA_PREFIX"
-      export PATH="$CUDA_HOME/bin:$PATH"
-      CUDA_HEADERS="$CONDA_PREFIX/targets/x86_64-linux/include"
-    fi
-    [[ -r "$CUDA_HEADERS/cuda_runtime.h" ]] || {
-      echo "Missing CUDA headers after install: $CUDA_HEADERS/cuda_runtime.h" >&2; exit 4;
-    }
-    # Both nvcc and host C/C++ compilers inherit these paths. Do not add
-    # CUDA stubs to LD_LIBRARY_PATH (those are link-only driver libraries).
-    export CUDA_INC_PATH="$CUDA_HEADERS"
-    export CPATH="$CUDA_HEADERS${CPATH:+:$CPATH}"
-    export C_INCLUDE_PATH="$CUDA_HEADERS${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
-    export CPLUS_INCLUDE_PATH="$CUDA_HEADERS${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
-    if [[ -d "$CONDA_PREFIX/targets/x86_64-linux/lib" ]]; then
-      export LIBRARY_PATH="$CONDA_PREFIX/targets/x86_64-linux/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+      export CUDA_HOME="$CONDA_PREFIX" PATH="$CONDA_PREFIX/bin:$PATH"
+      CUDA_HEADERS="$(find_cuda_headers || true)"
+      # Conda can report an installed package even if its files were damaged;
+      # only force reinstall if neither supported header layout exists.
+      if [[ -z "$CUDA_HEADERS" ]]; then
+        echo 'CUDA package registered without runtime headers; force-reinstalling pinned CUDA 12.4 development files.'
+        set +u
+        conda install -y --force-reinstall -n trellis2 --override-channels \
+          -c nvidia/label/cuda-12.4.1 -c conda-forge \
+          'cuda-cudart-dev=12.4.127' 'cuda-cudart=12.4.127'
+        conda activate trellis2
+        set -u
+        export CUDA_HOME="$CONDA_PREFIX" PATH="$CONDA_PREFIX/bin:$PATH"
+        CUDA_HEADERS="$(find_cuda_headers || true)"
+      fi
     fi
   fi
-  [[ -r "$CUDA_HEADERS/cuda_runtime.h" ]] || {
-    echo "Missing CUDA headers: $CUDA_HEADERS/cuda_runtime.h" >&2; exit 4;
-  }
+  if [[ -z "$CUDA_HEADERS" || ! -r "$CUDA_HEADERS/cuda_runtime.h" ]]; then
+    echo "Missing CUDA 12.4 development headers after repair. Checked: $CUDA_HOME/include, $CONDA_PREFIX/include, $CONDA_PREFIX/targets/x86_64-linux/include" >&2
+    exit 4
+  fi
+  echo "Using CUDA headers from: $CUDA_HEADERS"
+  # Both nvcc and host C/C++ compilers inherit these paths. Do not add
+  # CUDA stubs to LD_LIBRARY_PATH (those are link-only driver libraries).
+  export CUDA_INC_PATH="$CUDA_HEADERS"
+  export CPATH="$CUDA_HEADERS${CPATH:+:$CPATH}"
+  export C_INCLUDE_PATH="$CUDA_HEADERS${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+  export CPLUS_INCLUDE_PATH="$CUDA_HEADERS${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+  if [[ -d "$CONDA_PREFIX/targets/x86_64-linux/lib" ]]; then
+    export LIBRARY_PATH="$CONDA_PREFIX/targets/x86_64-linux/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+  fi
   export CUDA_PATH="$CUDA_HOME" CUDACXX="$CUDA_HOME/bin/nvcc"
   # CUDA 12.4 supports GCC through major version 13. The Conda compiler
   # metapackage may activate GCC 15, which nvcc cannot use as its host C++

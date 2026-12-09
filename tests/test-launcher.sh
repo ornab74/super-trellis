@@ -371,3 +371,34 @@ python3 "$ROOT/tests/test-model-verification.py"
 # Local TUI must allow human-confirmed SSH host trust on first connection;
 # remote pipeline execution remains BatchMode=yes and never auto-accepts keys.
 python3 "$ROOT/tests/test_ssh_first_contact.py"
+
+
+# Regression: NVIDIA CUDA 12.4.1 Conda packages place headers in env/include.
+# The worker should use them without reinstalling when dev=12.4.127.
+python3 - "$NODE" "$TEMP/cuda-nvidia-headers.sh" <<'PY_NVIDIA_HEADER_EXTRACT'
+from pathlib import Path
+import sys
+source=Path(sys.argv[1]).read_text()
+section=source.split("  STAGE='cuda_headers_preflight'\n",1)[1].split('  # CUDA 12.4 supports GCC',1)[0]
+assert '"$CUDA_HOME/include"' in section
+assert '"$CONDA_PREFIX/targets/x86_64-linux/include"' in section
+assert 'find_cuda_headers() {' in section
+Path(sys.argv[2]).write_text(section+"\n")
+PY_NVIDIA_HEADER_EXTRACT
+(
+  set -Eeuo pipefail
+  export CONDA_PREFIX="$TEMP/nvidia-conda" CUDA_HOME="$TEMP/nvidia-conda"
+  mkdir -p "$CONDA_PREFIX/include" "$CONDA_PREFIX/bin"
+  printf '/* NVIDIA CUDA runtime header */\n' > "$CONDA_PREFIX/include/cuda_runtime.h"
+  conda() {
+    case "$1" in
+      list) printf '[{"name":"cuda-cudart-dev","version":"12.4.127"}]\n';;
+      *) echo 'Unexpected Conda reinstall when NVIDIA headers exist' >&2; return 78;;
+    esac
+  }
+  source "$TEMP/cuda-nvidia-headers.sh"
+  [[ "$CUDA_HEADERS" == "$CONDA_PREFIX/include" ]] || exit 79
+  [[ "$CUDA_INC_PATH" == "$CONDA_PREFIX/include" ]] || exit 80
+  [[ "${CPATH%%:*}" == "$CONDA_PREFIX/include" ]] || exit 81
+)
+printf 'PASS: NVIDIA CUDA 12.4 include layout reused without package reinstall\n'
