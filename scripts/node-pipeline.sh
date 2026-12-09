@@ -525,33 +525,10 @@ if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
   if [[ -e "$WORK/jobs/muse.pid.json" ]]; then
     python "$FORGE" --home "$WORK" muse-stop || true
   fi
-  python "$FORGE" --home "$WORK" muse-serve --approve
-  # The recorded launcher process may exit immediately if a runtime .so is
-  # missing. Check that PID before waiting for model initialization.
-  python - "$WORK" <<'PY'
-import json,pathlib,sys,time,urllib.request
-root=pathlib.Path(sys.argv[1]); path=root/'jobs/muse.pid.json'
-record=json.loads(path.read_text()); pid=int(record['pid']); log=root/'logs/muse-serve.log'
-for i in range(90):
-    stat=pathlib.Path(f'/proc/{pid}/stat')
-    if not stat.is_file():
-        raise SystemExit('Muse exited before ready. Check '+str(log))
-    # /proc/[pid]/stat state 'Z' is a zombie, also indicating failed startup.
-    try:
-        state=stat.read_text().split(') ',1)[1].split(' ',1)[0]
-        if state=='Z':raise SystemExit('Muse terminated during startup. Check '+str(log))
-    except FileNotFoundError:raise SystemExit('Muse exited during startup. Check '+str(log))
-    try:
-        with urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=2) as response:
-            value=json.load(response)
-        if isinstance(value,dict):
-            print('Muse local API responds; model loading may continue until first request')
-            break
-    except Exception:
-        time.sleep(2)
-else:
-    raise SystemExit('Muse local API not ready; inspect '+str(log))
-PY
+  echo '[stage] Preparing Muse CUDA/DFlash runtime and verifying GPU allocation'
+  python -u "$FORGE" --home "$WORK" muse-serve --approve
+  echo 'Muse GPU/DFlash runtime ready; starting structured game planning'
+
 fi
 
 # Single-object/asset-pack generation uses the same verified FLUX and TRELLIS

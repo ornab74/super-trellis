@@ -418,29 +418,19 @@ def muse_stop(root:Path):
     pidfile.unlink()
     return {"stopped_pid":pid}
 
-def muse_plan(prompt:str,*,port:int=8000,timeout:int=100) -> dict:
-    if len(prompt)>4000:raise ValueError("prompt too long")
-    policy={"role":"system","content":("You are a game creative director and technical level planner. Return ONLY a JSON object "
-      "with keys genre,world_style,weather,buildings_per_block,blocks_radius,cell_size_m,mission,vehicle,game_title,seed. "
-      "genre one of racing,action,exploration; world_style one of neon_city,industrial,coastal,forest; "
-      "weather one of rain,clear,fog; buildings_per_block integer 2..10; blocks_radius integer 1..5; "
-      "cell_size_m integer 48..160; mission short descriptive string; vehicle short string. "
-      "No code, paths, executable instructions, tools, external URLs, or commands. "
-      "Do not invent an exact real-world geodata reconstruction; reference landmarks are artistic inspiration.")}
-    request={"model":"Muse-Glimmer-30B","temperature":0.2,"max_tokens":650,
-             "messages":[policy,{"role":"user","content":prompt}]}
-    raw=json.dumps(request).encode()
-    req=urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",data=raw,
-       headers={"Content-Type":"application/json"},method="POST")
-    with urllib.request.urlopen(req,timeout=timeout) as resp:
-        if resp.status!=200:raise RuntimeError("Muse server returned non-200")
-        payload=resp.read(MAX_HTTP_JSON+1)
-    if len(payload)>MAX_HTTP_JSON:raise ValueError("Muse reply exceeds size cap")
-    data=json.loads(payload)
-    msg=data["choices"][0]["message"]["content"]
-    if not isinstance(msg,str) or len(msg)>14000:raise ValueError("invalid Muse response")
-    # No code fences, no tools; strict JSON only.
-    proposal=json.loads(msg)
+def _muse_engine():
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("trellis_muse_engine",Path(__file__).with_name("muse_engine.py"))
+    if spec is None or spec.loader is None:raise RuntimeError("Muse engine module missing")
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def muse_plan(prompt:str,*,port:int=8000,timeout:int=300)->dict:
+    engine=_muse_engine()
+    proposal=engine.request_json(engine.PLAN_POLICY,prompt,engine.PLAN_SCHEMA,
+                                 stage="world_layout",port=port,budget=4096,timeout=max(timeout,300))
     return validate_plan(proposal,prompt)
 
 def validate_plan(d:dict,prompt:str) -> dict:
@@ -654,31 +644,15 @@ def validate_blueprint(data: dict, prompt: str, plan: dict) -> dict:
         "capability_contract":"validated finite action vocabulary; gaps reported, never code-generated"}
 
 
-def muse_blueprint(prompt: str, plan: dict, *, port: int = 8000, timeout: int = 150) -> dict:
-    policy = ("You are an interactive video game systems designer. Respond with ONLY a JSON object containing "
-      "title, entities, objectives. Each entity must contain id,label,controller,capabilities,spawn,size,visual_scale,asset_prompt,controllable,collidable. "
-      "Controller choices: character vehicle aircraft watercraft static. "
-      "Capabilities choices: " + ", ".join(sorted(SUPPORTED_CAPS)) + ". "
-      "Objectives: list with action, target, description. "
-      "Give a controllable playable actor and objects with sensible actual interactions. "
-      "Maximum 12 entities and 5 objectives. No scripts or executable text or shell commands. "
-      "This is a prototype; avoid fake real-world coordinates and copyrighted 3D assets.")
-    raw=json.dumps({"model":"Muse-Glimmer-30B","messages":[{"role":"system","content":policy},
-         {"role":"user","content":f"Game brief: {prompt[:3000]}\nValidated world style: {plan['world_style']}, genre: {plan['genre']}"}],
-          "temperature":0.15,"max_tokens":2500}).encode()
-    req=urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",data=raw,
-        headers={"Content-Type":"application/json"},method="POST")
-    with urllib.request.urlopen(req,timeout=timeout) as response:
-        output=response.read(MAX_HTTP_JSON+1)
-    if len(output)>MAX_HTTP_JSON:raise ValueError("Muse result too large")
-    message=json.loads(output)["choices"][0]["message"]["content"]
-    if not isinstance(message,str) or len(message)>30000:raise ValueError("Muse returned oversized/non-text response")
-    if message.startswith("```json"):
-        message=message[7:].strip().removesuffix("```").strip()
-    result=validate_blueprint(json.loads(message),prompt,plan)
-    result["source"]="muse_glimmer_structured_local_endpoint"
+def muse_blueprint(prompt:str,plan:dict,*,port:int=8000,timeout:int=300)->dict:
+    engine=_muse_engine()
+    brief="User game brief: "+prompt[:3000]+"\nValidated district plan: "+json.dumps(plan,ensure_ascii=False)
+    proposal=engine.request_json(engine.BLUEPRINT_POLICY,brief,engine.blueprint_schema(IMPLEMENTED_CAPS,CONTROLLERS),
+                                 stage="gameplay_blueprint",port=port,budget=8192,timeout=max(timeout,300),
+                                 semantic=engine.blueprint_semantics)
+    result=validate_blueprint(proposal,prompt,plan)
+    result["source"]="muse_glimmer_gpu_dflash_structured_local_endpoint"
     return result
-
 
 def generate_godot(root: Path, world_dir: Path) -> Path:
     world=read_json(world_dir/"world.json", ceiling=8*1024*1024)
@@ -2433,20 +2407,44 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000)->dict:
     model=root/'models'/MUSE_ID.replace('/','--')/MUSE_GGUF
     pidfile=root/'jobs/muse.pid.json'
     if pidfile.exists():raise RuntimeError('Muse process already recorded; inspect before restart')
-    log=(root/'logs/muse-serve.log').open('ab')
-    env=dict(os.environ)
-    env['LD_LIBRARY_PATH']=str(tool.parent)+(':'+env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else '')
-    arguments=[str(tool),'-m',str(model),'--host','127.0.0.1','--port',str(port),
-               '-c','8192','-ngl','99','--jinja']
-    try:
+    engine=_muse_engine()
+    print("[Muse] Preparing isolated CUDA 12.8 runtime and DFlash draft",flush=True)
+    cuda=engine.prepare_cuda(root,checked_stream)
+    target_lock=read_json(root/"models"/(MUSE_ID.replace("/","--")+".lock.json"),ceiling=20*1024*1024)
+    draft=engine.prepare_draft(root,MUSE_ID,target_lock)
+    env=engine.runtime_environment(tool,cuda)
+    (root/"logs").mkdir(parents=True,exist_ok=True)
+    device=engine.require_cuda_device(tool,env,root/"logs/muse-preflight.log")
+    arguments=engine.server_arguments(tool,model,draft,device,port)
+    import socket
+    with socket.socket() as sock:
+        try:sock.bind(("127.0.0.1",port))
+        except OSError as exc:raise RuntimeError("Muse local port is occupied; refusing ambiguous server ownership") from exc
+    log_path=root/"logs/muse-serve.log"
+    with log_path.open("ab") as log:
         child=subprocess.Popen(arguments,cwd=tool.parent,stdin=subprocess.DEVNULL,
                                stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
-    finally:log.close()
-    atomic_json(pidfile,{'pid':child.pid,'model_sha256':sha256(model),'port':port,
-                         'tool_sha256':sha256(tool),'started':stamp(),'command':arguments})
-    return {'pid':child.pid,'listen':'127.0.0.1:'+str(port),'pinned_runtime_sha256':sha256(tool),
-            'model_sha256':sha256(model),'log':str(root/'logs/muse-serve.log'),
-            'important':'Local endpoint only. Model suggestions must pass validated blueprint contracts.'}
+    record={"pid":child.pid,"model_sha256":sha256(model),"port":port,
+            "tool_sha256":sha256(tool),"started":stamp(),"command":arguments,
+            "draft_sha256":engine.DRAFT_SHA256,"gpu_device":device,"dflash_requested":True}
+    try:
+        atomic_json(pidfile,record)
+        memory=engine.wait_ready(child,port,log_path)
+        record["gpu_memory_mib"]=memory
+        atomic_json(pidfile,record)
+    except BaseException:
+        if child.poll() is None:
+            child.terminate()
+            try:child.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=15)
+        pidfile.unlink(missing_ok=True)
+        raise
+    return {"pid":child.pid,"listen":"127.0.0.1:"+str(port),"pinned_runtime_sha256":record["tool_sha256"],
+            "model_sha256":record["model_sha256"],"gpu_device":device,"gpu_memory_mib":memory,
+            "dflash_requested":True,"draft_sha256":engine.DRAFT_SHA256,"log":str(log_path),
+            "important":"GPU allocation verified. Actual speculative acceptance and throughput are measured during planning."}
 
 
 def offline_tests(root:Path)->dict:

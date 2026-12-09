@@ -440,3 +440,6 @@ PY_DOWNLOAD_FIXTURE
   grep -Fq 'failed (exit 120)' "$TEMP/download-bad.out"
 )
 printf 'PASS: file-backed model download output, streaming, exit code and retained diagnostics\n'
+
+# GPU-only Muse runtime, structured planning and DFlash regression tests
+python3 "$ROOT/tests/test_muse_engine.py"

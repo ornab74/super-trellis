@@ -1,0 +1,368 @@
+"""GPU-only Muse Glimmer DFlash runtime and bounded structured game planning."""
+from __future__ import annotations
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import posixpath
+import re
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+CUDA_ARCHIVE = "cudart-llama-b12821-bin-ubuntu-cuda-12.8-x64.tar.gz"
+CUDA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b12821/" + CUDA_ARCHIVE
+CUDA_SHA256 = "166d2bf56c88ce057e47ed32c55c55eea2a33c5791ea177f4475f995a7c5f099"
+DRAFT_NAME = "dflash-Muse-Glimmer-30B-Q4_K_M.gguf"
+DRAFT_SHA256 = "b2e808bf656086fe86bd0d0bd990f01d33e377537a07c02d45371517c8b264ef"
+CUDA_REQUIRED = {"libcudart.so.12", "libcublas.so.12", "libcublasLt.so.12"}
+MODEL_ALIAS = "Muse-Glimmer-30B"
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for block in iter(lambda: f.read(4 * 1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def extract_cuda(archive: Path, dest: Path):
+    """Flatten only shared libraries; resolve links inside the pinned archive."""
+    with tarfile.open(archive, "r:gz") as tar:
+        members = {posixpath.normpath(m.name): m for m in tar.getmembers()}
+        chosen = {}
+        for name, member in members.items():
+            leaf = posixpath.basename(name)
+            if not re.fullmatch(r"lib[A-Za-z0-9_+.-]+\.so(?:\.[0-9]+)*", leaf):
+                continue
+            if leaf == "libcuda.so" or leaf.startswith(("libcuda.so.", "libnvidia-")):
+                continue  # Never shadow the real installed NVIDIA driver.
+            if name.startswith(("/", "../")) or leaf in chosen:
+                raise RuntimeError("Unsafe or duplicate CUDA archive member: " + leaf)
+            chosen[leaf] = name
+        if not CUDA_REQUIRED.issubset(chosen):
+            raise RuntimeError("CUDA 12.8 bundle lacks required SONAMEs: " + str(sorted(CUDA_REQUIRED - chosen.keys())))
+        resolved = {}
+        for leaf, name in chosen.items():
+            seen = set()
+            while True:
+                if name in seen or name not in members or name.startswith(("/", "../")):
+                    raise RuntimeError("Unsafe CUDA archive link: " + leaf)
+                seen.add(name)
+                m = members[name]
+                if m.isfile():
+                    resolved[leaf] = name
+                    break
+                if not (m.issym() or m.islnk()) or m.linkname.startswith("/"):
+                    raise RuntimeError("Unsupported CUDA archive entry: " + leaf)
+                name = posixpath.normpath(posixpath.join(posixpath.dirname(name), m.linkname) if m.issym() else m.linkname)
+        dest.mkdir(parents=True, exist_ok=True)
+        first = {}
+        hashes = {}
+        for leaf, name in sorted(resolved.items(), key=lambda item: members[item[1]].offset_data):
+            path = dest / leaf
+            if name in first:
+                os.link(first[name], path)
+            else:
+                with tar.extractfile(members[name]) as inp, path.open("xb") as out:
+                    shutil.copyfileobj(inp, out)
+                first[name] = path
+                hashes[name] = digest(path)
+        return {leaf: hashes[name] for leaf, name in resolved.items()}
+
+
+def prepare_cuda(root: Path, checked_stream):
+    tools = root / "tools"
+    tools.mkdir(parents=True, exist_ok=True)
+    dest = tools / "llama-cuda12.8-libs"
+    receipt = dest / "runtime.json"
+    if dest.is_symlink():
+        raise RuntimeError("Refusing symlinked llama CUDA library directory")
+    if receipt.is_file() and not receipt.is_symlink():
+        try:
+            old = json.loads(receipt.read_text())
+            files = old["files"]
+            if (old["archive_sha256"] == CUDA_SHA256 and CUDA_REQUIRED.issubset(files)
+                    and all(Path(n).name == n and (dest/n).is_file() and not (dest/n).is_symlink()
+                            and digest(dest/n) == h for n, h in files.items())):
+                print("[Muse] Verified cached CUDA 12.8 runtime libraries", flush=True)
+                return dest
+        except (KeyError, ValueError, OSError, TypeError):
+            pass
+    archive = tools / CUDA_ARCHIVE
+    if not archive.exists():
+        print("[Muse] Downloading pinned CUDA 12.8 runtime bundle (~594 MB)", flush=True)
+        checked_stream(CUDA_URL, archive, CUDA_SHA256, 1024**3)
+    if archive.is_symlink() or digest(archive) != CUDA_SHA256:
+        raise RuntimeError("Muse CUDA library archive failed SHA-256 verification")
+    with tempfile.TemporaryDirectory(prefix="muse-cuda-", dir=tools) as tmp:
+        staged = Path(tmp) / "libs"
+        files = extract_cuda(archive, staged)
+        (staged / "runtime.json").write_text(json.dumps({"archive_sha256": CUDA_SHA256, "files": files}, indent=2) + "\n")
+        if dest.exists():
+            shutil.rmtree(dest)
+        os.replace(staged, dest)
+    print("[Muse] Installed and hash-locked isolated CUDA 12.8 libraries", flush=True)
+    return dest
+
+
+def prepare_draft(root: Path, repo: str, target_lock: dict):
+    revision = target_lock.get("revision", "")
+    if target_lock.get("repo") != repo or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise RuntimeError("Muse target model revision is not locked")
+    folder = root / "models" / "muse-dflash"
+    folder.mkdir(parents=True, exist_ok=True)
+    draft = folder / DRAFT_NAME
+    if not draft.exists():
+        from huggingface_hub import hf_hub_download
+        print("[Muse] Downloading official DFlash draft (~1.63 GB) at the target's pinned revision", flush=True)
+        hf_hub_download(repo_id=repo, filename=DRAFT_NAME, revision=revision, local_dir=str(folder))
+    if draft.is_symlink() or not draft.is_file() or digest(draft) != DRAFT_SHA256:
+        raise RuntimeError("DFlash draft SHA-256 differs from the published pin; refusing inference")
+    (folder / "draft.lock.json").write_text(json.dumps({"repo": repo, "revision": revision, "file": DRAFT_NAME, "sha256": DRAFT_SHA256}, indent=2) + "\n")
+    return draft
+
+
+def runtime_environment(tool: Path, cuda: Path):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("LLAMA_ARG_")}
+    env.pop("GGML_BACKEND_PATH", None)
+    env["LD_LIBRARY_PATH"] = os.pathsep.join((str(cuda), str(tool.parent)))
+    env["GGML_CUDA_PDL"] = "0"  # Hopper compatibility from the prior workstation.
+    return env
+
+
+def require_cuda_device(tool: Path, env: dict, log: Path):
+    plugins = sorted(tool.parent.glob("libggml-cuda.so*"))
+    if not plugins:
+        raise RuntimeError("Pinned llama.cpp distribution has no CUDA backend plugin")
+    with log.open("w") as out:
+        for binary in (tool, plugins[0]):
+            p = subprocess.run(["ldd", str(binary)], env=env, capture_output=True, text=True, timeout=30)
+            combined = p.stdout + p.stderr
+            out.write(combined + "\n")
+            if p.returncode or "not found" in combined:
+                raise RuntimeError("Muse CUDA dependency resolution failed; see " + str(log))
+        p = subprocess.run([str(tool), "--list-devices"], cwd=tool.parent, env=env, capture_output=True, text=True, timeout=45)
+        combined = p.stdout + p.stderr
+        out.write(combined + "\n")
+    devices = re.findall(r"(?m)^\s*(CUDA\d+)\s*:", combined)
+    if p.returncode or not devices:
+        raise RuntimeError("llama.cpp enumerated no CUDA device; CPU fallback prohibited. See " + str(log))
+    print("[Muse] CUDA device confirmed: " + devices[0], flush=True)
+    return devices[0]
+
+
+def server_arguments(tool: Path, model: Path, draft: Path, device: str, port: int):
+    count = int(os.environ.get("TRELLIS_MUSE_DRAFT_TOKENS", "4"))
+    if not 1 <= count <= 15:
+        raise ValueError("TRELLIS_MUSE_DRAFT_TOKENS must be 1..15")
+    return [str(tool), "-m", str(model), "-md", str(draft), "--alias", MODEL_ALIAS,
+            "--host", "127.0.0.1", "--port", str(port), "--device", device,
+            "--spec-draft-device", device, "-ngl", "99", "-ngld", "99",
+            "--spec-type", "draft-dflash", "--spec-draft-n-max", str(count),
+            "-fa", "on", "-c", "32768", "-np", "1", "-b", "4096", "-ub", "1024",
+            "--jinja", "--chat-template-kwargs", '{"reasoning_strength":"low"}',
+            "--reasoning-budget", "2048", "--no-reasoning-preserve"]
+
+
+def pid_gpu_mib(pid: int):
+    p = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_gpu_memory", "--format=csv,noheader,nounits"],
+                       capture_output=True, text=True, timeout=15)
+    if p.returncode:
+        raise RuntimeError("Cannot verify Muse PID GPU allocation with nvidia-smi")
+    total = 0
+    for row in p.stdout.splitlines():
+        fields = [x.strip() for x in row.split(",")]
+        if len(fields) == 2 and fields[0] == str(pid) and fields[1].isdigit():
+            total += int(fields[1])
+    return total
+
+
+def wait_ready(child, port: int, log: Path, timeout: int = 240):
+    end = time.monotonic() + timeout
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    while time.monotonic() < end:
+        if child.poll() is not None:
+            raise RuntimeError("Muse exited during GPU startup; see " + str(log))
+        try:
+            with opener.open(f"http://127.0.0.1:{port}/health", timeout=2) as r:
+                healthy = r.status == 200 and json.loads(r.read(65536)).get("status") == "ok"
+        except (OSError, ValueError, urllib.error.URLError):
+            healthy = False
+        if healthy:
+            memory = pid_gpu_mib(child.pid)
+            if memory < 12000:
+                raise RuntimeError(f"Muse PID {child.pid} allocated only {memory} MiB GPU memory; refusing CPU or mostly-CPU planning. See {log}")
+            if child.poll() is not None:
+                raise RuntimeError("Muse exited after reporting readiness")
+            print(f"[Muse] GPU verified: PID {child.pid}, {memory} MiB. DFlash requested; readiness OK.", flush=True)
+            return memory
+        time.sleep(2)
+    raise RuntimeError("Muse did not become healthy within the startup limit; see " + str(log))
+
+
+def obj(props):
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+
+
+def string(maximum, minimum=1, **extra):
+    return {"type": "string", "minLength": minimum, "maxLength": maximum, **extra}
+
+
+def enum(values):
+    return {"type": "string", "enum": sorted(values)}
+
+
+def array(items, lo, hi):
+    return {"type": "array", "items": items, "minItems": lo, "maxItems": hi}
+
+
+def number(lo, hi, kind="number"):
+    return {"type": kind, "minimum": lo, "maximum": hi}
+
+
+PLAN_SCHEMA = obj({"genre": enum(["racing", "action", "exploration"]),
+    "world_style": enum(["neon_city", "industrial", "coastal", "forest"]),
+    "weather": enum(["rain", "clear", "fog"]), "buildings_per_block": number(2, 10, "integer"),
+    "blocks_radius": number(1, 5, "integer"), "cell_size_m": number(48, 160, "integer"),
+    "mission": string(120), "vehicle": string(120), "game_title": string(120), "seed": number(0, 2147483647, "integer")})
+PLAN_POLICY = """You are the lead creative director and technical level designer for Trellis Forge, a bounded Godot 3D prototype compiler. Translate the user's brief into a distinctive, coherent playable world, not generic filler. Preserve the requested protagonist, vehicle, era, visual identity, weather and player fantasy. Choose the closest supported genre and world style, not invented engine options. Design one readable gameplay loop with a compelling immediate goal and a navigable route; keep the mission concise and attainable with the runtime's existing interactions. Use metric cells: enough space for streets or traversal, plausible building density, a bounded starting district and a deterministic seed. Weather and atmosphere must match the brief. The game title should be memorable and specific. The vehicle field names the actual hero subject (or avatar for a non-vehicle game). Distinguish fictional inspiration from verified geographic reconstruction. Output exactly one final JSON object matching the supplied schema, no tools, commentary, markdown, executable code, file paths or URLs. Reasoning may remain internal to the model; reserve sufficient tokens for the final JSON."""
+
+INTERACTIONS = ["open", "collect", "pick_up", "talk", "activate", "operate", "toggle", "use", "inspect", "damage", "repair"]
+OBJECTIVES = INTERACTIONS + ["reach", "burnout", "shoot", "attack"]
+
+
+def blueprint_schema(caps, controllers):
+    entity = obj({"id": string(48, pattern="^[a-z][a-z0-9_]*$"), "label": string(120),
+        "controller": enum(controllers), "capabilities": array(enum(caps), 1, 12),
+        "spawn": array(number(-3000, 3000), 3, 3), "size": array(number(.15, 30), 3, 3),
+        "visual_scale": array(number(.01, 150), 3, 3), "asset_prompt": string(300, 25),
+        "description": string(200), "dialogue": string(200, 0),
+        "controllable": {"type": "boolean"}, "collidable": {"type": "boolean"}})
+    return obj({"title": string(160), "entities": array(entity, 3, 12),
+        "objectives": array(obj({"action": enum(OBJECTIVES), "target": string(48, 0), "description": string(140)}), 2, 5)})
+
+
+BLUEPRINT_POLICY = """Act as a senior gameplay systems designer, environment artist, physics integrator and neural asset art director. Produce a specific small playable vertical slice from the user's brief and validated district plan. Design a coherent spatial experience rather than a list of random props: a clear start, meaningful nearby interactions, then movement toward a payoff. The existing Godot compiler is deterministic and does not execute generated scripts. Keep all positions in meters, Y up, objects grounded (aircraft may start above ground), distinct and within the starting district; leave traversable streets clear. Each object needs plausible collision dimensions [width,height,depth], a positive visual scale, and a stable lower-case ID. Include exactly one primary controllable actor, id player_asset, with the correct vehicle/aircraft/watercraft/character controller, usable movement capabilities and start near the center street. Other objects should be static interactables unless truly needed. Prioritize the first two important props with IDs a_... and b_... so the default 3-asset GPU budget generates the hero and high-value props first. A single neural asset is an isolated object, not an entire scene. Give every asset_prompt 25-300 characters describing silhouette, construction, materials, palette, distinctive details, real-world scale, full visible subject, and clean three-quarter studio framing; no captions, watermarks, scenery, or multi-object collage. Specify short descriptions and dialogue only when meaningful. Use ONLY the allowed capability and controller enums. Do not promise skeletal rigging, advanced physics, damage simulation, swimming or other unsupported mechanics. Design 2-5 ordered objectives that the existing runtime can actually trigger: reach is cumulative travel distance, target empty; burnout requires a vehicle with burnout capability; attack/shoot require a controllable actor with the matching capability and a damageable static target. Other objectives use nearby static interaction targets with matching capabilities. The engine chooses the first matching action in this order: open, collect, pick_up, talk, activate, operate, toggle, use, inspect, damage, repair. Ensure that choice matches the objective, rather than asking the player to perform an unreachable action. Never fabricate real-world maps. Return one final JSON object conforming to the schema; no tools, scripts, paths, URLs, markdown, or prose outside JSON."""
+
+
+def check_schema(value, schema, path="$"):
+    kind = schema["type"]
+    ok = {"object": isinstance(value, dict), "array": isinstance(value, list), "string": isinstance(value, str),
+          "boolean": type(value) is bool, "integer": type(value) is int,
+          "number": type(value) is int or (type(value) is float and math.isfinite(value))}[kind]
+    if not ok:
+        raise ValueError(path + " must be " + kind)
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(path + " uses an unsupported choice")
+    if kind == "object":
+        props = schema["properties"]
+        if set(schema["required"]) - value.keys() or (not schema.get("additionalProperties", True) and value.keys() - props.keys()):
+            raise ValueError(path + " has missing or unexpected fields")
+        for key, child in value.items():
+            if key in props:
+                check_schema(child, props[key], path + "." + key)
+    elif kind == "array":
+        if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", 10000):
+            raise ValueError(path + " has wrong item count")
+        for i, child in enumerate(value):
+            check_schema(child, schema["items"], f"{path}[{i}]")
+    elif kind == "string":
+        if not schema.get("minLength", 0) <= len(value) <= schema.get("maxLength", 100000):
+            raise ValueError(path + " has wrong string length")
+        if "pattern" in schema and not re.fullmatch(schema["pattern"], value):
+            raise ValueError(path + " has an invalid identifier")
+    elif kind in ("number", "integer") and not schema.get("minimum", -math.inf) <= value <= schema.get("maximum", math.inf):
+        raise ValueError(path + " is outside supported bounds")
+
+
+def blueprint_semantics(data):
+    entities = data["entities"]
+    ids = {e["id"]: e for e in entities}
+    if len(ids) != len(entities):
+        raise ValueError("Entity IDs must be unique")
+    heroes = [e for e in entities if e["controllable"]]
+    if len(heroes) != 1 or heroes[0]["id"] != "player_asset" or heroes[0]["controller"] == "static":
+        raise ValueError("One primary controllable player_asset with a non-static controller is required")
+    hero = heroes[0]
+    for e in entities:
+        if not e["controllable"] and e["controller"] != "static":
+            raise ValueError("Non-controllable entities must use the static controller")
+        if len(set(e["capabilities"])) != len(e["capabilities"]):
+            raise ValueError("Duplicate capabilities")
+    for goal in data["objectives"]:
+        action, target = goal["action"], goal["target"]
+        if action == "reach":
+            if target:
+                raise ValueError("Travel-distance reach objective must use an empty target")
+        elif action == "burnout":
+            if hero["controller"] != "vehicle" or "burnout" not in hero["capabilities"] or target not in ("", hero["id"]):
+                raise ValueError("Burnout requires the playable vehicle and its capability")
+        else:
+            prop = ids.get(target)
+            if not prop or prop["controller"] != "static":
+                raise ValueError("Objective target must be an existing static object")
+            if action in ("shoot", "attack"):
+                if action not in hero["capabilities"] or "damage" not in prop["capabilities"]:
+                    raise ValueError("Combat objective lacks actor action or target damage capability")
+            elif next((a for a in INTERACTIONS if a in prop["capabilities"]), None) != action:
+                raise ValueError("Objective does not match the runtime interaction priority")
+    return data
+
+
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None):
+    """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
+    if transport is None:
+        def transport(payload):
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=json.dumps(payload).encode(),
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout) as response:
+                raw = response.read(2 * 1024**2 + 1)
+            if len(raw) > 2 * 1024**2:
+                raise ValueError("Muse reply exceeds size cap")
+            return json.loads(raw)
+    failure = ""
+    use_schema = True
+    for attempt in range(3):
+        limit = min(16000, budget * (attempt + 1))
+        payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
+            "max_tokens": limit, "stream": False,
+            "chat_template_kwargs": {"reasoning_strength": "low" if attempt else "medium"},
+            "response_format": {"type": "json_schema", "schema": schema} if use_schema else {"type": "json_object"},
+            "messages": [{"role": "system", "content": policy}, {"role": "user", "content": user + ("\nRepair instruction: return a complete schema-valid final JSON object. Previous validation issue: " + failure if failure else "")} ]}
+        print(f"[Muse] {stage}: attempt {attempt+1}/3, completion budget {limit}", flush=True)
+        try:
+            reply = transport(payload)
+            choice = reply["choices"][0]
+            message = choice["message"]
+            content = message.get("content")
+            timing = reply.get("timings", {})
+            metrics = {k: timing[k] for k in ("predicted_per_second", "predicted_n", "draft_n", "draft_n_accepted") if k in timing and type(timing[k]) in (int, float)}
+            print(f"[Muse] {stage} finish={choice.get('finish_reason')} metrics={json.dumps(metrics)}", flush=True)
+            if choice.get("finish_reason") == "length" or not isinstance(content, str) or not content.strip():
+                raise ValueError("Completion truncated or final content empty; reasoning alone is not a plan")
+            if len(content) > 160000:
+                raise ValueError("Final JSON exceeds size limit")
+            content = content.strip()
+            fenced = re.fullmatch(r"```(?:json)?\s*([\s\S]*?)\s*```", content)
+            if fenced:
+                content = fenced.group(1)
+            data = json.loads(content)
+            check_schema(data, schema)
+            if semantic:
+                semantic(data)
+            return data
+        except urllib.error.HTTPError as exc:
+            failure = "HTTP " + str(exc.code)
+            if exc.code == 400:
+                use_schema = False  # Local schema validation is still mandatory.
+        except (ValueError, TypeError, KeyError, IndexError, OSError, urllib.error.URLError) as exc:
+            failure = str(exc)[:200]
+        print(f"[Muse] {stage}: rejected response: {failure}", flush=True)
+    raise RuntimeError(f"Muse {stage} could not produce a valid final JSON after 3 attempts: {failure}")
