@@ -1154,8 +1154,10 @@ start=time.monotonic()
 # The published TRELLIS snapshot and upstream checkout stay unmodified.
 forge_dir=Path(a.forge_dir).resolve()
 sys.path.insert(0,str(forge_dir))
-import dino_weights,background_removal,tempfile
+import dino_weights,background_removal,dino_compat,tempfile
 from trellis2.pipelines import rembg
+from trellis2.modules import image_feature_extractor
+dino_compat.install(image_feature_extractor)
 dino=dino_weights.prepare(model.parent.parent,approve=True)
 # Produce the real RGBA reference in a separate process so ONNX CUDA libraries
 # never enter the TRELLIS inference process; release its GPU allocation first.

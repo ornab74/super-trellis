@@ -292,6 +292,15 @@ Only config.json, model.safetensors and LICENSE.md are installed. The
 permits redistribution under its terms and remains applicable to all use.
 Do not use these weights if those terms cannot be satisfied.
 
+The pinned upstream extractor expects Transformers 4.x's direct encoder layer list.
+Newer Transformers 5.x nests the encoder under model.model.layer. Forge installs
+an in-process compatibility method for either layout (and both rotary embedding
+names), keeping the original pre-affine feature normalization and unchanged
+checkpoint bytes. Every launcher run performs real CUDA feature extraction at
+512 and 1024 pixels and checks the tensor shape and finite values before Muse
+planning. Unsupported model layouts fail early; no Transformers downgrade or
+upstream source edits are necessary. See https://github.com/microsoft/TRELLIS.2/issues/147.
+
 Cached files are reverified even with Skip setup enabled. Any mismatched
 weight size/digest, altered config, missing license, extra file or symlink
 stops execution. The official TRELLIS checkout and its model snapshot remain

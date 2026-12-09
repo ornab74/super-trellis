@@ -530,6 +530,12 @@ HF_HUB_DISABLE_PROGRESS_BARS=1 python -u "$REPO/forge/background_removal.py" \
   --home "$WORK" --image "$REPO/forge/hayabusa_reference.png" \
   --output "$WORK/logs/rembg-preflight.png" --approve --force-mask
 
+# Exercise both conditioning resolutions before spending time on Muse planning.
+STAGE='dino_feature_preflight'
+echo '[stage] Testing actual DINOv3 CUDA feature extraction (512 and 1024)'
+python -u "$REPO/forge/dino_compat.py" --home "$WORK" \
+  --source "$WORK/source/TRELLIS.2" --image "$WORK/logs/rembg-preflight.png"
+
 STAGE='start_muse'
 if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
   # The registered process must stop before FLUX and TRELLIS inference.
