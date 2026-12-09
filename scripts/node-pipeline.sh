@@ -216,6 +216,82 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
   fi
   "$CUDA_HOME/bin/nvcc" --version | tail -4
 
+  STAGE='cuda_headers_preflight'
+  # NVIDIA's Conda CUDA packages use $CONDA_PREFIX/targets/x86_64-linux/include.
+  # PyTorch CUDAExtension passes $CUDA_HOME/include but nvcc can miss the
+  # target-specific include. A CUDA compiler existing does not prove headers
+  # are visible to third-party extension builds.
+  CUDA_HEADERS="$CUDA_HOME/include"
+  if [[ "$CUDA_HOME" == "$CONDA_PREFIX" ]]; then
+    CUDA_HEADERS="$CONDA_PREFIX/targets/x86_64-linux/include"
+    CUDA_DEV_VERSION="$(conda list -n trellis2 --json | python -c 'import json,sys; print(next((r.get("version", "") for r in json.load(sys.stdin) if r.get("name") == "cuda-cudart-dev"), "missing"))')"
+    if [[ ! -r "$CUDA_HEADERS/cuda_runtime.h" || "$CUDA_DEV_VERSION" != 12.4.127 ]]; then
+      echo "CUDA developer header/toolkit mismatch (dev=$CUDA_DEV_VERSION); pinning CUDA 12.4 runtime headers."
+      # The initial 12.4 metapackage may pull 13.3 cudart headers. A 12.4
+      # compiler needs matching 12.4 development headers; do not trust nvcc
+      # version alone. Keep Conda hooks outside bash nounset.
+      set +u
+      conda install -y -n trellis2 --override-channels \
+        -c nvidia/label/cuda-12.4.1 -c conda-forge \
+        'cuda-cudart-dev=12.4.127' 'cuda-cudart=12.4.127'
+      conda activate trellis2
+      set -u
+      export CUDA_HOME="$CONDA_PREFIX"
+      export PATH="$CUDA_HOME/bin:$PATH"
+      CUDA_HEADERS="$CONDA_PREFIX/targets/x86_64-linux/include"
+    fi
+    [[ -r "$CUDA_HEADERS/cuda_runtime.h" ]] || {
+      echo "Missing CUDA headers after install: $CUDA_HEADERS/cuda_runtime.h" >&2; exit 4;
+    }
+    # Both nvcc and host C/C++ compilers inherit these paths. Do not add
+    # CUDA stubs to LD_LIBRARY_PATH (those are link-only driver libraries).
+    export CUDA_INC_PATH="$CUDA_HEADERS"
+    export CPATH="$CUDA_HEADERS${CPATH:+:$CPATH}"
+    export C_INCLUDE_PATH="$CUDA_HEADERS${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+    export CPLUS_INCLUDE_PATH="$CUDA_HEADERS${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+    if [[ -d "$CONDA_PREFIX/targets/x86_64-linux/lib" ]]; then
+      export LIBRARY_PATH="$CONDA_PREFIX/targets/x86_64-linux/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+    fi
+  fi
+  [[ -r "$CUDA_HEADERS/cuda_runtime.h" ]] || {
+    echo "Missing CUDA headers: $CUDA_HEADERS/cuda_runtime.h" >&2; exit 4;
+  }
+  export CUDA_PATH="$CUDA_HOME" CUDACXX="$CUDA_HOME/bin/nvcc"
+  # CUDA 12.4 supports GCC through major version 13. The Conda compiler
+  # metapackage may activate GCC 15, which nvcc cannot use as its host C++
+  # compiler. Pick a supported system toolchain and override Conda CC/CXX.
+  STAGE='cuda_host_compiler_preflight'
+  CUDA_GCC='' CUDA_GXX=''
+  for major in 13 12 11; do
+    if command -v "gcc-$major" >/dev/null 2>&1 && command -v "g++-$major" >/dev/null 2>&1; then
+      CUDA_GCC="$(command -v "gcc-$major")"
+      CUDA_GXX="$(command -v "g++-$major")"
+      break
+    fi
+  done
+  if [[ -z "$CUDA_GCC" ]] && command -v gcc >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1; then
+    system_gcc_version="$(gcc -dumpfullversion | cut -d. -f1)"
+    if [[ "$system_gcc_version" =~ ^[0-9]+$ ]] && ((system_gcc_version>=6 && system_gcc_version<=13)); then
+      CUDA_GCC="$(command -v gcc)"; CUDA_GXX="$(command -v g++)"
+    fi
+  fi
+  [[ -n "$CUDA_GCC" && -n "$CUDA_GXX" ]] || {
+    echo 'CUDA 12.4 needs GCC <=13. Install gcc-13 and g++-13 on the GPU node.' >&2
+    exit 4
+  }
+  export CC="$CUDA_GCC" CXX="$CUDA_GXX" NVCC_CCBIN="$CUDA_GXX"
+  echo "CUDA host compilers: CC=$CC CXX=$CXX"
+  STAGE='cuda_headers_preflight'
+  CUDA_PROBE="$(mktemp "$WORK/cuda-header-probe.XXXXXX.cu")"
+  printf '#include <cuda_runtime.h>\n' > "$CUDA_PROBE"
+  if ! "$CUDA_HOME/bin/nvcc" -E "$CUDA_PROBE" -o /dev/null; then
+    rm -f -- "$CUDA_PROBE"
+    echo "nvcc cannot preprocess cuda_runtime.h; CUDA_HOME=$CUDA_HOME CUDA_HEADERS=$CUDA_HEADERS" >&2
+    exit 4
+  fi
+  rm -f -- "$CUDA_PROBE"
+  echo "CUDA compiler 12.4 and developer headers verified: $CUDA_HEADERS"
+
   STAGE='install_trellis_basic'
   (
     set +u
@@ -231,12 +307,47 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
   python -c 'import flash_attn,torch; print("flash-attn import OK; torch",torch.__version__)'
 
   STAGE='install_cuda_extensions'
-  (
-    set +u
-    cd "$WORK/source/TRELLIS.2"
-    source ./setup.sh --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm
-  )
+  # Upstream setup.sh clones into fixed /tmp/extensions paths. A failed pip
+  # build leaves the cloned directory behind, so an all-flags rerun may fail
+  # on `git clone` before it reaches the repair. Verify and reuse an existing
+  # checkout, or invoke the pinned upstream installer for a missing one.
+  trellis_extension() {
+    local flag="$1" leaf="$2" expected_repo="$3"
+    local location="/tmp/extensions/$leaf" actual_repo
+    if [[ -L "$location" ]]; then
+      echo "Refusing symlinked extension checkout: $location" >&2; return 4
+    fi
+    if [[ ! -e "$location" ]]; then
+      (set +u; cd "$WORK/source/TRELLIS.2"; source ./setup.sh "$flag")
+    else
+      [[ -d "$location/.git" ]] || {
+        echo "Existing extension directory is not a Git checkout: $location" >&2; return 4
+      }
+      actual_repo="$(git -C "$location" remote get-url origin)"
+      [[ "$actual_repo" == "$expected_repo" || "$actual_repo" == "${expected_repo%.git}" ]] || {
+        echo "Unexpected extension checkout origin ($leaf): $actual_repo" >&2; return 4
+      }
+      if [[ "$leaf" == nvdiffrast ]]; then
+        [[ "$(git -C "$location" rev-parse HEAD)" == 253ac4fcea7de5f396371124af597e6cc957bfae ]] || {
+          echo 'Unexpected nvdiffrast commit; refusing unreviewed checkout' >&2; return 4
+        }
+      fi
+      if [[ -n "$(git -C "$location" status --porcelain --untracked-files=no)" ]]; then
+        echo "Existing extension has modified tracked files: $location" >&2; return 4
+      fi
+      echo "Reusing verified extension source: $location"
+      python -m pip install "$location" --no-build-isolation
+    fi
+  }
+  trellis_extension --nvdiffrast nvdiffrast https://github.com/NVlabs/nvdiffrast.git
+  trellis_extension --nvdiffrec nvdiffrec https://github.com/JeffreyXiang/nvdiffrec.git
+  trellis_extension --cumesh CuMesh https://github.com/JeffreyXiang/CuMesh.git
+  # o-voxel lives inside the verified pinned official TRELLIS.2 checkout.
+  # Install it directly rather than repeatedly copying it to /tmp/extensions.
+  python -m pip install "$WORK/source/TRELLIS.2/o-voxel" --no-build-isolation
+  trellis_extension --flexgemm FlexGEMM https://github.com/JeffreyXiang/FlexGEMM.git
   python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()'
+
   # Written only after every upstream install step and import check completes.
   printf '%s\n' "$UPSTREAM_SHA" > "$INSTALL_MARKER"
 fi
