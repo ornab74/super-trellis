@@ -273,3 +273,36 @@ credentials are committed. The focused offline Muse suite has 13 tests,
 including a fixture reproducing oversized static props and named reach
 targets; GPU generation and Godot rendering must still be validated on the
 actual node.
+
+
+### DINOv3 image-conditioning model: pinned licensed distribution
+
+The original TRELLIS.2 pipeline requests `facebook/dinov3-vitl16-pretrain-lvd1689m`.
+The approved installer obtains its weights from the operator-selected public
+`kryveil/dinov3-vitl16-pretrain-lvd1689m` redistribution at immutable revision
+`0658766cb92e89327fc31e799debb4655a7a9a6f`. The 1,212,559,808-byte
+`model.safetensors` must match SHA-256
+`dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179`.
+The digest is corroborated by the mirror's published LFS pointer and public
+LocalAI/LiteReality reports; the gated Meta original was not directly inspected.
+The full canonical JSON config is also pinned to SHA-256
+`135ecd23e34a70b6fbed8b083fdecb319b7e3a54e3d849258bbe4ddcf1783bb5`.
+Only config.json, model.safetensors and LICENSE.md are installed. The
+[DINOv3 license](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md)
+permits redistribution under its terms and remains applicable to all use.
+Do not use these weights if those terms cannot be satisfied.
+
+Cached files are reverified even with Skip setup enabled. Any mismatched
+weight size/digest, altered config, missing license, extra file or symlink
+stops execution. The official TRELLIS checkout and its model snapshot remain
+unchanged: a temporary local pipeline configuration changes only the original
+DINOv3 model-name field to the verified directory. Actual generation receipts
+include the image encoder provenance. BRIA RMBG-2.0 remains the official
+dependency; its separate access check runs before Muse planning, and requires
+the relevant license/authorization. No gated repository credentials or node
+addresses are stored in this repository.
+
+Sources:
+- https://huggingface.co/kryveil/dinov3-vitl16-pretrain-lvd1689m/commit/0658766cb92e89327fc31e799debb4655a7a9a6f
+- https://huggingface.co/LocalAI-io/dinov3-vitl16-pretrain-lvd1689m-GGUF/blob/main/README.md
+- https://github.com/LiteReality/LiteReality-Agent/blob/main/deploy/modal/trellis/README.md

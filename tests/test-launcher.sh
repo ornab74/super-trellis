@@ -443,3 +443,6 @@ printf 'PASS: file-backed model download output, streaming, exit code and retain
 
 # GPU-only Muse runtime, structured planning and DFlash regression tests
 python3 "$ROOT/tests/test_muse_engine.py"
+
+# Offline DINOv3 cache, fixed-hash and temporary local pipeline regression.
+python3 "$ROOT/tests/test_dino_weights.py"

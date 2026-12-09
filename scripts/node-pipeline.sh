@@ -519,6 +519,13 @@ if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
 fi
 python "$FORGE" --home "$WORK" doctor
 
+# Always check auxiliary encoder weights even when existing setup is reused.
+# The DINOv3 license remains applicable to redistributed weights. BRIA uses
+# the original authorized repository; no substitution or consent automation.
+STAGE='trellis_auxiliary_model_preflight'
+echo '[stage] Verifying pinned DINOv3 weights and BRIA access before planning'
+python -u "$REPO/forge/dino_weights.py" --home "$WORK" --approve --check-bria
+
 STAGE='start_muse'
 if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
   # The registered process must stop before FLUX and TRELLIS inference.

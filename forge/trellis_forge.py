@@ -349,7 +349,8 @@ def infer_trellis(root:Path, image:Path, *, resolution:int=1024,texture:int=2048
     cmd=["conda","run","-n","trellis2","python"] if not python_bin else [python_bin]
     cmd += [str(runner),"--image",str(image),"--model",str(model),"--output",str(target),
             "--resolution",str(resolution),"--texture",str(texture),"--decimation",str(decimation),
-            "--seed",str(seed),"--source",str(root/"source/TRELLIS.2")]
+            "--seed",str(seed),"--source",str(root/"source/TRELLIS.2"),
+            "--forge-dir",str(Path(__file__).resolve().parent)]
     run(cmd,timeout=3*3600,log=root/"logs/trellis-generate.log")
     report=audit_glb(target)
     if not report["ok"]:raise RuntimeError("generated GLB failed validation: "+str(report["gates"]))
@@ -1123,6 +1124,7 @@ p=argparse.ArgumentParser()
 p.add_argument("--image",required=True)
 p.add_argument("--model",required=True)
 p.add_argument("--source",required=True)
+p.add_argument("--forge-dir",required=True)
 p.add_argument("--output",required=True)
 p.add_argument("--resolution",type=int,choices=[512,1024,1536],default=1024)
 p.add_argument("--texture",type=int,choices=[1024,2048,4096],default=2048)
@@ -1149,7 +1151,14 @@ image=Image.open(a.image).convert("RGBA")
 model=Path(a.model).resolve()
 if not model.is_dir():raise SystemExit("Model snapshot directory missing")
 start=time.monotonic()
-pipeline=Trellis2ImageTo3DPipeline.from_pretrained(str(model))
+# Only the reviewed image encoder location changes. The published TRELLIS
+# snapshot and upstream checkout stay unmodified and hash-verifiable.
+sys.path.insert(0,str(Path(a.forge_dir).resolve()))
+import dino_weights
+dino=dino_weights.prepare(model.parent.parent,approve=True)
+with dino_weights.local_pipeline_config(model,dino) as config_file:
+    print("[TRELLIS] Loading original pipeline with locally verified DINOv3 encoder",flush=True)
+    pipeline=Trellis2ImageTo3DPipeline.from_pretrained(str(model),config_file=config_file)
 pipeline.cuda()
 kind={512:"512",1024:"1024_cascade",1536:"1536_cascade"}[a.resolution]
 with torch.no_grad():
@@ -1168,6 +1177,11 @@ if not dest.is_file() or dest.stat().st_size<1024:
 record={"status":"generated_by_official_model","kind":"official_trellis2_inference",
     "model_id":"microsoft/TRELLIS.2-4B","source_commit":commit,
     "model_snapshot":str(model),"reference_sha256":digest(a.image),
+    "image_encoder":{"original_model":dino_weights.OFFICIAL,"distribution":dino_weights.MIRROR,
+        "revision":dino_weights.REVISION,"weights_sha256":dino_weights.WEIGHTS_SHA256,
+        "config_canonical_sha256":dino_weights.CONFIG_SHA256,
+        "license":dino_weights.LICENSE_URL,
+        "provenance":"fixed digest corroborated by independent public reports; gated original not directly inspected"},
     "result_sha256":digest(dest),"result_bytes":dest.stat().st_size,
     "pipeline":kind,"requested_resolution":a.resolution,"texture_size":a.texture,
     "target_triangles":a.decimation,"seed":a.seed,"gpu":torch.cuda.get_device_name(0),
