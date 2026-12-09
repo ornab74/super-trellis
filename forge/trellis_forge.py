@@ -408,14 +408,33 @@ def muse_stop(root:Path):
     pidfile=root/"jobs/muse.pid.json"
     row=read_json(pidfile)
     pid=int(row["pid"])
-    # Avoid sending signal to an unrelated PID after a restart.
+    # Guard against stale PID records and refuse to signal unrelated processes.
+    if pid<=1:raise RuntimeError("Invalid Muse PID record")
     cmdline=Path(f"/proc/{pid}/cmdline")
-    if cmdline.exists():
-        current=cmdline.read_bytes().replace(b"\x00",b" ").decode(errors="replace")
-        if "llama-server" not in current or MUSE_GGUF not in current:
+    stat=Path(f"/proc/{pid}/stat")
+    def identity():
+        try:
+            fields=stat.read_text().rsplit(") ",1)[1].split()
+            if fields[0]=="Z":return None
+            command=cmdline.read_bytes().replace(b"\x00",b" ").decode(errors="replace")
+            return fields[19],command
+        except FileNotFoundError:return None
+    current=identity()
+    if current is not None:
+        started,command=current
+        if "llama-server" not in command or MUSE_GGUF not in command:
             raise RuntimeError("PID was reused or command differs; refusing signal")
-        os.kill(pid,signal.SIGTERM)
-    pidfile.unlink()
+        try:os.kill(pid,signal.SIGTERM)
+        except ProcessLookupError:pass
+        # The next inference stage must not contend with a still-running planner.
+        deadline=time.monotonic()+30
+        while time.monotonic()<deadline:
+            current=identity()
+            if current is None or current[0]!=started:break
+            time.sleep(.25)
+        else:raise RuntimeError("Muse did not release its process within 30 seconds; inspect its log before proceeding")
+    pidfile.unlink(missing_ok=True)
+    print("[Muse] Planner process stopped; neural generation can proceed",flush=True)
     return {"stopped_pid":pid}
 
 def _muse_engine():
@@ -803,23 +822,19 @@ def deterministic_cell(world:dict,x:int,z:int) -> dict:
 
 def muse_cell_override(base:dict,world:dict,port:int=8000)->dict:
     from copy import deepcopy
-    prompt=("Plan a distinct block for a synthetic game world. Only output strict JSON: "
-            "{\"heights_m\":[numeric heights],\"neon_flags\":[booleans],\"theme\":\"text\"}. "
-            "Use the EXACT count of heights/neon flags matching the building count. "
-            "No code, paths, commands, copyrighted maps, coordinates or executable content. "
-            f"World style {world['plan']['world_style']} weather {world['plan']['weather']}. "
-            f"Block index {base['id']}; number of buildings {len(base['buildings'])}.")
-    raw=json.dumps({"model":"Muse-Glimmer-30B","temperature":0.2,"max_tokens":500,
-            "messages":[{"role":"system","content":"Return strict JSON only. Generate visual planning data. Never code."},
-                        {"role":"user","content":prompt}]}).encode()
-    req=urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",data=raw,
-        headers={"Content-Type":"application/json"},method="POST")
-    with urllib.request.urlopen(req,timeout=80) as response:
-        data=response.read(MAX_HTTP_JSON+1)
-    if len(data)>MAX_HTTP_JSON:raise ValueError("Muse response too large")
-    message=json.loads(data)["choices"][0]["message"]["content"]
-    if message.startswith("```json"):message=message.removeprefix("```json").strip().removesuffix("```")
-    proposed=json.loads(message)
+    engine=_muse_engine()
+    count=len(base["buildings"])
+    schema=engine.obj({"heights_m":engine.array(engine.number(8,130),count,count),
+                       "neon_flags":engine.array({"type":"boolean"},count,count),
+                       "theme":engine.string(80)})
+    policy=("Act as a district environment art director. Design a distinct, coherent urban block that belongs to the validated world's visual identity and weather. "
+            "Vary its skyline rhythm, massing heights and neon accents purposefully, preserving the existing building footprint order and traversal spaces. "
+            "Use exactly the requested number of heights and neon flags, physical heights in meters, and a short distinctive block theme. "
+            "Return only complete final JSON conforming to the schema, without code, URLs, executable instructions or fabricated geographic claims.")
+    brief=("World plan: "+json.dumps(world["plan"],ensure_ascii=False)
+           +"\nBlock: "+str(base["id"])+"\nBuilding count: "+str(count)
+           +"\nExisting building layout: "+json.dumps(base["buildings"],ensure_ascii=False))
+    proposed=engine.request_json(policy,brief,schema,stage="district_cell",port=port,budget=2048,timeout=300)
     heights=proposed.get("heights_m");flags=proposed.get("neon_flags")
     count=len(base["buildings"])
     if not isinstance(heights,list) or not isinstance(flags,list) or len(heights)!=count or len(flags)!=count:
