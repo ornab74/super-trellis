@@ -110,3 +110,15 @@ are similarly checked. No directories are blindly removed.
 
 These are offline-tested installer improvements, not evidence that a real
 H100 CUDA extension build or Godot runtime capture has completed.
+
+### CUDA compiler defaulted to GCC 15 despite CC=/usr/bin/gcc-13
+
+NVCC's standalone preprocessor probe previously relied on the CC and
+NVCC_CCBIN environment variables, but CUDA 12.4 may still use the Conda GCC 15
+toolchain by default. The worker now validates the GCC and G++ major versions,
+sets CC/CXX/CUDAHOSTCXX/NVCC_CCBIN consistently and passes
+`-ccbin "$CUDA_GCC"` explicitly to the header preflight. PyTorch's extension
+compiler in the same shell receives CC, causing its emitted nvcc commands to
+use `-ccbin /usr/bin/gcc-13`. We do not use
+`--allow-unsupported-compiler`. No reinstall of CUDA 12.4 or FlashAttention
+should be necessary. The result must still be validated on the GPU node.

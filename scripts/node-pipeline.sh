@@ -279,14 +279,26 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
     echo 'CUDA 12.4 needs GCC <=13. Install gcc-13 and g++-13 on the GPU node.' >&2
     exit 4
   }
-  export CC="$CUDA_GCC" CXX="$CUDA_GXX" NVCC_CCBIN="$CUDA_GXX"
-  echo "CUDA host compilers: CC=$CC CXX=$CXX"
+  # CUDA 12.4 nvcc can ignore NVCC_CCBIN in some configurations and fall
+  # back to Conda's GCC 15.  PyTorch's CUDAExtension generates -ccbin from
+  # CC, while the standalone preflight must pass -ccbin explicitly.
+  CUDA_GCC_MAJOR="$("$CUDA_GCC" -dumpfullversion | cut -d. -f1)"
+  CUDA_GXX_MAJOR="$("$CUDA_GXX" -dumpfullversion | cut -d. -f1)"
+  if [[ ! "$CUDA_GCC_MAJOR" =~ ^[0-9]+$ || "$CUDA_GCC_MAJOR" != "$CUDA_GXX_MAJOR" ]] ||
+     ((CUDA_GCC_MAJOR < 6 || CUDA_GCC_MAJOR > 13)); then
+    echo "Unsupported CUDA host compiler pair: $CUDA_GCC ($CUDA_GCC_MAJOR) / $CUDA_GXX ($CUDA_GXX_MAJOR)" >&2
+    exit 4
+  fi
+  export CC="$CUDA_GCC" CXX="$CUDA_GXX" CUDAHOSTCXX="$CUDA_GXX" NVCC_CCBIN="$CUDA_GCC"
+  echo "CUDA host compilers: CC=$CC CXX=$CXX (GCC $CUDA_GCC_MAJOR), explicit nvcc -ccbin=$CC"
   STAGE='cuda_headers_preflight'
   CUDA_PROBE="$(mktemp "$WORK/cuda-header-probe.XXXXXX.cu")"
   printf '#include <cuda_runtime.h>\n' > "$CUDA_PROBE"
-  if ! "$CUDA_HOME/bin/nvcc" -E "$CUDA_PROBE" -o /dev/null; then
+  # Do not rely on CC or NVCC_CCBIN alone here: invoke the same compiler
+  # that PyTorch's CUDAExtension should select from CC via -ccbin.
+  if ! "$CUDA_HOME/bin/nvcc" -ccbin "$CUDA_GCC" -E "$CUDA_PROBE" -o /dev/null; then
     rm -f -- "$CUDA_PROBE"
-    echo "nvcc cannot preprocess cuda_runtime.h; CUDA_HOME=$CUDA_HOME CUDA_HEADERS=$CUDA_HEADERS" >&2
+    echo "nvcc cannot preprocess cuda_runtime.h with -ccbin=$CUDA_GCC; CUDA_HOME=$CUDA_HOME CUDA_HEADERS=$CUDA_HEADERS" >&2
     exit 4
   fi
   rm -f -- "$CUDA_PROBE"

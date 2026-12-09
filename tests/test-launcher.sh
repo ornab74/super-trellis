@@ -130,7 +130,10 @@ block=script.split("  STAGE='cuda_headers_preflight'\n",1)[1].split("\n  STAGE='
 assert "targets/x86_64-linux/include" in block
 assert "export CPATH=" in block
 assert "cuda-cudart-dev=12.4.127" in block
-assert 'nvcc" -E "$CUDA_PROBE"' in block
+assert 'nvcc" -ccbin "$CUDA_GCC" -E "$CUDA_PROBE"' in block
+assert 'NVCC_CCBIN="$CUDA_GCC"' in block
+assert 'CUDAHOSTCXX="$CUDA_GXX"' in block
+assert 'CUDA_GCC_MAJOR=' in block
 Path(sys.argv[2]).write_text(block+"\n")
 PY_HEADERS_BLOCK
 (
@@ -140,8 +143,11 @@ PY_HEADERS_BLOCK
   cat > "$CONDA_PREFIX/bin/nvcc" <<'MOCK_NVCC_HEADER'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$1" == '-E' && "$3" == '-o' ]] || exit 31
-[[ "$(head -n 1 "$2")" == '#include <cuda_runtime.h>' ]] || exit 32
+# CUDA 12.4 defaults to the incompatible Conda GCC 15 without -ccbin.
+# The probe must explicitly bind the compiler, not merely set CC/CXX.
+[[ "${1:-}" == '-ccbin' && "${2:-}" == "$CC" ]] || exit 31
+[[ "${3:-}" == '-E' && "${5:-}" == '-o' ]] || exit 32
+[[ "$(head -n 1 "$4")" == '#include <cuda_runtime.h>' ]] || exit 33
 [[ -f "${CPATH%%:*}/cuda_runtime.h" ]] || exit 33
 [[ "$CUDA_INC_PATH" == "${CPATH%%:*}" ]] || exit 34
 MOCK_NVCC_HEADER
@@ -170,6 +176,11 @@ MOCK_GCC
   source "$TEMP/cuda-header-block.sh"
   [[ "$CUDA_HEADERS" == "$CONDA_PREFIX/targets/x86_64-linux/include" ]] || exit 35
   [[ "$CC" == "$CONDA_PREFIX/bin/gcc-13" && "$CXX" == "$CONDA_PREFIX/bin/g++-13" ]] || exit 43
+  [[ "$NVCC_CCBIN" == "$CC" && "$CUDAHOSTCXX" == "$CXX" ]] || exit 45
+  printf '#include <cuda_runtime.h>\n' > "$TEMP/no-ccbin.cu"
+  if "$CONDA_PREFIX/bin/nvcc" -E "$TEMP/no-ccbin.cu" -o /dev/null 2>/dev/null; then
+    echo 'Mock nvcc unexpectedly accepted absent -ccbin' >&2; exit 46
+  fi
   [[ ! -e "$TEMP"/cuda-header-probe.*.cu ]] || exit 36
   rm "$CUDA_HEADERS/cuda_runtime.h"
   unset CUDA_INC_PATH CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
