@@ -1024,22 +1024,62 @@ def download_llama(root:Path,approve:bool=False)->dict:
     if not tar.exists():
         checked_stream(LLAMA_PINNED_URL,tar,LLAMA_PINNED_SHA256,1024**3)
     if sha256(tar)!=LLAMA_PINNED_SHA256:raise RuntimeError("llama archive failed SHA256 verification")
+    import posixpath
     extracted=[]
     with tarfile.open(tar,"r:gz") as source:
-        safe_members=[m for m in source.getmembers() if m.isfile() and not m.issym() and not m.islnk()
-                       and (Path(m.name).name in {"llama-server","libllama.so","libggml.so","libggml-base.so","libggml-cpu.so","libggml-cuda.so"}
-                            or Path(m.name).name.startswith("libggml"))]
-        if not any(Path(x.name).name=="llama-server" for x in safe_members):
+        # Resolve regular .so files and safe relative symlinks inside this
+        # SHA256-pinned archive, without extracting the archive's paths.
+        members={m.name:m for m in source.getmembers()}
+        def wanted(member):
+            basename=posixpath.basename(member.name)
+            return basename == "llama-server" or (basename.startswith("lib") and ".so" in basename)
+        selected=[m for m in members.values() if wanted(m)]
+        if not any(posixpath.basename(m.name)=="llama-server" for m in selected):
             raise RuntimeError("Pinned llama archive has no llama-server binary")
+        if not any(posixpath.basename(m.name)=="libllama-server-impl.so" for m in selected):
+            raise RuntimeError("Pinned llama archive lacks libllama-server-impl.so")
+        def resolved_regular(member):
+            seen=set()
+            for _ in range(10):
+                if member.name in seen:raise RuntimeError("Cyclic library link in pinned archive")
+                seen.add(member.name)
+                if member.isfile():return member
+                if not (member.issym() or member.islnk()):
+                    raise RuntimeError("Unsupported llama binary archive entry")
+                link=member.linkname
+                if not link or link.startswith('/'):
+                    raise RuntimeError("Unsafe absolute llama library archive link")
+                target=posixpath.normpath(posixpath.join(posixpath.dirname(member.name),link)) if member.issym() else posixpath.normpath(link)
+                if target.startswith('../') or target=='..' or target not in members:
+                    raise RuntimeError("Llama archive link escapes or references missing member: "+member.name)
+                member=members[target]
+            raise RuntimeError("Too many linked llama archive members")
         dest=root/"tools/llama-b12821";dest.mkdir(exist_ok=True)
-        for member in safe_members:
-            leaf=Path(member.name).name
-            file=dest/leaf
-            with source.extractfile(member) as data,file.open("wb") as out:
-                if data is None:raise RuntimeError("Invalid archive member")
+        names=set()
+        for member in selected:
+            leaf=posixpath.basename(member.name)
+            if leaf in names:raise RuntimeError("Duplicate llama archive library name: "+leaf)
+            names.add(leaf)
+            target_member=resolved_regular(member)
+            path=dest/leaf
+            raw=source.extractfile(target_member)
+            if raw is None:raise RuntimeError("Invalid resolved llama archive member")
+            with raw as data,path.open("wb") as out:
                 shutil.copyfileobj(data,out)
-            if leaf=="llama-server":file.chmod(0o755)
-            extracted.append({"file":leaf,"sha256":sha256(file)})
+            if leaf=="llama-server":path.chmod(0o755)
+            extracted.append({"file":leaf,"sha256":sha256(path)})
+    # A successful extraction requires the executable's dynamic dependencies
+    # to resolve. Do this before locking the installation as usable.
+    import subprocess as _subprocess
+    result=_subprocess.run(["ldd",str(dest/"llama-server")],capture_output=True,text=True,check=False,
+                           env={**os.environ,"LD_LIBRARY_PATH":str(dest)+(":"+os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else "")})
+    if result.returncode!=0 or "not found" in result.stdout+result.stderr:
+        missing=[x.strip() for x in (result.stdout+result.stderr).splitlines() if "not found" in x]
+        raise RuntimeError("llama.cpp shared library resolution failed: "+"; ".join(missing[:12]))
+    check=_subprocess.run([str(dest/"llama-server"),"--version"],capture_output=True,text=True,
+        check=False,timeout=25,env={**os.environ,"LD_LIBRARY_PATH":str(dest)+(":"+os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else "")})
+    if check.returncode!=0:
+        raise RuntimeError("Extracted llama-server failed runtime preflight (exit "+str(check.returncode)+"): "+(check.stderr or check.stdout)[-500:])
     atomic_json(root/"tools/llama.lock.json",{"archive_sha256":LLAMA_PINNED_SHA256,"files":extracted,
         "source":"ggml-org/llama.cpp pinned release b12821", "note":"Review CUDA compatibility on the target node"})
     return {"archive_sha256":LLAMA_PINNED_SHA256,"binary":str(dest/"llama-server"),"files":len(extracted)}

@@ -5,7 +5,7 @@ on the GPU server. Replace `YOUR_WORKING_USERNAME` with the login that worked.
 The IP shown is the server address the operator supplied.
 
 ```bash
-bash -lc 'set -euo pipefail; R="$HOME/super-trellis"; if [ -d "$R/.git" ]; then git -C "$R" fetch origin main && git -C "$R" checkout --detach origin/main; else git clone https://github.com/ornab74/super-trellis.git "$R"; fi; bash "$R/scripts/run-everything.sh" --ssh YOUR_WORKING_USERNAME@162.243.249.137 --planner muse --quality quality --assets 3 --frames 180 --out "$HOME/Trellis-Results"'
+bash -lc 'set -euo pipefail; R="$HOME/super-trellis"; if [ -d "$R/.git" ]; then git -C "$R" fetch origin main && git -C "$R" checkout --detach origin/main; else git clone https://github.com/ornab74/super-trellis.git "$R"; fi; bash "$R/scripts/run-everything.sh" --ssh YOUR_WORKING_USERNAME@YOUR_GPU_HOST --planner muse --quality quality --assets 3 --frames 180 --out "$HOME/Trellis-Results"'
 ```
 
 This performs an **expensive, authorized setup** on the user's own DigitalOcean GPU
@@ -150,7 +150,7 @@ TRELLIS.2 model downloaded successfully. This is not a CUDA error.
    ```bash
    git -C "$HOME/trellis/super-trellis" pull --ff-only origin main && \
    bash "$HOME/trellis/super-trellis/scripts/run-everything.sh" \
-     --ssh root@162.243.249.137 --hf-login \
+     --ssh root@YOUR_GPU_HOST --hf-login \
      --planner muse --quality quality --assets 3 --frames 180 \
      --out "$HOME/trellis/Trellis-Results"
    ```
@@ -181,3 +181,40 @@ transient top-level `.cache` directory. It still rejects corrupt or missing
 locked files, unexpected files and symlinks. Failed `verify` commands now
 exit nonzero instead of allowing a model-inference run to proceed. Existing
 model weights and lockfiles can be reused without re-download.
+
+
+---
+
+# Trellis Forge v21 — Interactive GPU TUI
+
+Start from your Chromebook terminal:
+
+    cd ~/trellis/super-trellis && git pull --ff-only origin main && bash start.sh
+
+The TUI asks for your SSH username and node hostname/address **in memory**.
+It does not write the node address to repository files, Git commits or config.
+The address you entered exists only during this TUI process.
+
+Menu: Set SSH node, Check GPU, Hayabusa demo, custom playable world,
+unique neural asset collection, settings, Hugging Face login/logout, node logs,
+and local results. Settings include Muse or deterministic planning, geometry
+quality, neural asset count, capture frames, and skip/reuse GPU setup.
+
+A full demo/world uses the verified reference image, FLUX for additional
+reference images, Microsoft TRELLIS.2 for trained geometry, optional Muse
+planning, and Godot capture. The asset-collection mode runs FLUX then TRELLIS
+for each variant, writes a GLB and training provenance receipt, and transfers
+an asset ZIP without constructing a Godot world.
+
+For a fresh GPU node, leave skip-setup OFF. Once dependencies and weights are
+installed and verified, toggle skip-setup ON to reuse those models. Rebuilding
+or destroying a GPU server is different from rebooting one; a reboot alone
+usually retains the node's IP and disk contents.
+
+The Hugging Face account must independently accept any gated model terms.
+The TUI's logout removes cached credentials on that GPU node, but does not
+revoke the token; revoke it separately in your Hugging Face account settings.
+
+Transfer is performed using streamed TAR over SSH. No laptop rsync is needed.
+Results are stored at ~/trellis/Trellis-Results on the Chromebook, not GitHub.
+The 3D inference/graphics behavior still needs validation on the actual GPU.

@@ -33,3 +33,9 @@ forge/outputs/
 forge/builds/
 forge/.godot/
 **/.godot/
+
+# Private local GPU workspaces and transferred results
+Trellis-Results/
+.trellis-node*
+node-address*
+local-node*

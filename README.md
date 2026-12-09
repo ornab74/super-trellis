@@ -2,6 +2,25 @@
 
 Open-source research and prototype tooling for AI-guided 3D game assets, streamed Godot worlds, and cinematic neural user interfaces.
 
+## New interactive GPU control center
+
+From your local Linux or Chromebook terminal:
+
+```bash
+git clone https://github.com/ornab74/super-trellis.git
+cd super-trellis
+bash start.sh
+```
+
+The TUI asks for your GPU SSH target each session; it is **not written to
+project files or GitHub**. Choose the Hayabusa demo, a custom playable world,
+or an asset-only neural GLB collection. Inspect GPU status/logs, manage
+Hugging Face login/logout, and recover results over SSH without local rsync.
+The server remains headless and does not install a system boot daemon.
+
+See [GPU TUI and private node setup](docs/REMOTE_ONE_COMMAND.md) and
+[terminal menu code](scripts/trellis_tui.py).
+
 ## Main entry point
 
 **[Trellis Forge v18](forge/README.md)** — a single-file Python TUI/CLI for official TRELLIS.2 inference integration, optional Muse Glimmer planning, block-by-block world generation, Godot scene compilation, custom 3D menu artifacts, and actual-engine screenshot/video capture.

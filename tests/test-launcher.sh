@@ -31,11 +31,20 @@ if [[ "$*" == *"tar -C"* ]]; then
   fi
   exit 0
 fi
-mkdir -p "$p/captures/testworld" "$p/worlds/testworld" "$p/logs"
-if [[ "${MOCK_NO_SCREENSHOT:-0}" != 1 ]]; then printf 'PNG' > "$p/captures/testworld/screenshot.png"; fi
-printf 'video' > "$p/captures/testworld/playthrough.mp4"
-printf 'project' > "$p/worlds/testworld/project.godot"
-printf 'testworld\n' > "$p/WORLD_SLUG"
+if [[ "${MOCK_ASSET_MODE:-0}" == 1 ]]; then
+  mkdir -p "$p/assets" "$p/logs"
+  printf 'mesh_1' > "$p/assets/asset-01.glb"
+  printf 'mesh_2' > "$p/assets/asset-02.glb"
+  printf 'archive' > "$p/asset_collection.zip"
+else
+  mkdir -p "$p/captures/testworld" "$p/worlds/testworld" "$p/logs"
+fi
+if [[ "${MOCK_ASSET_MODE:-0}" != 1 ]]; then
+  if [[ "${MOCK_NO_SCREENSHOT:-0}" != 1 ]]; then printf 'PNG' > "$p/captures/testworld/screenshot.png"; fi
+  printf 'video' > "$p/captures/testworld/playthrough.mp4"
+  printf 'project' > "$p/worlds/testworld/project.godot"
+  printf 'testworld\n' > "$p/WORLD_SLUG"
+fi
 python3 - "$p" <<'PY'
 from pathlib import Path
 import sys,json,hashlib
@@ -50,7 +59,7 @@ exit "${MOCK_REMOTE_RC:-0}"
 MOCKSSH
 chmod +x "$MOCK/ssh"
 export MOCK_REMOTE="$REMOTE" PATH="$MOCK:$PATH"
-run() { bash "$REPO/scripts/run-everything.sh" --ssh demo@162.243.249.137 --out "$TEMP/results" "$@" >/dev/null 2>"$TEMP/err.log"; }
+run() { bash "$REPO/scripts/run-everything.sh" --ssh tester@gpu.example.invalid --out "$TEMP/results" "$@" >/dev/null 2>"$TEMP/err.log"; }
 run --dry-run
 run --planner deterministic --quality draft --frames 2
 run --hf-login --planner deterministic --quality draft --frames 6
@@ -325,6 +334,35 @@ grep -Fq -- '--hf-login' "$TEMP/hf-stderr"
 MOCK_HF_GRANTED=1 PYTHONPATH="$TEMP/hfmock" python3 "$TEMP/hf-check.py" >"$TEMP/hf-stdout"
 grep -Fq 'gated-file access verified' "$TEMP/hf-stdout"
 printf 'PASS: SSH browser login, gated-model preflight and no-token-output regression\n'
+
+# Real local launcher paths for the new TUI and asset-pack delivery path.
+python3 "$ROOT/scripts/trellis_tui.py" --check
+bash -n "$ROOT/start.sh"
+export MOCK_ASSET_MODE=1
+run --mode assets --assets 2 --planner deterministic
+[[ $(find "$TEMP/results" -name asset_collection.zip | wc -l) -eq 1 ]] || {
+ echo 'Asset-only archive missing'; exit 1; }
+unset MOCK_ASSET_MODE
+printf 'PASS: TUI startup, custom asset-only archive and SSH-only transfer\n'
+
+# Reject public node addresses in committed docs and launcher tests. Loopback
+# and non-routable documentation addresses are allowed for test fixtures.
+python3 - "$ROOT" <<'PY_PRIVACY'
+import ipaddress,pathlib,re,sys
+root=pathlib.Path(sys.argv[1]);paths=[root/'start.sh']
+for folder in ('scripts','tests','docs'):
+    paths.extend(p for p in (root/folder).rglob('*') if p.is_file() and p.suffix in {'.sh','.py','.md'})
+for p in paths:
+    if not p.exists():continue
+    for line in p.read_text().splitlines():
+        if not re.search(r'--ssh|ssh_target|remote_user|node address|node IP|remote host',line,re.I):continue
+        for match in re.findall(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])',line):
+            if ipaddress.ip_address(match).is_global:
+                raise SystemExit('Public GPU node address embedded in source: '+str(p))
+print('PASS: repository TUI/docs/tests/launchers contain no public IPv4 addresses')
+PY_PRIVACY
+
+python3 "$ROOT/tests/test_llama_runtime.py"
 
 # Regression: Hugging Face snapshot hidden dotfiles are real manifest members.
 # Verifier must not reject .gitattributes or accept corrupt/extra model files.

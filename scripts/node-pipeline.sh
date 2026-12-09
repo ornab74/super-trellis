@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Uploaded to the GPU via stdin by run-everything.sh; does not require a remote agent.
 set -Eeuo pipefail
-if (($#!=9)); then echo 'Expected 9 vetted launcher parameters' >&2; exit 2; fi
+if (($#<9 || $#>10)); then echo 'Expected 9 or 10 vetted launcher parameters' >&2; exit 2; fi
 SOURCE_COMMIT="$1"; RUN_ID="$2"; PROMPT64="$3"; PLANNER="$4"
-QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"
+QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"
 [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || "$SOURCE_COMMIT" =~ ^[0-9a-f]{64}$ ]] || exit 2
 [[ "$RUN_ID" =~ ^tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$ ]] || exit 2
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || exit 2
@@ -12,6 +12,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets ]] || exit 2
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || exit 2
 
@@ -462,32 +463,97 @@ if ((SKIP_SETUP==0)); then
   python "$FORGE" --home "$WORK" download flux --approve
   if [[ "$PLANNER" == muse ]]; then
     python "$FORGE" --home "$WORK" download muse --approve
-    python "$FORGE" --home "$WORK" llama-download --approve
   fi
   python "$FORGE" --home "$WORK" godot-download --approve
 fi
 python "$FORGE" --home "$WORK" verify trellis
 python "$FORGE" --home "$WORK" verify flux
-if [[ "$PLANNER" == muse ]]; then python "$FORGE" --home "$WORK" verify muse; fi
+if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
+  python "$FORGE" --home "$WORK" verify muse
+  # On --skip-setup, repaired llama shared libraries must still be installed.
+  # The predownloaded checksum-pinned archive is reused, no huge models fetched.
+  STAGE='verify_llama_runtime'
+  python "$FORGE" --home "$WORK" llama-download --approve
+fi
 python "$FORGE" --home "$WORK" doctor
 
 STAGE='start_muse'
-if [[ "$PLANNER" == muse ]]; then
+if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
   # The registered process must stop before FLUX and TRELLIS inference.
   if [[ -e "$WORK/jobs/muse.pid.json" ]]; then
     python "$FORGE" --home "$WORK" muse-stop || true
   fi
   python "$FORGE" --home "$WORK" muse-serve --approve
-  python - <<'PY'
-import json,time,urllib.request
-for _ in range(150):
+  # The recorded launcher process may exit immediately if a runtime .so is
+  # missing. Check that PID before waiting for model initialization.
+  python - "$WORK" <<'PY'
+import json,pathlib,sys,time,urllib.request
+root=pathlib.Path(sys.argv[1]); path=root/'jobs/muse.pid.json'
+record=json.loads(path.read_text()); pid=int(record['pid']); log=root/'logs/muse-serve.log'
+for i in range(90):
+    stat=pathlib.Path(f'/proc/{pid}/stat')
+    if not stat.is_file():
+        raise SystemExit('Muse exited before ready. Check '+str(log))
+    # /proc/[pid]/stat state 'Z' is a zombie, also indicating failed startup.
     try:
-        with urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=3) as response:
+        state=stat.read_text().split(') ',1)[1].split(' ',1)[0]
+        if state=='Z':raise SystemExit('Muse terminated during startup. Check '+str(log))
+    except FileNotFoundError:raise SystemExit('Muse exited during startup. Check '+str(log))
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8000/v1/models',timeout=2) as response:
             value=json.load(response)
-        if isinstance(value,dict):print('Muse local API responds');break
-    except Exception: time.sleep(2)
-else: raise SystemExit('Muse server not ready; inspect muse-serve.log')
+        if isinstance(value,dict):
+            print('Muse local API responds; model loading may continue until first request')
+            break
+    except Exception:
+        time.sleep(2)
+else:
+    raise SystemExit('Muse local API not ready; inspect '+str(log))
 PY
+fi
+
+# Single-object/asset-pack generation uses the same verified FLUX and TRELLIS
+# GPU programs. Every output is genuine inference, and every GLB has a receipt.
+if [[ "$MODE" == assets ]]; then
+  STAGE='generate_neural_asset_collection'
+  mkdir -p "$EXPORT/assets"
+  for ((i=1;i<=ASSETS;i++)); do
+    idx="$(printf '%02d' "$i")"
+    seed=$((41+i))
+    asset_prompt="$PROMPT"
+    if (( i>1 )); then
+      asset_prompt="$PROMPT; a distinct new shape and material variation number $i"
+    fi
+    echo "Creating asset $i/$ASSETS: image conditioning then TRELLIS 3D"
+    python "$FORGE" --home "$WORK" image-prompt --prompt "$asset_prompt" --seed "$seed" --approve
+    [[ -s "$WORK/assets/prompt_reference.png" ]] || { echo 'FLUX reference image missing' >&2; exit 5; }
+    cp "$WORK/assets/prompt_reference.png" "$EXPORT/assets/asset-${idx}.png"
+    python "$FORGE" --home "$WORK" trellis-generate \
+      --image "$WORK/assets/prompt_reference.png" --quality "$QUALITY" \
+      --seed "$seed" --approve
+    [[ -s "$WORK/assets/neural_motorcycle.glb" ]] || { echo 'TRELLIS GLB missing' >&2; exit 5; }
+    [[ -s "$WORK/assets/neural_motorcycle.generation.json" ]] || { echo 'TRELLIS receipt missing' >&2; exit 5; }
+    cp "$WORK/assets/neural_motorcycle.glb" "$EXPORT/assets/asset-${idx}.glb"
+    cp "$WORK/assets/neural_motorcycle.generation.json" "$EXPORT/assets/asset-${idx}.generation.json"
+    python "$FORGE" --home "$WORK" audit-glb "$EXPORT/assets/asset-${idx}.glb" \
+      > "$EXPORT/assets/asset-${idx}.audit.json"
+  done
+  STAGE='package_asset_collection'
+  python3 - "$EXPORT" "$PROMPT" <<'PY_ASSET_PACKAGE'
+import datetime,json,pathlib,sys,zipfile
+root=pathlib.Path(sys.argv[1]); prompt=sys.argv[2]
+assets=sorted((root/'assets').glob('asset-*.glb'))
+manifest={'prompt':prompt,'models':[f.name for f in assets],
+          'generated_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          'source':'trained_FLUX_TRELLIS2_inference_with_per_asset_receipts'}
+(root/'assets/asset_collection.json').write_text(json.dumps(manifest,indent=2)+'\n')
+with zipfile.ZipFile(root/'asset_collection.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
+    for f in sorted((root/'assets').iterdir()):
+        if f.is_file():z.write(f,'assets/'+f.name)
+PY_ASSET_PACKAGE
+  STAGE='complete'
+  echo "ALL ASSET STAGES PASSED: $RUN_ID ($ASSETS real GLBs)."
+  exit 0
 fi
 
 STAGE='generate_neural_world_and_interface'

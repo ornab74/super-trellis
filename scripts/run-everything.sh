@@ -4,11 +4,12 @@ set -Eeuo pipefail
 
 usage() {
   cat <<'HELP'
-Usage: bash scripts/run-everything.sh --ssh USER@GPU_IP [options]
+Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh USER@HOST       Working SSH login to the NVIDIA GPU node (required)
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
+  --mode demo|world|assets   Choose demo, custom Godot world, or neural asset collection
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --quality draft|quality|ultra  Default: quality
   --assets N            Generate N neural world assets, 1..18 (default: 3)
@@ -27,17 +28,18 @@ HELP
 
 SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
 PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
-PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180
+PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"
 ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0; HF_LOGIN=0
 while (($#)); do
   case "$1" in
-    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames)
+    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode)
       if (($# < 2)); then echo "Option $1 needs a value" >&2; exit 2; fi
       flag="$1"; val="$2"; shift 2
       case "$flag" in
         --ssh) SSH_TARGET="$val";; --ssh-key) KEY="$val";; --out) OUT="$val";;
         --prompt) PROMPT="$val";; --planner) PLANNER="$val";;
         --quality) QUALITY="$val";; --assets) ASSETS="$val";; --frames) FRAMES="$val";;
+        --mode) MODE="$val";;
       esac;;
     --all-frames) ALL_FRAMES=1; shift;;
     --skip-setup) SKIP_SETUP=1; shift;;
@@ -48,9 +50,10 @@ while (($#)); do
   esac
 done
 if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$ ]]; then
-  echo "Specify --ssh YOUR_WORKING_USER@162.243.249.137 (no passwords or tokens)." >&2; exit 2
+  echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets ]] || { echo 'Invalid --mode' >&2; exit 2; }
 [[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
@@ -105,7 +108,7 @@ printf 'Launch: %s | target: %s | revision: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMM
 
 # No private key or password crosses the connection. The remote side clones the
 # exact commit whose launcher was reviewed locally; no untrusted model-output shell.
-remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES'"
+remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE'"
 set +e
 ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_cmd" \
   < "$PROJECT/scripts/node-pipeline.sh" 2>&1 | tee "$LOCAL/launch.log"
@@ -156,6 +159,14 @@ PY
 if ((remote_rc)); then
   echo "GPU pipeline failed at a logged stage; diagnostic artifacts copied to $LOCAL" >&2
   exit "$remote_rc"
+fi
+if [[ "$MODE" == assets ]]; then
+  if [[ ! -s "$LOCAL/asset_collection.zip" ]] ||
+     [[ $(find "$LOCAL/assets" -maxdepth 1 -name '*.glb' -type f | wc -l) -ne $ASSETS ]]; then
+    echo 'ERROR: asset collection incomplete; refusing success' >&2; exit 5
+  fi
+  printf '\nSUCCESS: Neural GLB collection, references, receipts, archive, logs: %s\n' "$LOCAL"
+  exit 0
 fi
 if [[ ! -f "$LOCAL/captures/$(cat "$LOCAL/WORLD_SLUG")/screenshot.png" ]]; then
   echo 'ERROR: Godot screenshot missing; refusing success' >&2; exit 5
