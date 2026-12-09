@@ -1,0 +1,27 @@
+Operator-provided log excerpts, December 9, 2026.
+Selected lines only; not a complete machine log. Private paths/addresses omitted.
+
+[DINOv3] Verified cached pinned Meta weights
+[RMBG] Reference alpha ready: CUDAExecutionProvider
+[DINOv3] Testing Transformers 5.20.2 feature extraction on CUDA
+[DINOv3] CUDA feature extraction OK: 512px, (1, 1029, 1024)
+[DINOv3] CUDA feature extraction OK: 1024px, (1, 4101, 1024)
+[Muse] world_layout finish=stop metrics={"predicted_per_second": 182.1126658840775, "predicted_n": 1055, "draft_n": 1432, "draft_n_accepted": 696}
+[Muse] gameplay_blueprint finish=stop metrics={"predicted_per_second": 201.12238402250634, "predicted_n": 3156, "draft_n": 3996, "draft_n_accepted": 2157}
+
+Initial rendering encountered GDScript errors. After updating to reviewed recovery revision 82b380c:
+World, interface and actual Godot script checks passed
+[Godot] Rendered 36/180 frames
+[Godot] Rendered 104/180 frames
+[Godot] Rendered 172/180 frames
+Gameplay capture receipt: actual_godot_render_capture, frames=180, width_requested=1600, height_requested=900, fps=30.
+[Godot] Rendered 36/180 frames
+[Godot] Rendered 85/180 frames
+[Godot] Rendered 134/180 frames
+Menu capture receipt: ACTUAL_GODOT_3D_MENU_RENDER, frames=180, neural_meshes=3.
+Package receipt: files=102, sha256=c3fc20783afcf400b2ad5bf763af5c8e7f4d2361a91e2330ed4646a0a5b997ff
+ALL STAGES PASSED: tx-20261209-181722-732e01da (neon-burnout-midnight-times-square).
+Remote status=0 stage=complete
+Verified 138 transferred artifacts with SHA-256.
+SUCCESS: Screenshots, videos, project, receipts and logs
+Return code: 0

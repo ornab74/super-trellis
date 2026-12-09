@@ -2,6 +2,21 @@
 
 Open-source research and prototype tooling for AI-guided 3D game assets, streamed Godot worlds, and cinematic neural user interfaces.
 
+## First successful end-to-end GPU demo — December 9, 2026
+
+**Neon Burnout Midnight Times Square** ran on one H200, generating three textured world meshes and three neural 3D interface meshes (including a rotating selector), a 25-cell Godot prototype, two 180-frame captures and a 102-file project archive. The launcher verified 138 transferred artifacts and returned code 0.
+
+| Measured result | First run |
+|---|---:|
+| Peak Muse + DFlash throughput | 201.12 tokens/s |
+| Neural GLBs | 6 |
+| Mean TRELLIS generation time | 155.79 s / asset |
+| Rendered frames | 360 |
+
+**[View the actual gameplay preview, demo evidence, measured timings and capture hashes →](docs/demo-evidence/neon-burnout-midnight-times-square/README.md)**
+
+This is a technical prototype, not a polished game: the first gameplay capture is too dark, the bike appears too small, and buildings are still procedural. The neural menu is animated, with original media publication pending. The evidence page preserves these limitations rather than presenting concept art as actual output.
+
 ## New interactive GPU control center
 
 From your local Linux or Chromebook terminal:
@@ -41,7 +56,7 @@ python3 forge/trellis_forge.py --home /tmp/trellis-forge-check test
 
 ### Status
 
-The code and assets are an **engineering prototype**. The offline Python suite passed 19 tests, but official TRELLIS.2-4B GPU inference, photorealism, Godot runtime playback, and capture quality are **not** established by those tests. The included world geometry remains a procedural stand-in until actual neural models are generated and accepted.
+The code and assets are an **engineering prototype**. Historical offline tests alone did not establish neural inference or runtime playback. The December 9 H200 run provides operator-reported successful TRELLIS.2 inference, Godot rendering and verified transfer. The included example remains a procedural stand-in; the generated demo still requires scale, lighting, detailed world geometry and gameplay improvements.
 
 No pretrained weights or credentials are committed. Operator-approved downloads use content hashes; keep tokens private and review third-party installers before running them.
 

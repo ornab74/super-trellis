@@ -1,0 +1,100 @@
+{
+  "schema": "trellis-forge-operator-demo-evidence-v1",
+  "date_utc": "2026-12-09",
+  "world": {
+    "initial_cells": 25,
+    "entities": 4,
+    "pending_neural_assets": [
+      "c_street_kiosk"
+    ]
+  },
+  "generation_source_commit": "3f0399bd834351d52f536fac86e7fef64b57676b2407b825235a51be0140b1b7",
+  "recovery_source_commit": "82b380c6b0217769e96427e3254e033208b773290c46c1b507e3af7c5305dc5b",
+  "run_id": "tx-20261209-181722-732e01da",
+  "gpu": "NVIDIA H200",
+  "generation_resolution": 1024,
+  "texture_resolution": 2048,
+  "muse_tokens_per_second": {
+    "world_layout": 182.1126658840775,
+    "gameplay_blueprint": 201.12238402250634
+  },
+  "assets": [
+    {
+      "label": "Motorcycle",
+      "id": "player_asset",
+      "triangles": 298376,
+      "elapsed_seconds": 182.8,
+      "raw_glb_bytes": 14224416
+    },
+    {
+      "label": "Garage entrance",
+      "id": "a_garage_entrance",
+      "triangles": 295635,
+      "elapsed_seconds": 170.82,
+      "raw_glb_bytes": 11487736
+    },
+    {
+      "label": "Neon shrine",
+      "id": "b_neon_shrine",
+      "triangles": 287611,
+      "elapsed_seconds": 174.39,
+      "raw_glb_bytes": 10379380
+    },
+    {
+      "label": "Menu portal",
+      "id": "portal",
+      "triangles": 192362,
+      "elapsed_seconds": 134.22,
+      "raw_glb_bytes": 10679500
+    },
+    {
+      "label": "Menu selector",
+      "id": "selector",
+      "triangles": 192361,
+      "elapsed_seconds": 132.56,
+      "raw_glb_bytes": 10685936
+    },
+    {
+      "label": "Menu emblem",
+      "id": "emblem",
+      "triangles": 195748,
+      "elapsed_seconds": 139.92,
+      "raw_glb_bytes": 8505020
+    }
+  ],
+  "capture": {
+    "width": 1600,
+    "height": 900,
+    "fps": 30,
+    "gameplay_frames": 180,
+    "menu_frames": 180,
+    "renderer": "OpenGL compatibility via Xvfb; llvmpipe reported in initial capture log",
+    "original_media_sha256": {
+      "screenshot.png": "296cd4079b669ea8027f23431cf1dbba65de28534559420340ce30276511fe5a",
+      "playthrough.mp4": "ab9d8ee1b416d60005ff30aa26ea531b8c36ccf6095baa5b9865f38b9d159806",
+      "neural-interface/interface_screenshot.png": "b4ef583ce6f283556f4a8addf6e32fa556d1f769e517508f64f350725302b861",
+      "neural-interface/interface_video.mp4": "0e29756c01e87c26c64237e00875bfa111f5dd2763fe8094feb1405a4c873e7f"
+    }
+  },
+  "package": {
+    "files": 102,
+    "sha256": "c3fc20783afcf400b2ad5bf763af5c8e7f4d2361a91e2330ed4646a0a5b997ff"
+  },
+  "remote_status": 0,
+  "transfer_verified_artifact_count": 138,
+  "return_code": 0,
+  "published_preview": {
+    "file": "gameplay-preview.webp",
+    "width": 640,
+    "height": 360,
+    "source": "Downscaled/re-encoded operator-shared gameplay screenshot; not the original PNG referenced by capture receipt",
+    "sha256": "3f75d13b648f393471eb5e64cb45d8a311f047ec1368accfb5983660ad88647d"
+  },
+  "limitations": [
+    "Operator-reported local execution receipts, not independent cryptographic attestation.",
+    "Original four capture files are not included in this initial evidence commit; published preview is a derived image.",
+    "Procedural buildings and an ungenerated kiosk remain; no claim of AAA visual fidelity.",
+    "Motorcycle appeared too small during playback; lighting was too dark; operator reported that the animated menu looked promising but its neural objects were too small.",
+    "No manual gameplay quality assessment or autonomous Muse repair validation."
+  ]
+}
