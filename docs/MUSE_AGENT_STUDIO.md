@@ -97,3 +97,8 @@ chassis/wheel contracts, bounded repairs and persisted spending counters.
 Run python3 tests/test_agent_studio.py. The real agent additionally runs
 Godot parser/import checks before neural generation and real frame gates
 during production. Those checks require the configured remote runtime.
+
+
+## Reusable component scenes
+
+The compiler exports each assembled, previewable object in `godot/scenes/agent/<id>.tscn` with its validated graph JSON. The lab instantiates these exact PackedScenes, so its preview checks exercise the exported assembly. Move the scene, its graph, referenced neural assets and required scripts together into another Godot project. The exported rig exposes `advance(delta, elapsed, distance, steer, throttle, brake, opened, headlights)` for a reviewed game controller. It does not create full driving physics or humanoid skinning automatically.

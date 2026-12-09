@@ -1,7 +1,6 @@
 extends Node3D
 # Interactive asset review scene. A deterministic input sequence exercises the
 # same rigid driver used by manual controls. Captures are real viewport PNGs.
-const RIG = preload("res://scripts/agent_rig.gd")
 var library: Array = []
 var index: int = 0
 var rig: Node3D
@@ -105,9 +104,14 @@ func _select(which: int) -> void:
         rig.free()
     index=posmod(which,library.size())
     var row: Dictionary = library[index]
-    rig=RIG.new()
+    var packed = load(str(row["scene"]))
+    if not packed is PackedScene:
+        push_error("FORGE_ASSET_ERROR: reusable asset scene failed to load")
+        get_tree().quit(7)
+        return
+    rig=packed.instantiate()
     add_child(rig)
-    if not rig.configure(str(row["id"]),row["graph"]):
+    if not rig.configured_ok:
         get_tree().quit(7)
         return
     var bounds: AABB = rig.actual_bounds

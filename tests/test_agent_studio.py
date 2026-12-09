@@ -93,4 +93,22 @@ class AgentTests(unittest.TestCase):
                 a.reserve(Forge,json.loads(path.read_text()),path,"generation_calls",2)
             self.assertEqual(json.loads(path.read_text())["generation_calls"],2)
 
+    def test_reusable_scene_source_and_graph(self):
+        class Forge:
+            GODOT_SCRIPTS={"asset_fit.gd":"extends RefCounted\n"}
+            @staticmethod
+            def atomic_json(path,data):path.write_text(json.dumps(data))
+            @staticmethod
+            def read_json(path,ceiling=0):return json.loads(path.read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            world=Path(tmp)
+            row={"id":"motorcycle","label":"Motorcycle","graph":graph(),"presentation":"neutral"}
+            project=a.compile_project(Forge,world,[row])
+            self.assertIn('asset_id = "motorcycle"',(project/"scenes/agent/motorcycle.tscn").read_text())
+            plan=json.loads((project/"agent-plan.json").read_text())
+            self.assertEqual(plan["assets"][0]["scene"],"res://scenes/agent/motorcycle.tscn")
+            self.assertIn("configured_ok=configure", (project/"scripts/agent_asset.gd").read_text())
+            a.compile_project(Forge,world,[])
+            self.assertFalse((project/"scenes/agent/motorcycle.tscn").exists())
+
 if __name__=="__main__":unittest.main()
