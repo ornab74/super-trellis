@@ -1,0 +1,10 @@
+{
+  "engine": "Godot 4.7.2 stable",
+  "interface": "3D world-space stage, physical projected-pointer hit testing, 3D labels and selection effects",
+  "roles": [
+    "portal",
+    "selector",
+    "emblem"
+  ],
+  "status": "NO_NEURAL_MENU_GEOMETRY_UNTIL_VERIFIED_TRELLIS_INFERENCE"
+}

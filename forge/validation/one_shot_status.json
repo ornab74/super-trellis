@@ -1,0 +1,34 @@
+{
+  "world": "/mnt/data/TrellisForge_v18/demo_home/worlds/times-square-midnight-burnout",
+  "project": "/mnt/data/TrellisForge_v18/demo_home/worlds/times-square-midnight-burnout/godot",
+  "assets": [],
+  "source": "true_model_only_when_generation_receipt_present",
+  "quality_preset": "quality",
+  "planner": "deterministic",
+  "generation_status": "placeholder_assets_until_neural_generation_completes",
+  "pending_asset_generation": true,
+  "quality_report": {
+    "ok": true,
+    "issues": [],
+    "initial_cells": 25,
+    "entities": 6,
+    "playable_entity_ids": [
+      "player_asset"
+    ],
+    "status": "static contract checks; Godot runtime quality and frame rate not established",
+    "pending_neural_assets": [
+      "player_asset",
+      "garage_door",
+      "neon_terminal",
+      "street_vendor",
+      "crate",
+      "billboard_switch"
+    ],
+    "unsupported_capabilities": []
+  },
+  "package": {
+    "zip": "/mnt/data/TrellisForge_v18/demo_home/worlds/times-square-midnight-burnout.zip",
+    "sha256": "420f5bf89887f13e1274b7ae8ac0b446a17890a92508038934f75c9cbbbc7706",
+    "files": 40
+  }
+}

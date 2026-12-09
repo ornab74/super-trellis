@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "checks": {
+    "menu_scene_exists": true,
+    "menu_script_exists": true,
+    "menu_is_default_main": true,
+    "gameplay_scene_preserved": true,
+    "mouse_and_gamepad": true,
+    "no_stock_buttons": true,
+    "menu_roles": true
+  },
+  "neural_meshes": 0,
+  "records": {
+    "portal": {
+      "source": "PROCEDURAL_3D_FALLBACK_NEURAL_GENERATION_NOT_YET_RUN"
+    },
+    "selector": {
+      "source": "PROCEDURAL_3D_FALLBACK_NEURAL_GENERATION_NOT_YET_RUN"
+    },
+    "emblem": {
+      "source": "PROCEDURAL_3D_FALLBACK_NEURAL_GENERATION_NOT_YET_RUN"
+    }
+  },
+  "limitation": "UI rendering and GPU inference not proven by static audit."
+}

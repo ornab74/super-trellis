@@ -1,0 +1,19 @@
+{
+  "controls": {
+    "E / Xbox X": "interact",
+    "F / Xbox A": "use/action",
+    "Q / Xbox B": "cycle context",
+    "R": "reset actor",
+    "Space": "jump/ascend",
+    "TAB / Xbox Y": "switch controlled asset",
+    "WASD / left stick": "move/steer",
+    "mouse": "Godot free camera view available in future update"
+  },
+  "engine": "Godot 4.7.2 stable, GL Compatibility (forward-plus optional)",
+  "model_source": "Assets without matching GLB display explicit placeholders. Neural output is never fabricated.",
+  "procedural_missing_tiles": true,
+  "schema": "forge-godot-v17",
+  "streaming": "stream_radius=2; newly visited tiles synthesized deterministically",
+  "unimplemented_capabilities": [],
+  "world_sha256": "09184737e984e0f3e8716d320161dd13fc23691d02d76a0e40c6540dd08905e1"
+}
