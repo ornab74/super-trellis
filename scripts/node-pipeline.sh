@@ -12,7 +12,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced ]] || exit 2
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || exit 2
 
@@ -124,6 +124,13 @@ repair_render_stage() {
 }
 render_world() {
   STAGE='validate_actual_godot'
+  local advanced=0
+  local -a capture_size=(--width 1600 --height 900)
+  if [[ -f "$WORLD_DIR/advanced/identity.json" ]]; then
+    advanced=1
+    capture_size=(--width 1920 --height 1080)
+    python "$FORGE" --home "$WORK" advanced-audit --world "$WORLD_DIR" > "$EXPORT/advanced-audit.json"
+  fi
   python "$FORGE" --home "$WORK" audit-world --world "$WORLD_DIR" > "$EXPORT/world-audit.json"
   python "$FORGE" --home "$WORK" menu-audit --world "$WORLD_DIR" > "$EXPORT/menu-audit.json"
   python3 - "$EXPORT" <<'PY_AUDIT'
@@ -138,16 +145,21 @@ PY_AUDIT
   fi
   echo 'World, interface and actual Godot script checks passed'
   STAGE='capture_real_playthrough'
-  if ! python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30; then
+  if ! python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30 "${capture_size[@]}"; then
     repair_render_stage godot-capture.log
     validate_render_project
-    python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+    python -u "$FORGE" --home "$WORK" capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30 "${capture_size[@]}"
   fi
   STAGE='capture_real_neural_interface'
-  if ! python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30; then
+  if ! python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30 "${capture_size[@]}"; then
     repair_render_stage menu-capture.log
     validate_render_project
-    python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30
+    python -u "$FORGE" --home "$WORK" menu-capture --world "$WORLD_DIR" --frames "$FRAMES" --fps 30 "${capture_size[@]}"
+  fi
+  if (( advanced )); then
+    (( FRAMES >= 30 )) || { echo "Advanced motion verification requires at least 30 frames" >&2; exit 2; }
+    STAGE='capture_modular_motorcycle'
+    python -u "$FORGE" --home "$WORK" advanced-rig-capture --world "$WORLD_DIR" --frames "$FRAMES"
   fi
   STAGE='package_project'
   python "$FORGE" --home "$WORK" package --world "$WORLD_DIR"
@@ -159,8 +171,32 @@ PY_AUDIT
   [[ -f "$WORLD_DIR/menus/portal.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
   [[ -f "$WORLD_DIR/menus/selector.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
   [[ -f "$WORLD_DIR/menus/emblem.generation.json" ]] || { echo 'Real neural menu provenance absent' >&2; exit 6; }
+  if (( advanced )); then
+    [[ -s "$WORK/captures/$WORLD_SLUG/rigged-preview/playthrough.mp4" ]] || { echo 'Verified modular bike capture absent' >&2; exit 6; }
+  fi
   echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
 }
+
+# Advanced production reuses the installed environment and builds a separate
+# checkpointed world. No modifications to the original world or model weights.
+if [[ "$MODE" == advanced ]]; then
+  STAGE='advanced_neural_world'
+  (( FRAMES >= 30 )) || { echo "Advanced mode requires at least 30 frames" >&2; exit 2; }
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ && "$SKIP_SETUP" == 1 ]] || { echo 'Advanced mode requires source world slug and existing setup' >&2; exit 2; }
+  WORLD_SLUG="$PROMPT-adv-$QUALITY"
+  [[ "$WORLD_SLUG" =~ ^[a-z0-9-]{1,64}$ ]] || exit 2
+  WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+  export HF_HOME="$WORK/huggingface-cache"
+  export PATH="$HOME/miniforge3/bin:$PATH"
+  [[ -f "$HOME/miniforge3/etc/profile.d/conda.sh" && -x "$HOME/miniforge3/envs/trellis2/bin/python" ]] || { echo 'Existing trellis2 setup required' >&2; exit 4; }
+  set +u
+  source "$HOME/miniforge3/etc/profile.d/conda.sh"
+  conda activate trellis2
+  set -u
+  python -u "$FORGE" --home "$WORK" advanced-build --world-slug "$PROMPT" --quality "$QUALITY" --planner "$PLANNER" --approve
+  render_world
+  exit 0
+fi
 
 # Resume bypasses all neural generation, setup and downloads.
 if [[ "$MODE" == resume ]]; then

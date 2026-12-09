@@ -33,6 +33,7 @@ MENU = (
     ("9", "Live node logs", "Follow runtime logs over SSH (Ctrl+C exits)"),
     ("0", "Local results", "Show local screenshot, video and ZIP locations"),
     ("r", "Resume world render", "Reuse existing generated assets; capture + transfer only"),
+    ("a", "Advanced neural demo", "New neural city variant + modular animated bike (GPU generation)"),
     ("q", "Quit", "Exit without stopping other terminal jobs"),
 )
 
@@ -130,9 +131,9 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
             "--planner", "deterministic" if mode == "assets" else session.planner,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
-    if session.skip_setup or mode == "resume":
+    if session.skip_setup or mode in ("resume", "advanced"):
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery"}[mode])
+    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
 
 
@@ -197,6 +198,26 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
             launch(screen, session, "resume", slug)
         elif slug:
             session.note = "Invalid world slug."
+    elif key == "a":
+        slug = prompt_line(screen, "Existing original Stage 1 vehicle world slug:",default="neon-burnout-midnight-times-square")
+        slug = slug or "neon-burnout-midnight-times-square"
+        if not re.fullmatch(r"[a-z0-9-]{1,64}", slug):
+            session.note = "Invalid source world slug."
+        else:
+            quality = prompt_line(screen, "Neural quality: draft / quality / ultra (default ultra; additional GPU compute):",default="ultra").lower() or "ultra"
+            if quality not in ("draft","quality","ultra"):
+                session.note = "Invalid advanced quality."
+            elif len(slug+"-adv-"+quality)>64:
+                session.note = "Advanced variant slug too long."
+            else:
+                confirm = prompt_line(screen, "Generate 10 new neural meshes + 2 surfaces + missing assets? Enter YES to approve GPU work (existing models reused).")
+                if confirm.upper()=="YES":
+                    saved_quality = session.quality
+                    try:
+                        session.quality = quality
+                        launch(screen,session,"advanced",slug)
+                    finally:
+                        session.quality = saved_quality
     elif key == "6": settings(screen, session)
     elif key == "7":
         if not session.target: session.note = "Set the node first (1)."

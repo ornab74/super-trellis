@@ -9,7 +9,7 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
-  --mode demo|world|assets|resume   Generate, or resume rendering (prompt = existing world slug)
+  --mode demo|world|assets|resume|advanced   Generate, resume, or build neural variant (resume/advanced prompt = existing world slug)
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --quality draft|quality|ultra  Default: quality
   --assets N            Generate N neural world assets, 1..18 (default: 3)
@@ -53,14 +53,19 @@ if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume ]] || { echo 'Invalid --mode' >&2; exit 2; }
-if [[ "$MODE" == resume ]]; then
-  [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced ]] || { echo 'Invalid --mode' >&2; exit 2; }
+if [[ "$MODE" == resume || "$MODE" == advanced ]]; then
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume/advanced requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
   SKIP_SETUP=1
+fi
+if [[ "$MODE" == advanced ]]; then
+  VARIANT="$PROMPT-adv-$QUALITY"
+  [[ "$VARIANT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Advanced variant slug exceeds 64 characters' >&2; exit 2; }
 fi
 [[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
+if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le 3000 ]] || { echo 'Prompt must be 1..3000 chars' >&2; exit 2; }
 if [[ -n "$KEY" && ( ! -f "$KEY" || -L "$KEY" || "$KEY" =~ [[:space:]] ) ]]; then
   echo 'SSH key must be an existing ordinary file with no whitespace in its path' >&2; exit 2
@@ -163,6 +168,9 @@ PY
 if ((remote_rc)); then
   echo "GPU pipeline failed at a logged stage; diagnostic artifacts copied to $LOCAL" >&2
   exit "$remote_rc"
+fi
+if [[ "$MODE" == advanced && ! -s "$LOCAL/advanced-audit.json" ]]; then
+  echo "Advanced generation audit missing from transfer" >&2; exit 5
 fi
 if [[ "$MODE" == assets ]]; then
   if [[ ! -s "$LOCAL/asset_collection.zip" ]] ||

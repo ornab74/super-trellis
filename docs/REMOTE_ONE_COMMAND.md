@@ -437,3 +437,54 @@ neural mesh. Review FORGE_WHEEL_RIG in the capture log and receipt.
 Use **R — Resume world render** to upgrade an existing project. Existing
 GLBs and prior captures are preserved; scripts are backed up. New GDScript
 and visual quality require live Godot validation.
+
+
+### Stage 1 advanced neural vehicle demo (separate variant)
+
+Choose **A — Advanced neural demo** in the TUI, enter the original
+completed vehicle-world slug, select quality (Ultra by default) and explicitly
+approve additional GPU generation. Existing CUDA and pinned model weights are
+reused. The original world and motorcycle GLB are not modified.
+
+The separate variant is named `<source>-adv-<quality>`. Repeat **A** with
+the same source, quality and planner to reuse completed, SHA-256-checked
+asset checkpoints. Choose the deterministic planner in Settings to use the
+reviewed fixed art briefs instead of recalling Muse.
+
+Muse runs three schema-validated planning passes (art direction, asset
+production, motion direction) and a subsequent technical QA pass. No generated
+code is executed. The fixed first pack has three whole-building archetypes,
+stop sign, streetlamp, signal housing, and four motorcycle parts. FLUX also
+generates diffuse asphalt and sidewalk material images; missing original
+world entities receive their own neural meshes (maximum six). Generated
+buildings replace procedural boxes in the advanced variant. Collision volumes,
+road substrate, placement, road markings, light emitters, and animation
+remain authored engine logic, not neural assets. Archetypes are reused rather
+than independently generating every building in a city.
+
+The Ultra profile uses 1536 cascade / 4096 textures for the chassis and
+building archetypes; repeated props and wheel/fork/handlebar parts use bounded
+1024/2048 settings. Repeated buildings have a lower triangle budget for runtime
+performance. Captures use 1920x1080 in the existing compatibility renderer.
+Headless hardware-accelerated graphics is not yet validated.
+
+The original motorcycle is still the first player. A second experimental
+modular motorcycle is assembled from independently generated chassis, wheel,
+fork and handlebar meshes with real steering, axle pivots, lean and burnout
+slip. It is not segmentation or skeletal rigging of the original Busa.
+Switch actors with Tab/Y. The launcher captures the original hero and a
+separate `rigged-preview` clip with actual wheel-roll samples. Model
+proportions, assembly gaps, visual fidelity and gameplay still require review.
+The new stage requires on-node Godot and GPU validation.
+
+Direct launcher:
+
+```bash
+bash scripts/run-everything.sh --ssh USER@HOST --mode advanced \
+  --prompt neon-burnout-midnight-times-square --quality ultra \
+  --planner muse --skip-setup --frames 180
+```
+
+After neural generation has succeeded, **R** can render the advanced slug
+again without generation. For partially generated advanced worlds, use **A**
+with the original source slug to resume from verified checkpoints.

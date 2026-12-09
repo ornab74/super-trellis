@@ -453,3 +453,7 @@ python3 "$ROOT/tests/test_background_removal.py"
 
 # Render recovery contracts (synthetic fixtures).
 python3 "$ROOT/tests/test_godot_recovery.py"
+
+# Check advanced mode without starting a GPU job.
+run --mode advanced --prompt neon-burnout-midnight-times-square --quality ultra --dry-run
+python3 "$ROOT/tests/test_advanced_studio.py"
