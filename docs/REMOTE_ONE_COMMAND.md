@@ -409,3 +409,31 @@ with the new script (including asset_fit.gd), preserving old captures and
 backing up changed scripts. No neural regeneration is required. Buildings
 are still procedural; the model's front/back orientation, artistic fidelity,
 and live rendering of the new revision must be inspected.
+
+
+### Stage 1 street-scene upgrade and motorcycle motion
+
+Render-only recovery adds a procedural urban street kit to vehicle,
+neon-city and industrial worlds: asphalt grain, paired lane dividers,
+road edges, stop bars, zebra crossings, sidewalks, curbs, streetlamp
+geometry and limited actual lights, stop signs and two timed signalized
+intersections along the central route. Existing buildings receive batched
+lit/unlit windows, trim and road-facing storefronts. These additions are
+procedural, not neural architecture. Signals are visual and do not enforce
+traffic laws or implement traffic AI. Rain moves during playback; the
+preview uses simulation time, lane correction and smoothed vehicle lean.
+
+The optional wheel adapter requires unique imported Node3D names FrontSteer,
+FrontWheel, RearWheel (case-insensitive, underscores allowed), with FrontWheel
+below FrontSteer and RearWheel outside that hierarchy. Optional Handlebar
+can be below FrontSteer or an independent pivot. Axles must be authored at
+correct pivots with local +X axle and +Y steering axis. Optional
+forge_radius_m metadata overrides the nominal radius. The adapter rotates
+authored joints using traveled distance and burnout slip, and reports
+whether a compatible rig is available. A fused TRELLIS mesh requires
+segmented and pivoted parts; no synthetic wheels are overlaid on the intact
+neural mesh. Review FORGE_WHEEL_RIG in the capture log and receipt.
+
+Use **R — Resume world render** to upgrade an existing project. Existing
+GLBs and prior captures are preserved; scripts are backed up. New GDScript
+and visual quality require live Godot validation.

@@ -50,6 +50,30 @@ class RecoveryTests(unittest.TestCase):
             self.assertIn("asset_fit.gd",report["changed"])
             self.assertEqual((scripts/"asset_fit.gd").read_text(),forge.GODOT_SCRIPTS["asset_fit.gd"])
             self.assertFalse((Path(report["backup"])/"asset_fit.gd").exists())
+    def test_street_and_joint_contract(self):
+        street=forge.GODOT_SCRIPTS["street_kit.gd"]
+        rig=forge.GODOT_SCRIPTS["wheel_rig.gd"]
+        actor=forge.GODOT_SCRIPTS["actor.gd"]
+        self.assertIn("_stop_sign(",street)
+        self.assertIn("FORGE_SIGNAL_INTERSECTION",street)
+        self.assertIn("_window_batch(",street)
+        self.assertIn("front_steer.is_ancestor_of(front_wheel)",rig)
+        self.assertIn("Basis(Vector3.RIGHT,front_angle)",rig)
+        self.assertIn("Basis(Vector3.UP,steering)",rig)
+        self.assertIn("unrigged_neural_mesh",actor)
+        self.assertIn("wheel_rig.advance(moved",actor)
+        self.assertIn("preview_time += delta",actor)
+    def test_street_kit_migrates_existing_world(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);world=root/"worlds/demo";folder=world/"godot/scripts"
+            folder.mkdir(parents=True)
+            (world/"world.json").write_text("{}")
+            for name in ("actor.gd","entity.gd","world.gd","cinematic_menu.gd","asset_fit.gd"):
+                (folder/name).write_text("old")
+            report=forge.refresh_generated_scripts(root,world)
+            for name in ("street_kit.gd","wheel_rig.gd"):
+                self.assertIn(name,report["changed"])
+                self.assertEqual((folder/name).read_text(),forge.GODOT_SCRIPTS[name])
     def test_old_capture_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);folder=root/"capture";(folder/"frames").mkdir(parents=True)
