@@ -94,7 +94,7 @@ def prepare(root, *, approve=False, download=None):
 
 
 @contextmanager
-def local_pipeline_config(model, dino):
+def local_pipeline_config(model, dino, *, pre_masked=False):
     """Use upstream config_file API without modifying the locked model snapshot."""
     model, dino = Path(model).resolve(), Path(dino).resolve()
     config = json.loads((model / "pipeline.json").read_text(), object_pairs_hook=unique_object)
@@ -103,6 +103,11 @@ def local_pipeline_config(model, dino):
             or extractor["args"].get("model_name") != OFFICIAL):
         raise RuntimeError("Unexpected TRELLIS image encoder configuration; refusing replacement")
     extractor["args"]["model_name"] = str(dino)
+    if pre_masked:
+        rembg = config["args"]["rembg_model"]
+        if rembg.get("name") != "BiRefNet" or rembg.get("args", {}).get("model_name") != "briaai/RMBG-2.0":
+            raise RuntimeError("Unexpected TRELLIS background-removal contract")
+        config["args"]["rembg_model"] = {"name": "ForgePreMasked", "args": {}}
     with tempfile.TemporaryDirectory(prefix=".trellis-pipeline-", dir=model.parent) as tmp:
         file = Path(tmp) / "pipeline.json"
         file.write_text(json.dumps(config, indent=2) + "\n")

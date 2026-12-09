@@ -446,3 +446,6 @@ python3 "$ROOT/tests/test_muse_engine.py"
 
 # Offline DINOv3 cache, fixed-hash and temporary local pipeline regression.
 python3 "$ROOT/tests/test_dino_weights.py"
+
+# Offline ONNX background model pins, real alpha contract and local-config adapter.
+python3 "$ROOT/tests/test_background_removal.py"

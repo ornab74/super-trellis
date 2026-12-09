@@ -346,7 +346,7 @@ def infer_trellis(root:Path, image:Path, *, resolution:int=1024,texture:int=2048
     runner.write_text(TRELLIS_RUNNER)
     target=root/"assets/neural_motorcycle.glb"
     model=root/"models"/TRELLIS_ID.replace("/","--")
-    cmd=["conda","run","-n","trellis2","python"] if not python_bin else [python_bin]
+    cmd=["conda","run","--no-capture-output","-n","trellis2","python","-u"] if not python_bin else [python_bin,"-u"]
     cmd += [str(runner),"--image",str(image),"--model",str(model),"--output",str(target),
             "--resolution",str(resolution),"--texture",str(texture),"--decimation",str(decimation),
             "--seed",str(seed),"--source",str(root/"source/TRELLIS.2"),
@@ -1147,17 +1147,33 @@ try:
     import o_voxel
 except ImportError as e:
     raise SystemExit("Official TRELLIS.2 and CUDA extensions are not installed in this interpreter") from e
-image=Image.open(a.image).convert("RGBA")
+
 model=Path(a.model).resolve()
 if not model.is_dir():raise SystemExit("Model snapshot directory missing")
 start=time.monotonic()
-# Only the reviewed image encoder location changes. The published TRELLIS
-# snapshot and upstream checkout stay unmodified and hash-verifiable.
-sys.path.insert(0,str(Path(a.forge_dir).resolve()))
-import dino_weights
+# The published TRELLIS snapshot and upstream checkout stay unmodified.
+forge_dir=Path(a.forge_dir).resolve()
+sys.path.insert(0,str(forge_dir))
+import dino_weights,background_removal,tempfile
+from trellis2.pipelines import rembg
 dino=dino_weights.prepare(model.parent.parent,approve=True)
-with dino_weights.local_pipeline_config(model,dino) as config_file:
-    print("[TRELLIS] Loading original pipeline with locally verified DINOv3 encoder",flush=True)
+# Produce the real RGBA reference in a separate process so ONNX CUDA libraries
+# never enter the TRELLIS inference process; release its GPU allocation first.
+with tempfile.TemporaryDirectory(prefix="trellis-alpha-") as tmp:
+    alpha=Path(tmp)/"reference.png"
+    print("[TRELLIS] Preparing background-free image",flush=True)
+    subprocess.run([sys.executable,"-u",str(forge_dir/"background_removal.py"),
+        "--home",str(model.parent.parent),"--image",str(a.image),"--output",str(alpha),"--approve"],
+        check=True,timeout=1800)
+    mask_receipt=json.loads(alpha.with_suffix(".json").read_text())
+    if mask_receipt["source_sha256"]!=digest(a.image) or mask_receipt["output_sha256"]!=digest(alpha):
+        raise RuntimeError("Reference mask provenance mismatch")
+    with Image.open(alpha) as masked:image=masked.convert("RGBA")
+    lo,hi=image.getchannel("A").getextrema()
+    if lo==255 or hi<=204:raise RuntimeError("Reference lacks usable alpha")
+rembg.ForgePreMasked=background_removal.PreMaskedOnly
+with dino_weights.local_pipeline_config(model,dino,pre_masked=True) as config_file:
+    print("[TRELLIS] Loading original geometry/texture models with verified DINOv3 and pre-masked reference",flush=True)
     pipeline=Trellis2ImageTo3DPipeline.from_pretrained(str(model),config_file=config_file)
 pipeline.cuda()
 kind={512:"512",1024:"1024_cascade",1536:"1536_cascade"}[a.resolution]
@@ -1177,6 +1193,7 @@ if not dest.is_file() or dest.stat().st_size<1024:
 record={"status":"generated_by_official_model","kind":"official_trellis2_inference",
     "model_id":"microsoft/TRELLIS.2-4B","source_commit":commit,
     "model_snapshot":str(model),"reference_sha256":digest(a.image),
+    "background_removal":mask_receipt,
     "image_encoder":{"original_model":dino_weights.OFFICIAL,"distribution":dino_weights.MIRROR,
         "revision":dino_weights.REVISION,"weights_sha256":dino_weights.WEIGHTS_SHA256,
         "config_canonical_sha256":dino_weights.CONFIG_SHA256,

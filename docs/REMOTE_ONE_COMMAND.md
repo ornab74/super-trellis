@@ -297,12 +297,55 @@ weight size/digest, altered config, missing license, extra file or symlink
 stops execution. The official TRELLIS checkout and its model snapshot remain
 unchanged: a temporary local pipeline configuration changes only the original
 DINOv3 model-name field to the verified directory. Actual generation receipts
-include the image encoder provenance. BRIA RMBG-2.0 remains the official
-dependency; its separate access check runs before Muse planning, and requires
-the relevant license/authorization. No gated repository credentials or node
+include the image encoder provenance. BRIA RMBG-2.0 is the original upstream
+dependency; the current Forge workflow uses the pinned public BiRefNet ONNX
+preprocessing described below instead. No gated repository credentials or node
 addresses are stored in this repository.
 
 Sources:
 - https://huggingface.co/kryveil/dinov3-vitl16-pretrain-lvd1689m/commit/0658766cb92e89327fc31e799debb4655a7a9a6f
 - https://huggingface.co/LocalAI-io/dinov3-vitl16-pretrain-lvd1689m-GGUF/blob/main/README.md
 - https://github.com/LiteReality/LiteReality-Agent/blob/main/deploy/modal/trellis/README.md
+
+
+### Public BiRefNet ONNX background removal (no BRIA access request)
+
+The original upstream TRELLIS config requests gated BRIA RMBG-2.0, which
+requires separate authorization. Microsoft's official hosted TRELLIS.2 demo
+uses public ZhengPeng7/BiRefNet for the same preprocessing purpose. Forge uses
+the MIT-labeled public ONNX conversion rather than BRIA mirror code or
+unreviewed custom Python. This is a different background-removal model, not a
+claim of identical BRIA weights. The geometry and texture checkpoints,
+DINOv3 pin, and Muse DFlash setup remain unchanged.
+
+Only `onnx/model.onnx` is downloaded, from
+`onnx-community/BiRefNet-ONNX` revision
+`8a33de56c04d57fa8411d9b3760682797dd4568c`. Its published LFS size is
+972,666,916 bytes and SHA-256 is
+`58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c`.
+Changed bytes, extra files, and symlinks fail closed. The inference-only
+Microsoft ONNX Runtime GPU 1.20.2 Linux x64 CPython 3.10 wheel is installed in
+a separate tools directory from the exact PyPI URL and pinned SHA-256
+`dfba508f110ec062dedfd3032e6eee8cde325026e9d7c5792884e8b9d4ebb9c3`.
+It uses the existing CUDA 12/cuDNN 9 PyTorch libraries where possible.
+The separate process does not upgrade or reinstall existing Conda packages.
+If the CUDA provider fails, the same pinned ONNX graph may run only the
+background-removal mask on CPU, explicitly reported in the receipt.
+The GPU requirements for Muse and TRELLIS are unchanged.
+
+Every launch, including Skip setup, runs a real mask preflight on the
+bundled reference image before Muse planning. The PNG and receipt are saved
+in the logs. Each inference subprocess produces a validated transparent PNG
+or preserves an existing usable source alpha channel. The temporary local
+TRELLIS config registers a fail-closed pre-masked adapter, so the original
+BRIA model is not instantiated and no remote model Python is downloaded.
+Receipts record the original and masked image hashes, model pin and provider.
+The six new offline tests use synthetic fixtures, not actual model inference;
+the target-node preflight verifies the live model/runtime combination.
+
+Sources:
+- https://huggingface.co/spaces/microsoft/TRELLIS.2/blob/main/trellis2/pipelines/rembg/BiRefNet.py
+- https://huggingface.co/onnx-community/BiRefNet-ONNX/commit/8a33de56c04d57fa8411d9b3760682797dd4568c
+- https://huggingface.co/onnx-community/BiRefNet-ONNX/raw/main/onnx/model.onnx
+- https://pypi.org/project/onnxruntime-gpu/1.20.2/
+- https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html
