@@ -23,6 +23,49 @@ DRAFT_SHA256 = "b2e808bf656086fe86bd0d0bd990f01d33e377537a07c02d45371517c8b264ef
 CUDA_REQUIRED = {"libcudart.so.12", "libcublas.so.12", "libcublasLt.so.12"}
 MODEL_ALIAS = "Muse-Glimmer-30B"
 
+# Existing jobs retain the tested fast profile. Larger profiles are opt-in.
+PROFILES = {
+    "fast": {"context":32768,"thinking":2048,"strength":"medium","initial":0,"maximum":16000},
+    "studio": {"context":65536,"thinking":8192,"strength":"high","initial":16384,"maximum":32768},
+    "deep": {"context":131072,"thinking":24576,"strength":"xhigh","initial":32768,"maximum":49152},
+}
+VISION_FILE = "mmproj-Muse-Glimmer-30B-Q4_K_M.gguf"
+VISION_REVISION = "43c7eadd41352a299ea8e0a36b3157978dd63596"
+VISION_SHA256 = "f48b452316f9b213758e8659444029b961a24a07f99a1abb2a9f88b06f7c00c6"
+VISION_BYTES = 1400328928
+
+def prepare_vision(root, checked_stream):
+    folder=root/"models"/"muse-perception"
+    folder.mkdir(parents=True,exist_ok=True)
+    projector=folder/VISION_FILE
+    if projector.is_symlink():raise ValueError("Unexpected projector symlink")
+    if not projector.exists():
+        print("[Muse] Downloading pinned official perception encoder (1.40 GB)",flush=True)
+        url="https://huggingface.co/meta-models/Muse-Glimmer-30B-GGUF/resolve/"+VISION_REVISION+"/"+VISION_FILE
+        checked_stream(url,projector,VISION_SHA256,VISION_BYTES)
+    if not projector.is_file() or projector.stat().st_size!=VISION_BYTES or digest(projector)!=VISION_SHA256:
+        raise RuntimeError("Muse perception encoder failed pinned SHA-256 verification")
+    (folder/"vision.lock.json").write_text(json.dumps({"revision":VISION_REVISION,"sha256":VISION_SHA256,"bytes":VISION_BYTES,"file":VISION_FILE},indent=2)+"\n")
+    return projector
+
+def image_content(user, images):
+    import base64,io
+    from PIL import Image
+    if len(images)>4:raise ValueError("At most four local images per visual request")
+    parts=[{"type":"text","text":user}]
+    for path in images:
+        path=Path(path)
+        if not path.is_file() or path.is_symlink() or path.stat().st_size>32*1024**2:
+            raise ValueError("Invalid local review image")
+        with Image.open(path) as src:
+            im=src.convert("RGB")
+            im.thumbnail((1152,1152))
+            output=io.BytesIO()
+            im.save(output,format="JPEG",quality=90)
+        parts.append({"type":"image_url","image_url":{"url":"data:image/jpeg;base64,"+base64.b64encode(output.getvalue()).decode("ascii")}})
+    return parts
+
+
 
 def digest(path):
     h = hashlib.sha256()
@@ -158,17 +201,25 @@ def require_cuda_device(tool: Path, env: dict, log: Path):
     return devices[0]
 
 
-def server_arguments(tool: Path, model: Path, draft: Path, device: str, port: int):
-    count = int(os.environ.get("TRELLIS_MUSE_DRAFT_TOKENS", "4"))
-    if not 1 <= count <= 15:
-        raise ValueError("TRELLIS_MUSE_DRAFT_TOKENS must be 1..15")
-    return [str(tool), "-m", str(model), "-md", str(draft), "--alias", MODEL_ALIAS,
-            "--host", "127.0.0.1", "--port", str(port), "--device", device,
-            "--spec-draft-device", device, "-ngl", "99", "-ngld", "99",
-            "--spec-type", "draft-dflash", "--spec-draft-n-max", str(count),
-            "-fa", "on", "-c", "32768", "-np", "1", "-b", "4096", "-ub", "1024",
-            "--jinja", "--chat-template-kwargs", '{"reasoning_strength":"low"}',
-            "--reasoning-budget", "2048", "--no-reasoning-preserve"]
+def server_arguments(tool: Path, model: Path, draft: Path|None, device: str, port: int,
+                     *, profile="fast", projector: Path|None=None):
+    selected=PROFILES[profile]
+    count=int(os.environ.get("TRELLIS_MUSE_DRAFT_TOKENS","4"))
+    if not 1<=count<=15:raise ValueError("TRELLIS_MUSE_DRAFT_TOKENS must be 1..15")
+    args=[str(tool),"-m",str(model),"--alias",MODEL_ALIAS,"--host","127.0.0.1","--port",str(port),
+          "--device",device,"-ngl","99","-fa","on","-c",str(selected["context"]),"-np","1",
+          "-b","4096","-ub","1024","--jinja","--chat-template-kwargs",
+          json.dumps({"reasoning_strength":"low" if profile=="fast" else selected["strength"]}),
+          "--reasoning-budget",str(selected["thinking"]),"--no-reasoning-preserve"]
+    # Keep proven text-only DFlash; vision uses the projector without speculative
+    # decoding until this combination has been qualified on the pinned runtime.
+    if projector is not None:
+        args+=["--mmproj",str(projector)]
+    else:
+        if draft is None:raise ValueError("Pinned text drafter required")
+        args+=["-md",str(draft),"--spec-draft-device",device,"-ngld","99",
+               "--spec-type","draft-dflash","--spec-draft-n-max",str(count)]
+    return args
 
 
 def pid_gpu_mib(pid: int):
@@ -184,7 +235,7 @@ def pid_gpu_mib(pid: int):
     return total
 
 
-def wait_ready(child, port: int, log: Path, timeout: int = 240):
+def wait_ready(child, port: int, log: Path, timeout: int = 240, *, dflash=True):
     end = time.monotonic() + timeout
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     while time.monotonic() < end:
@@ -201,7 +252,7 @@ def wait_ready(child, port: int, log: Path, timeout: int = 240):
                 raise RuntimeError(f"Muse PID {child.pid} allocated only {memory} MiB GPU memory; refusing CPU or mostly-CPU planning. See {log}")
             if child.poll() is not None:
                 raise RuntimeError("Muse exited after reporting readiness")
-            print(f"[Muse] GPU verified: PID {child.pid}, {memory} MiB. DFlash requested; readiness OK.", flush=True)
+            print(f"[Muse] GPU verified: PID {child.pid}, {memory} MiB. DFlash requested={dflash}; readiness OK.", flush=True)
             return memory
         time.sleep(2)
     raise RuntimeError("Muse did not become healthy within the startup limit; see " + str(log))
@@ -391,7 +442,7 @@ def strict_plan_json(content):
     return json.loads(content, parse_float=finite_float, parse_constant=invalid_constant, object_pairs_hook=unique_pairs)
 
 
-def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None):
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile="fast", images=()):
     """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
     if transport is None:
         def transport(payload):
@@ -402,17 +453,26 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             if len(raw) > 2 * 1024**2:
                 raise ValueError("Muse reply exceeds size cap")
             return json.loads(raw)
+    selected=PROFILES[profile]
+    # Reserve conservative space for system text, schema, template and images.
+    # Byte count is intentionally an overestimate rather than a tokenizer promise.
+    overhead=len((policy+user+json.dumps(schema)).encode("utf-8"))+4096+4096*len(images)
+    ceiling=min(selected["maximum"],selected["context"]-overhead)
+    if ceiling<2048:raise ValueError("Planning request exceeds conservative context allowance; split into specialist stages")
     failure = ""
     use_schema = True
     audit = []
     for attempt in range(3):
-        limit = min(16000, budget * (attempt + 1))
-        record = {"attempt": attempt + 1, "completion_budget": limit}
+        limit = min(ceiling,max(budget,selected["initial"]) * (attempt + 1))
+        record = {"attempt": attempt + 1, "completion_budget": limit,"profile":profile,
+                  "context":selected["context"],"thinking_budget":selected["thinking"],"image_count":len(images)}
+        content_text=user + ("\nRepair instruction: return a complete schema-valid final JSON object. Previous validation issue: " + failure if failure else "")
+        content=image_content(content_text,images) if images else content_text
         payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
             "max_tokens": limit, "stream": False,
-            "chat_template_kwargs": {"reasoning_strength": "low" if attempt else "medium"},
+            "chat_template_kwargs": {"reasoning_strength": ("low" if attempt else "medium") if profile=="fast" else selected["strength"]},
             "response_format": {"type": "json_schema", "schema": schema} if use_schema else {"type": "json_object"},
-            "messages": [{"role": "system", "content": policy}, {"role": "user", "content": user + ("\nRepair instruction: return a complete schema-valid final JSON object. Previous validation issue: " + failure if failure else "")} ]}
+            "messages": [{"role": "system", "content": policy}, {"role": "user", "content": content}]}
         print(f"[Muse] {stage}: attempt {attempt+1}/3, completion budget {limit}", flush=True)
         try:
             reply = transport(payload)
@@ -425,7 +485,7 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             print(f"[Muse] {stage} finish={choice.get('finish_reason')} metrics={json.dumps(metrics)}", flush=True)
             if choice.get("finish_reason") == "length" or not isinstance(content, str) or not content.strip():
                 raise ValueError("Completion truncated or final content empty; reasoning alone is not a plan")
-            if len(content) > 160000:
+            if len(content) > (160000 if profile=="fast" else 350000):
                 raise ValueError("Final JSON exceeds size limit")
             content = content.strip()
             fenced = re.fullmatch(r"```(?:json)?\s*([\s\S]*?)\s*```", content)

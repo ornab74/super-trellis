@@ -182,4 +182,14 @@ class MuseTests(unittest.TestCase):
             self.assertIn('outside supported bounds',attempts[0]['error'])
             self.assertEqual(attempts[1]['accepted_proposal'],PLAN)
 
+
+    def test_deep_profiles_and_vision_args(self):
+        args=m.server_arguments(Path("/tool"),Path("/model"),Path("/draft"),"CUDA0",8000,profile="deep")
+        self.assertEqual(args[args.index("-c")+1],"131072")
+        self.assertEqual(args[args.index("--reasoning-budget")+1],"24576")
+        self.assertIn("draft-dflash",args)
+        vision=m.server_arguments(Path("/tool"),Path("/model"),None,"CUDA0",8000,profile="studio",projector=Path("/vision"))
+        self.assertIn("--mmproj",vision)
+        self.assertNotIn("-md",vision)
+
 if __name__ == '__main__':unittest.main()

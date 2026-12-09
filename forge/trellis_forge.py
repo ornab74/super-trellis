@@ -1405,6 +1405,8 @@ def create_parser() -> argparse.ArgumentParser:
     ld=sub.add_parser("llama-download",help="Verify pinned sha256 llama.cpp CUDA runtime from user workstation")
     ld.add_argument("--approve",action="store_true")
     serve=sub.add_parser("muse-serve",help="Start local Muse server bound to 127.0.0.1")
+    serve.add_argument("--profile",choices=["fast","studio","deep"],default="fast")
+    serve.add_argument("--vision",action="store_true")
     serve.add_argument("--approve",action="store_true")
     serve.add_argument("--port",type=int,default=8000)
     sub.add_parser("muse-stop",help="Stop own recorded Muse process")
@@ -1489,7 +1491,7 @@ def dispatch(args) -> dict|None:
         return report
     if cmd=="godot-download":return {"godot":str(download_godot(root,approve=args.approve))}
     if cmd=="llama-download":return download_llama(root,approve=args.approve)
-    if cmd=="muse-serve":return muse_serve(root,approve=args.approve,port=args.port)
+    if cmd=="muse-serve":return muse_serve(root,approve=args.approve,port=args.port,profile=args.profile,vision=args.vision)
     if cmd=="muse-stop":return muse_stop(root)
     if cmd=="world":
         name=build_game(root,args.prompt,planner=args.planner,seed=args.seed,live_cells=args.live_cells)
@@ -2647,7 +2649,7 @@ _ORIGINAL_MUSE_SERVE = muse_serve
 _OLDER_OFFLINE_TESTS = offline_tests
 
 
-def muse_serve(root:Path,*,approve:bool=False,port:int=8000)->dict:
+def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str='fast',vision:bool=False)->dict:
     if not approve:raise PermissionError('Starting large local model requires --approve')
     if not 1024<=port<=65535:raise ValueError('port out of range')
     verification=verify_download(root,MUSE_ID)
@@ -2669,14 +2671,16 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000)->dict:
     pidfile=root/'jobs/muse.pid.json'
     if pidfile.exists():raise RuntimeError('Muse process already recorded; inspect before restart')
     engine=_muse_engine()
-    print("[Muse] Preparing isolated CUDA 12.8 runtime and DFlash draft",flush=True)
+    if profile not in engine.PROFILES:raise ValueError("Unknown Muse profile")
+    print("[Muse] Preparing "+profile+" GPU profile; vision="+str(vision),flush=True)
     cuda=engine.prepare_cuda(root,checked_stream)
     target_lock=read_json(root/"models"/(MUSE_ID.replace("/","--")+".lock.json"),ceiling=20*1024*1024)
-    draft=engine.prepare_draft(root,MUSE_ID,target_lock)
+    projector=engine.prepare_vision(root,checked_stream) if vision else None
+    draft=None if vision else engine.prepare_draft(root,MUSE_ID,target_lock)
     env=engine.runtime_environment(tool,cuda)
     (root/"logs").mkdir(parents=True,exist_ok=True)
     device=engine.require_cuda_device(tool,env,root/"logs/muse-preflight.log")
-    arguments=engine.server_arguments(tool,model,draft,device,port)
+    arguments=engine.server_arguments(tool,model,draft,device,port,profile=profile,projector=projector)
     import socket
     with socket.socket() as sock:
         try:sock.bind(("127.0.0.1",port))
@@ -2687,10 +2691,12 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000)->dict:
                                stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
     record={"pid":child.pid,"model_sha256":sha256(model),"port":port,
             "tool_sha256":sha256(tool),"started":stamp(),"command":arguments,
-            "draft_sha256":engine.DRAFT_SHA256,"gpu_device":device,"dflash_requested":True}
+            "draft_sha256":engine.DRAFT_SHA256 if not vision else None,"gpu_device":device,"dflash_requested":not vision,
+            "profile":profile,"context":engine.PROFILES[profile]["context"],"thinking_budget":engine.PROFILES[profile]["thinking"],
+            "vision_sha256":engine.VISION_SHA256 if vision else None}
     try:
         atomic_json(pidfile,record)
-        memory=engine.wait_ready(child,port,log_path)
+        memory=engine.wait_ready(child,port,log_path,timeout=600 if profile!="fast" else 240,dflash=not vision)
         record["gpu_memory_mib"]=memory
         atomic_json(pidfile,record)
     except BaseException:
@@ -2704,7 +2710,8 @@ def muse_serve(root:Path,*,approve:bool=False,port:int=8000)->dict:
         raise
     return {"pid":child.pid,"listen":"127.0.0.1:"+str(port),"pinned_runtime_sha256":record["tool_sha256"],
             "model_sha256":record["model_sha256"],"gpu_device":device,"gpu_memory_mib":memory,
-            "dflash_requested":True,"draft_sha256":engine.DRAFT_SHA256,"log":str(log_path),
+            "dflash_requested":not vision,"draft_sha256":record["draft_sha256"],"log":str(log_path),
+            "profile":profile,"context":record["context"],"thinking_budget":record["thinking_budget"],"vision_sha256":record["vision_sha256"],
             "important":"GPU allocation verified. Actual speculative acceptance and throughput are measured during planning."}
 
 
