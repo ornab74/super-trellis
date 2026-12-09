@@ -122,3 +122,16 @@ compiler in the same shell receives CC, causing its emitted nvcc commands to
 use `-ccbin /usr/bin/gcc-13`. We do not use
 `--allow-unsupported-compiler`. No reinstall of CUDA 12.4 or FlashAttention
 should be necessary. The result must still be validated on the GPU node.
+
+
+### Mixed CUDA 13.x cuBLAS and cuSOLVER headers break nvdiffrast
+
+The H100 run encountered undefined cudaEmulationStrategy types in cublas_api.h
+and cusolverDn.h despite CUDA 12.4 nvcc/GCC 13/FlashAttention succeeding.
+Earlier unconstrained Conda CUDA packages left newer CUDA 13.x development
+headers in the CUDA 12.4 environment. The worker now audits and pins matching
+NVIDIA cuda-12.4.1 packages (libcublas 12.4.5.8, libcusolver 11.6.1.9,
+libcusparse 12.3.1.170, libcufft 11.2.1.3, libcurand 10.3.5.147 and their
+-dev packages). After repair it validates all versions and compiles a C++
+header probe before retrying the nvdiffrast build. It does not replace the
+system driver, and full H100 neural inference remains unverified.

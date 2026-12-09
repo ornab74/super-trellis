@@ -126,7 +126,7 @@ python3 - "$NODE" "$TEMP/cuda-header-block.sh" <<'PY_HEADERS_BLOCK'
 from pathlib import Path
 import sys
 script=Path(sys.argv[1]).read_text()
-block=script.split("  STAGE='cuda_headers_preflight'\n",1)[1].split("\n  STAGE='install_trellis_basic'",1)[0]
+block=script.split("  STAGE='cuda_headers_preflight'\n",1)[1].split("\n  STAGE='cuda_libraries_preflight'",1)[0]
 assert "targets/x86_64-linux/include" in block
 assert "export CPATH=" in block
 assert "cuda-cudart-dev=12.4.127" in block
@@ -225,3 +225,62 @@ PY_EXTENSION_BLOCK
   [[ "$(wc -l < "$TEMP/pip-calls")" == "$before" ]] || exit 42
 )
 printf 'PASS: Existing extension checkout origin verification and safe resume mock\n'
+
+# CUDA 12.4 library package repair: mock mixed CUDA 13 headers and verify the
+# worker checks package versions, repairs, and calls the C++ headers probe.
+python3 - "$NODE" "$TEMP/cuda-lib-block.sh" <<'PY_LIB_BLOCK'
+from pathlib import Path
+import sys
+script=Path(sys.argv[1]).read_text()
+block=script.split("  STAGE='cuda_libraries_preflight'\n",1)[1].split("\n  STAGE='install_trellis_basic'",1)[0]
+for required in ('libcublas=12.4.5.8','libcusolver-dev=11.6.1.9',
+                 'libcusparse-dev=12.3.1.170','libcufft-dev=11.2.1.3',
+                 'libcurand-dev=10.3.5.147','-fsyntax-only','cuda_libraries_headers_check'):
+    assert required in block, required
+Path(sys.argv[2]).write_text("  STAGE='cuda_libraries_preflight'\n"+block+"\n")
+PY_LIB_BLOCK
+(
+  set -Eeuo pipefail
+  export WORK="$TEMP" CONDA_PREFIX="$TEMP/header-env" CUDA_HOME="$TEMP/header-env"
+  export CUDA_HEADERS="$CONDA_PREFIX/targets/x86_64-linux/include"
+  export CUDA_GCC="$CONDA_PREFIX/bin/gcc-13" CUDA_GXX="$CONDA_PREFIX/bin/g++-13"
+  export CC="$CUDA_GCC" CXX="$CUDA_GXX" PATH="$CONDA_PREFIX/bin:$PATH"
+  export MOCK_CONDA_REPAIRED=0
+  conda() {
+    if [[ "$1" == list ]]; then
+      if [[ "$MOCK_CONDA_REPAIRED" == 0 ]]; then
+        printf '[{"name":"libcublas","version":"13.6.0.2"},{"name":"libcusolver-dev","version":"12.2.6.9"}]\n'
+      else
+        python3 - <<'PY_PACKAGES'
+import json
+p={"libcublas":"12.4.5.8","libcublas-dev":"12.4.5.8",
+   "libcusolver":"11.6.1.9","libcusolver-dev":"11.6.1.9",
+   "libcusparse":"12.3.1.170","libcusparse-dev":"12.3.1.170",
+   "libcufft":"11.2.1.3","libcufft-dev":"11.2.1.3",
+   "libcurand":"10.3.5.147","libcurand-dev":"10.3.5.147"}
+print(json.dumps([{"name":k,"version":v} for k,v in p.items()]))
+PY_PACKAGES
+      fi
+    elif [[ "$1" == install ]]; then
+      [[ "$-" != *u* ]] || return 56
+      [[ "$*" == *'libcublas=12.4.5.8'* && "$*" == *'libcusolver-dev=11.6.1.9'* ]] || return 57
+      MOCK_CONDA_REPAIRED=1
+    elif [[ "$1" == activate ]]; then
+      [[ "$-" != *u* ]] || return 58
+    else return 59; fi
+  }
+  cat > "$CONDA_PREFIX/bin/g++-13" <<'MOCK_CPP'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$*" == *'-fsyntax-only'* ]] || exit 60
+p="${@: -1}"
+grep -Fq '<cublas_v2.h>' "$p" || exit 61
+grep -Fq '<cusolverDn.h>' "$p" || exit 62
+MOCK_CPP
+  chmod +x "$CONDA_PREFIX/bin/g++-13"
+  source "$TEMP/cuda-lib-block.sh"
+  [[ "$MOCK_CONDA_REPAIRED" == 1 ]] || exit 63
+  [[ "$-" == *u* ]] || exit 64
+  [[ ! -e "$TEMP"/cuda-libs-probe.*.cpp ]] || exit 65
+)
+printf 'PASS: CUDA 12.4 library version repair, C++ preflight and Conda hook mode mock\n'

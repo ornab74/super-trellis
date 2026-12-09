@@ -304,6 +304,69 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
   rm -f -- "$CUDA_PROBE"
   echo "CUDA compiler 12.4 and developer headers verified: $CUDA_HEADERS"
 
+  # CUDA 13.x cuBLAS and cuSOLVER headers survived the earlier CUDA 12.4
+  # compiler repair. Match the complete core development-header set first.
+  STAGE='cuda_libraries_preflight'
+  CUDA_LIBRARY_PINS=(
+    'libcublas=12.4.5.8' 'libcublas-dev=12.4.5.8'
+    'libcusolver=11.6.1.9' 'libcusolver-dev=11.6.1.9'
+    'libcusparse=12.3.1.170' 'libcusparse-dev=12.3.1.170'
+    'libcufft=11.2.1.3' 'libcufft-dev=11.2.1.3'
+    'libcurand=10.3.5.147' 'libcurand-dev=10.3.5.147'
+  )
+  cuda_library_mismatches() {
+    conda list -n trellis2 --json | python -c '
+import json,sys
+installed={row["name"]:row["version"] for row in json.load(sys.stdin)}
+expected={
+ "libcublas":"12.4.5.8", "libcublas-dev":"12.4.5.8",
+ "libcusolver":"11.6.1.9", "libcusolver-dev":"11.6.1.9",
+ "libcusparse":"12.3.1.170", "libcusparse-dev":"12.3.1.170",
+ "libcufft":"11.2.1.3", "libcufft-dev":"11.2.1.3",
+ "libcurand":"10.3.5.147", "libcurand-dev":"10.3.5.147",
+}
+for name,version in expected.items():
+    if installed.get(name)!=version:
+        print("%s: installed=%s required=%s"%(name,installed.get(name,"missing"),version))
+'
+  }
+  CUDA_LIB_MISMATCHES="$(cuda_library_mismatches)"
+  if [[ -n "$CUDA_LIB_MISMATCHES" ]]; then
+    echo 'Incompatible CUDA library versions detected; repairing from NVIDIA cuda-12.4.1:'
+    printf '%s\n' "$CUDA_LIB_MISMATCHES"
+    set +u
+    conda install -y -n trellis2 --override-channels \
+      -c nvidia/label/cuda-12.4.1 -c conda-forge \
+      "${CUDA_LIBRARY_PINS[@]}"
+    conda activate trellis2
+    set -u
+    export CUDA_HOME="$CONDA_PREFIX" PATH="$CONDA_PREFIX/bin:$PATH"
+    export CC="$CUDA_GCC" CXX="$CUDA_GXX" CUDAHOSTCXX="$CUDA_GXX" NVCC_CCBIN="$CUDA_GCC"
+    export CUDA_INC_PATH="$CUDA_HEADERS"
+    export CPATH="$CUDA_HEADERS${CPATH:+:$CPATH}"
+    export C_INCLUDE_PATH="$CUDA_HEADERS${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+    export CPLUS_INCLUDE_PATH="$CUDA_HEADERS${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+  fi
+  CUDA_LIB_MISMATCHES="$(cuda_library_mismatches)"
+  [[ -z "$CUDA_LIB_MISMATCHES" ]] || {
+    echo 'CUDA libraries remain inconsistent after attempted repair:' >&2
+    printf '%s\n' "$CUDA_LIB_MISMATCHES" >&2
+    exit 4
+  }
+
+  # nvdiffrast compiles PyTorch CUDAContextLight.h, which includes cuBLAS,
+  # cuSOLVER, and cuSPARSE. Verify those headers agree BEFORE the Ninja build.
+  STAGE='cuda_libraries_headers_check'
+  CUDA_CPP_PROBE="$(mktemp "$WORK/cuda-libs-probe.XXXXXX.cpp")"
+  printf '#include <cuda_runtime.h>\n#include <cublas_v2.h>\n#include <cusolverDn.h>\n#include <cusparse.h>\nint main(){return 0;}\n' > "$CUDA_CPP_PROBE"
+  if ! "$CXX" -std=c++17 -fsyntax-only -I"$CUDA_HEADERS" -I"$CONDA_PREFIX/include" "$CUDA_CPP_PROBE"; then
+    rm -f -- "$CUDA_CPP_PROBE"
+    echo 'CUDA 12.4 cuBLAS/cuSOLVER/cuSPARSE headers are incompatible; refusing expensive extension build.' >&2
+    exit 4
+  fi
+  rm -f -- "$CUDA_CPP_PROBE"
+  echo 'CUDA 12.4 library versions and cross-header C++ compilation verified.'
+
   STAGE='install_trellis_basic'
   (
     set +u
