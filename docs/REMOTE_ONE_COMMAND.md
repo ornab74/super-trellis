@@ -71,7 +71,7 @@ FlashAttention 2.7.3 is installed *after* PyTorch 2.6.0+cu124 with
 The installer records an upstream-commit-specific completion marker only after
 CUDA extensions and imports succeed. A Conda environment merely existing is not
 considered proof of installation. If nvcc 12.4 is missing, it attempts to install
-`cuda-toolkit=12.4` into the Conda environment from NVIDIA's channel.
+the CUDA 12.4.1 toolkit and compiler plus nvcc 12.4.131 from NVIDIA's CUDA 12.4.1 Conda label, then verifies nvcc is CUDA 12.4.
 
 The warning about pip running as root is separate from `flash-attn`'s build
 isolation error. Using a dedicated Conda environment avoids changing system
@@ -81,3 +81,7 @@ with passwordless `sudo` for initial apt setup is preferable.
 **Limits:** Build scripts and pretrained models are downloaded from upstream;
 CUDA, driver, Hugging Face terms/access, engine rendering and actual inference
 are still dependent on the GPU node and must be verified from the resulting logs.
+
+### CUDAARCHS_BACKUP unbound variable during Conda package installation
+
+Conda CUDA activation/deactivation hooks may read unset backup variables under strict Bash nounset. The launcher disables nounset only while invoking Conda and restores it after each operation. The CUDA versioned channel and explicit compiler/nvcc pins avoid accidentally installing a CUDA 13.3 compiler alongside PyTorch cu124. Existing Conda environments are reused; full GPU generation and rendering still need real node validation.

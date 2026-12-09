@@ -76,3 +76,47 @@ fi
 python3 -m py_compile "$FORGE"
 bash -n "$NODE"
 printf 'PASS: resumable CUDA setup and flash-attn no-build-isolation regression checks\n'
+
+# Regression: conda install invokes CUDA hooks referencing unset CUDAARCHS_BACKUP.
+# Execute the actual toolkit block with a fake Conda and CUDA 13.3 compiler.
+python3 - "$NODE" "$TEMP/cuda-toolkit-block.sh" <<'PY_CUDA_BLOCK'
+import pathlib,sys
+s=pathlib.Path(sys.argv[1]).read_text()
+block=s.split("  STAGE='cuda_toolkit'\n",1)[1].split("\n  STAGE='install_trellis_basic'",1)[0]
+assert "set +u\n    conda install" in block
+assert "set -u\n    export CUDA_HOME" in block
+assert "cuda-nvcc=12.4.131" in block
+pathlib.Path(sys.argv[2]).write_text(block+"\n")
+PY_CUDA_BLOCK
+(
+  set -Eeuo pipefail
+  export CONDA_PREFIX="$TEMP/conda-env"
+  mkdir -p "$CONDA_PREFIX/bin"
+  cat > "$CONDA_PREFIX/bin/nvcc" <<'NVCC13'
+#!/usr/bin/env bash
+printf 'Cuda compilation tools, release 13.3, V13.3.73\n'
+NVCC13
+  chmod +x "$CONDA_PREFIX/bin/nvcc"
+  unset CUDAARCHS_BACKUP
+  conda() {
+    if [[ "$1" == install ]]; then
+      [[ "$-" != *u* ]] || { echo 'Conda install entered with nounset enabled' >&2; return 72; }
+      printf '%s' "$CUDAARCHS_BACKUP" >/dev/null
+      [[ "$*" == *'cuda-nvcc=12.4.131'* ]] || return 73
+      cat > "$CONDA_PREFIX/bin/nvcc" <<'NVCC12'
+#!/usr/bin/env bash
+printf 'Cuda compilation tools, release 12.4, V12.4.131\n'
+NVCC12
+      chmod +x "$CONDA_PREFIX/bin/nvcc"
+    elif [[ "$1" == activate ]]; then
+      [[ "$-" != *u* ]] || { echo 'Conda activate entered with nounset enabled' >&2; return 74; }
+      printf '%s' "$CUDAARCHS_BACKUP" >/dev/null
+    else
+      return 75
+    fi
+  }
+  source "$TEMP/cuda-toolkit-block.sh"
+  [[ "$-" == *u* ]] || { echo 'Nounset strict mode not restored' >&2; exit 76; }
+  [[ "$("$CONDA_PREFIX/bin/nvcc" --version)" == *'release 12.4,'* ]] || exit 77
+)
+printf 'PASS: Conda hook nounset and CUDA 12.4 compiler pin mock regression\n'

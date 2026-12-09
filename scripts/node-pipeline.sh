@@ -139,7 +139,10 @@ if [[ ! -f "$CONDA_SCRIPT" ]]; then
 fi
 # Source conda in this non-interactive shell; a mere PATH addition is insufficient.
 # shellcheck disable=SC1090
+# Conda CUDA hooks can reference unset backup variables; suspend nounset only here.
+set +u
 source "$CONDA_SCRIPT"
+set -u
 export PATH="$CONDA_BASE/bin:$PATH"
 export CONDA_EXE="$CONDA_BASE/bin/conda"
 export HF_HOME="$WORK/huggingface-cache"
@@ -152,13 +155,18 @@ if ((SKIP_SETUP==0)); then
   git -C "$WORK/source/TRELLIS.2" submodule update --init --recursive
   # A previous attempt may have created trellis2 but stopped at flash-attn.
   # Never treat the presence of the Conda environment as proof of a full install.
+  # Conda may invoke environment hooks during env creation.
+  set +u
   if ! conda env list | grep -Eq '^trellis2[[:space:]]'; then
     conda create -y -n trellis2 python=3.10
   fi
+  set -u
 else
   [[ -f "$WORK/source/trellis_checkout.json" ]] || { echo 'Missing pinned TRELLIS source in --skip-setup' >&2; exit 4; }
 fi
+set +u
 conda activate trellis2
+set -u
 # A shared Conda environment is intentional: Forge's FLUX launcher uses sys.executable.
 UPSTREAM_SHA="$(git -C "$WORK/source/TRELLIS.2" rev-parse HEAD)"
 [[ "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Cannot identify pinned TRELLIS source' >&2; exit 4; }
@@ -185,13 +193,25 @@ if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
   elif [[ -n "${CUDA_HOME:-}" && -x "$CUDA_HOME/bin/nvcc" ]] && "$CUDA_HOME/bin/nvcc" --version | grep -q 'release 12.4,'; then
     : # Keep the explicit matching toolkit path.
   else
-    echo 'Installing the CUDA 12.4 compiler/toolkit into the trellis2 environment.'
-    conda install -y -n trellis2 -c nvidia 'cuda-toolkit=12.4'
+    echo 'Installing the pinned CUDA 12.4 compiler/toolkit into the trellis2 environment.'
+    # The previous cuda-toolkit=12.4 request resolved CUDA 13.3 compiler pieces.
+    # Use the NVIDIA release-specific label, and pin compiler and nvcc too.
+    # Conda hooks access CUDAARCHS_BACKUP without guarding nounset.
+    set +u
+    conda install -y -n trellis2 --override-channels \
+      -c nvidia/label/cuda-12.4.1 -c conda-forge \
+      'cuda-toolkit=12.4.1' 'cuda-compiler=12.4.1' 'cuda-nvcc=12.4.131'
+    conda activate trellis2
+    set -u
     export CUDA_HOME="$CONDA_PREFIX"
   fi
   export PATH="$CUDA_HOME/bin:$PATH"
   if [[ ! -x "$CUDA_HOME/bin/nvcc" ]]; then
     echo "CUDA compiler not found under CUDA_HOME=$CUDA_HOME; CUDA 12.4 toolkit required." >&2
+    exit 4
+  fi
+  if ! "$CUDA_HOME/bin/nvcc" --version | grep -q 'release 12.4,'; then
+    echo "CUDA version mismatch: PyTorch is cu124, but $("$CUDA_HOME/bin/nvcc" --version | tail -1). Expected nvcc 12.4." >&2
     exit 4
   fi
   "$CUDA_HOME/bin/nvcc" --version | tail -4
