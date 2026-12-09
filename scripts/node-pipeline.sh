@@ -474,16 +474,41 @@ print('FLUX model gated-file access verified; credential is not printed.')
 PY_HF_ACCESS
 fi
 
+run_model_download() {
+  local model="$1" log="$WORK/logs/$RUN_ID-download-$1.log" download_pid rc=0
+  printf '\n[model] Starting %s download and publisher-hash verification. Remote log: %s\n' "$model" "$log"
+  : > "$log"
+  # Give Python ordinary files, not a forwarded terminal/SSH output pipe.
+  # Keep the detailed log on the node even if live display is interrupted.
+  PYTHONUNBUFFERED=1 python -u "$FORGE" --home "$WORK" download "$model" --approve \
+    </dev/null >"$log" 2>&1 &
+  download_pid=$!
+  tail -n +1 --pid="$download_pid" -f -s 1 "$log" || true
+  wait "$download_pid" || rc=$?
+  if ((rc)); then
+    printf '[model] %s failed (exit %s); complete remote log: %s\n' "$model" "$rc" "$log" >&2
+    return "$rc"
+  fi
+  printf '[model] %s download and verification command completed.\n' "$model"
+}
+
 STAGE='download_and_verify_weights'
 if ((SKIP_SETUP==0)); then
-  python "$FORGE" --home "$WORK" download trellis --approve
-  python "$FORGE" --home "$WORK" download flux --approve
+  STAGE='download_trellis_weights'
+  run_model_download trellis
+  STAGE='download_flux_weights'
+  run_model_download flux
   if [[ "$PLANNER" == muse ]]; then
-    python "$FORGE" --home "$WORK" download muse --approve
+    STAGE='download_muse_weights'
+    run_model_download muse
   fi
-  python "$FORGE" --home "$WORK" godot-download --approve
+  STAGE='download_godot'
+  echo '[stage] Verifying or installing Godot'
+  python -u "$FORGE" --home "$WORK" godot-download --approve
 fi
-python "$FORGE" --home "$WORK" verify trellis
+STAGE='verify_model_weights'
+echo '[stage] Verifying model locks; SHA-256 reads may take time'
+python -u "$FORGE" --home "$WORK" verify trellis
 python "$FORGE" --home "$WORK" verify flux
 if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
   python "$FORGE" --home "$WORK" verify muse

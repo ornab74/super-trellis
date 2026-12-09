@@ -402,3 +402,41 @@ PY_NVIDIA_HEADER_EXTRACT
   [[ "${CPATH%%:*}" == "$CONDA_PREFIX/include" ]] || exit 81
 )
 printf 'PASS: NVIDIA CUDA 12.4 include layout reused without package reinstall\n'
+
+
+# Regression: preserve model-download error output in ordinary node-side files.
+python3 - "$NODE" "$TEMP/model-download-helper.sh" <<'PY_DOWNLOAD_HELPER'
+from pathlib import Path
+import sys
+s=Path(sys.argv[1]).read_text()
+body=s.split("run_model_download() {\n",1)[1].split("\nSTAGE='download_and_verify_weights'",1)[0]
+Path(sys.argv[2]).write_text("run_model_download() {\n"+body)
+PY_DOWNLOAD_HELPER
+cat > "$TEMP/fake_model_download.py" <<'PY_DOWNLOAD_FIXTURE'
+import os,sys,time
+assert sys.stdin.read()==''
+assert os.environ['PYTHONUNBUFFERED']=='1'
+assert os.path.isfile('/proc/self/fd/1')
+print('fixture download beginning',flush=True)
+print('fixture progress and error diagnostics',file=sys.stderr,flush=True)
+time.sleep(.2)
+raise SystemExit(120 if 'bad' in sys.argv else 0)
+PY_DOWNLOAD_FIXTURE
+(
+  set -Eeuo pipefail
+  WORK="$TEMP/model-download-work"; RUN_ID='tx-fixture'; FORGE="$TEMP/fake_model_download.py"
+  mkdir -p "$WORK/logs"
+  source "$TEMP/model-download-helper.sh"
+  run_model_download good > "$TEMP/download-good.out" 2>&1
+  grep -Fq 'fixture progress and error diagnostics' "$WORK/logs/$RUN_ID-download-good.log"
+  grep -Fq 'fixture download beginning' "$TEMP/download-good.out"
+  grep -Fq 'download and verification command completed' "$TEMP/download-good.out"
+  set +e
+  run_model_download bad > "$TEMP/download-bad.out" 2>&1
+  rc=$?
+  set -e
+  [[ $rc == 120 ]]
+  grep -Fq 'fixture progress and error diagnostics' "$WORK/logs/$RUN_ID-download-bad.log"
+  grep -Fq 'failed (exit 120)' "$TEMP/download-bad.out"
+)
+printf 'PASS: file-backed model download output, streaming, exit code and retained diagnostics\n'

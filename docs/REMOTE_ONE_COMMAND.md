@@ -238,3 +238,15 @@ committed to source control.
 ### CUDA 12.4 runtime headers available in NVIDIA vs. conda-forge layouts
 
 NVIDIA's pinned CUDA 12.4.1 Conda packages install `cuda_runtime.h` in `$CONDA_PREFIX/include`, while conda-forge CUDA packages may use `$CONDA_PREFIX/targets/x86_64-linux/include`. Forge now detects either layout, avoiding unnecessary reinstalls on a fresh H200. When neither location has the header, it repairs the pinned 12.4.127 developer package and can force-reinstall only if necessary. The header path is still checked by nvcc and the C++ compiler before CUDA-extension builds. GPU and Godot runs remain unverified until executed on the node.
+
+### Model download exits without progress (including Python exit 120)
+
+Model acquisition now uses a separate ordinary node-side log for each model
+and unbuffered Python stdout/stderr. The foreground launcher streams that log
+over SSH and reports the exact model stage and exit code; the logs are also
+included in the normal results archive. Check the latest
+`~/trellis-forge/logs/tx-*-download-*.log` from a second SSH terminal. Python
+exit 120 can indicate a standard-stream flush error, but it is not definitive
+evidence of an SSH fault. A fresh node needs setup enabled until its model
+locks exist. The worker preserves already downloaded bytes and continues to
+require publisher hashes. No node address or credentials are stored in source.

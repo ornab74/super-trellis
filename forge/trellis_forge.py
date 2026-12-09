@@ -186,6 +186,7 @@ def secure_hf_download(root:Path, repo_id:str, *, approve:bool=False, allow_patt
     HfApi,snapshot_download,_=_hf_api()
     repo_key=repo_id.replace("/","--")
     dest=root/"models"/repo_key
+    print("[model] Resolving repository metadata: "+repo_id,file=sys.stderr,flush=True)
     info=HfApi().model_info(repo_id,files_metadata=True)
     revision=str(info.sha)
     if not re.fullmatch(r"[0-9a-f]{40}",revision):raise ValueError("unresolved HF revision")
@@ -194,8 +195,9 @@ def secure_hf_download(root:Path, repo_id:str, *, approve:bool=False, allow_patt
         frozen=read_json(lock,ceiling=20*1024*1024)
         if frozen["repo"]!=repo_id or frozen["revision"]!=revision:
             raise RuntimeError("model upstream revision changed; refusing to replace existing lock. Review and archive the lock before updating.")
-    snapshot_download(repo_id=repo_id,revision=revision,local_dir=str(dest),allow_patterns=allow_patterns,
-        local_dir_use_symlinks=False)
+    print("[model] Fetching pinned snapshot "+repo_id+" @ "+revision,file=sys.stderr,flush=True)
+    snapshot_download(repo_id=repo_id,revision=revision,local_dir=str(dest),allow_patterns=allow_patterns)
+    print("[model] Snapshot returned; checking publisher SHA-256 and local lock",file=sys.stderr,flush=True)
     # For LFS weights we verify SHA-256 directly against the remote publisher's
     # LFS metadata. Non-LFS files get an immutable local first-download lock.
     objects={}
@@ -206,6 +208,7 @@ def secure_hf_download(root:Path, repo_id:str, *, approve:bool=False, allow_patt
         p=dest/name
         if not p.exists():continue
         if p.is_symlink():raise RuntimeError("refusing symlinked model artifact: "+name)
+        print("[model] SHA-256: "+name+" ("+str(p.stat().st_size)+" bytes)",file=sys.stderr,flush=True)
         digest=sha256(p)
         meta=sibling.lfs
         expected=meta.get("sha256") if isinstance(meta,dict) else getattr(meta,"sha256",None)
