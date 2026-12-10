@@ -121,7 +121,7 @@ class Vault:
             state["nodes"]=([target]+[x for x in state["nodes"] if x!=target])[:40]
         state["settings"]=validate_settings(settings)
         if run is not None:
-            if run["mode"] not in MODES or not TARGET.fullmatch(run["target"]) or not 1<=len(run["prompt"])<=(12000 if run["mode"]=="agent" else 3000):
+            if run["mode"] not in MODES or not TARGET.fullmatch(run["target"]) or not 1<=len(run["prompt"])<=(12000 if run["mode"] in ("agent","world") else 3000):
                 raise ValueError("Invalid run history")
             row={"mode":run["mode"],"target":run["target"],"prompt":run["prompt"],
                  "settings":validate_settings(run["settings"]),"timestamp":str(run["timestamp"])[:64],

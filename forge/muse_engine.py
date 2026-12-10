@@ -14,6 +14,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import prompt_compiler
 
 CUDA_ARCHIVE = "cudart-llama-b12821-bin-ubuntu-cuda-12.8-x64.tar.gz"
 CUDA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b12821/" + CUDA_ARCHIVE
@@ -293,14 +294,14 @@ def blueprint_schema(caps, controllers):
     entity = obj({"id": string(48, pattern="^[a-z][a-z0-9_]*$"), "label": string(120),
         "controller": enum(controllers), "capabilities": array(enum(caps), 1, 12),
         "spawn": array(number(-3000, 3000), 3, 3), "size": array(number(.15, 30), 3, 3),
-        "visual_scale": array(number(.01, 150), 3, 3), "asset_prompt": string(300, 25),
+        "visual_scale": array(number(.01, 150), 3, 3), "asset_prompt": string(1250, 25),
         "description": string(200), "dialogue": string(200, 0),
         "controllable": {"type": "boolean"}, "collidable": {"type": "boolean"}})
     return obj({"title": string(160), "entities": array(entity, 3, 12),
         "objectives": array(obj({"action": enum(OBJECTIVES), "target": string(48, 0), "description": string(140)}), 2, 5)})
 
 
-BLUEPRINT_POLICY = """Act as a senior gameplay systems designer, environment artist, physics integrator and neural asset art director. Produce a specific small playable vertical slice from the user's brief and validated district plan. Design a coherent spatial experience rather than a list of random props: a clear start, meaningful nearby interactions, then movement toward a payoff. The existing Godot compiler is deterministic and does not execute generated scripts. Keep all positions in meters, Y up, objects grounded (aircraft may start above ground), distinct and within the starting district; leave traversable streets clear. Each object needs plausible collision dimensions [width,height,depth], a positive visual scale, and a stable lower-case ID. Include exactly one primary controllable actor, id player_asset, with the correct vehicle/aircraft/watercraft/character controller, usable movement capabilities and start near the center street. Other objects should be static interactables unless truly needed. Prioritize the first two important props with IDs a_... and b_... so the default 3-asset GPU budget generates the hero and high-value props first. A single neural asset is an isolated object, not an entire scene. Give every asset_prompt 25-300 characters describing silhouette, construction, materials, palette, distinctive details, real-world scale, full visible subject, and clean three-quarter studio framing; no captions, watermarks, scenery, or multi-object collage. Specify short descriptions and dialogue only when meaningful. COLLIDER LIMIT: every size component MUST be between 0.15 and 30 meters, inclusive. Large district skyscrapers belong to the cell generator, not individual collidable props; use a bounded entrance, sign, kiosk, or facade fragment for a landmark. A travel-distance objective MUST have target equal to the empty string, not a landmark ID. For example {"action":"reach","target":"","description":"Drive through the district to the next distance checkpoint"}. The runtime checks total distance > 55 times the one-based objective index. Use ONLY the allowed capability and controller enums. Do not promise skeletal rigging, advanced physics, damage simulation, swimming or other unsupported mechanics. Design 2-5 ordered objectives that the existing runtime can actually trigger: reach is cumulative travel distance, target empty; burnout requires a vehicle with burnout capability; attack/shoot require a controllable actor with the matching capability and a damageable static target. Other objectives use nearby static interaction targets with matching capabilities. The engine chooses the first matching action in this order: open, collect, pick_up, talk, activate, operate, toggle, use, inspect, damage, repair. Ensure that choice matches the objective, rather than asking the player to perform an unreachable action. Never fabricate real-world maps. Return one final JSON object conforming to the schema; no tools, scripts, paths, URLs, markdown, or prose outside JSON."""
+BLUEPRINT_POLICY = """Act as a senior gameplay systems designer, environment artist, physics integrator and neural asset art director. Produce a specific small playable vertical slice from the user's brief and validated district plan. Design a coherent spatial experience rather than a list of random props: a clear start, meaningful nearby interactions, then movement toward a payoff. The existing Godot compiler is deterministic and does not execute generated scripts. Keep all positions in meters, Y up, objects grounded (aircraft may start above ground), distinct and within the starting district; leave traversable streets clear. Each object needs plausible collision dimensions [width,height,depth], a positive visual scale, and a stable lower-case ID. Include exactly one primary controllable actor, id player_asset, with the correct vehicle/aircraft/watercraft/character controller, usable movement capabilities and start near the center street. Other objects should be static interactables unless truly needed. Prioritize the first two important props with IDs a_... and b_... so the default 3-asset GPU budget generates the hero and high-value props first. A single neural asset is an isolated object, not an entire scene. Give every asset_prompt 25-1250 characters describing silhouette, construction, materials, palette, distinctive details, real-world scale, full visible subject, and clean three-quarter studio framing; no captions, watermarks, scenery, or multi-object collage. Specify short descriptions and dialogue only when meaningful. COLLIDER LIMIT: every size component MUST be between 0.15 and 30 meters, inclusive. Large district skyscrapers belong to the cell generator, not individual collidable props; use a bounded entrance, sign, kiosk, or facade fragment for a landmark. A travel-distance objective MUST have target equal to the empty string, not a landmark ID. For example {"action":"reach","target":"","description":"Drive through the district to the next distance checkpoint"}. The runtime checks total distance > 55 times the one-based objective index. Use ONLY the allowed capability and controller enums. Do not promise skeletal rigging, advanced physics, damage simulation, swimming or other unsupported mechanics. Design 2-5 ordered objectives that the existing runtime can actually trigger: reach is cumulative travel distance, target empty; burnout requires a vehicle with burnout capability; attack/shoot require a controllable actor with the matching capability and a damageable static target. Other objectives use nearby static interaction targets with matching capabilities. The engine chooses the first matching action in this order: open, collect, pick_up, talk, activate, operate, toggle, use, inspect, damage, repair. Ensure that choice matches the objective, rather than asking the player to perform an unreachable action. Never fabricate real-world maps. Return one final JSON object conforming to the schema; no tools, scripts, paths, URLs, markdown, or prose outside JSON."""
 
 
 def check_schema(value, schema, path="$"):
@@ -424,6 +425,19 @@ def write_planning_audit(path, stage, attempts):
         Path(temp).unlink(missing_ok=True)
 
 
+def write_prompt_packet(path, packet):
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,temp=tempfile.mkstemp(dir=path.parent,prefix=".muse-prompt-")
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as out:
+            json.dump(packet,out,indent=2,ensure_ascii=False,allow_nan=False)
+            out.write("\n")
+        os.replace(temp,path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
 def strict_plan_json(content):
     def finite_float(raw):
         value = float(raw)
@@ -455,9 +469,19 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             return json.loads(raw)
     profile=profile or os.environ.get("TRELLIS_MUSE_PROFILE","fast")
     selected=PROFILES[profile]
+    policy,user,prompt_meta=prompt_compiler.compile_request(policy,user,schema,
+        stage=stage,profile=profile,context_window=selected["context"],
+        requested_completion=max(budget,selected["initial"]),image_count=len(images))
+    if audit_path is not None:
+        # Keep the exact compiled instructions and input digest. Raw user/log
+        # context is deliberately not duplicated by default.
+        path=Path(audit_path).with_suffix(".prompt.json")
+        packet={"metadata":prompt_meta,"system":policy}
+        if os.environ.get("TRELLIS_SAVE_PROMPT_INPUT")=="1":packet["input"]=user
+        write_prompt_packet(path,packet)
     # Reserve conservative space for system text, schema, template and images.
     # Byte count is intentionally an overestimate rather than a tokenizer promise.
-    overhead=len((policy+user+json.dumps(schema)).encode("utf-8"))+4096+4096*len(images)
+    overhead=len((policy+user+json.dumps(schema)).encode("utf-8"))+5120+4096*len(images)
     ceiling=min(selected["maximum"],selected["context"]-overhead)
     if ceiling<2048:raise ValueError("Planning request exceeds conservative context allowance; split into specialist stages")
     failure = ""
@@ -466,8 +490,9 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
     for attempt in range(3):
         limit = min(ceiling,max(budget,selected["initial"]) * (attempt + 1))
         record = {"attempt": attempt + 1, "completion_budget": limit,"profile":profile,
-                  "context":selected["context"],"thinking_budget":selected["thinking"],"image_count":len(images)}
-        content_text=user + ("\nRepair instruction: return a complete schema-valid final JSON object. Previous validation issue: " + failure if failure else "")
+                  "context":selected["context"],"thinking_budget":selected["thinking"],"image_count":len(images),
+                  "prompt":prompt_meta}
+        content_text=prompt_compiler.retry_packet(user,failure) if failure else user
         content=image_content(content_text,images) if images else content_text
         payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
             "max_tokens": limit, "stream": False,

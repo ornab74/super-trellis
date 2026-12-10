@@ -69,3 +69,7 @@ The existing repository-root GPL-3.0 license remains intact. The standalone Forg
 ## Production control and mesh mechanic
 
 The TUI now includes **P** (read-only evidence board), **M** (source topology inspection and bounded reconstruction), and **C** (Muse-supervised production refinement). G adds per-driver and per-light evidence and generated-surface UV/emission animation. See [Production control](docs/PRODUCTION_CONTROL.md) for supported mesh formats, explicit approval, workflow commands, limits and regression fixtures. The original generated world and source hero remain unchanged by mechanic/refinement derivatives.
+
+## Dynamic Muse prompt compiler
+
+Every live Muse request now passes through a versioned, task-aware prompt compiler with 21 category profiles and subject-specific subtypes. Agent Studio's Studio/Deep profiles add five checkpointed planning specialists for requirements, assembly, motion, material conditioning and acceptance. See [Dynamic prompt architecture](docs/DYNAMIC_PROMPTS.md) for stage routing, prompt audits, compatibility and limits.

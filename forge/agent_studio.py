@@ -20,6 +20,7 @@ import tempfile
 import time
 
 import agent_contract as contract
+import prompt_specialists as specialists
 
 MAX_REPAIRS=contract.REPAIR_LIMIT
 SOURCE=Path(__file__).resolve().parent
@@ -90,26 +91,57 @@ def planning(Forge,root,world,brief,budget,profile,engine):
     manifest_schema=contract.manifest_schema(engine,budget)
     manifest_path=folder/"manifest.json"
     manifest_semantic=lambda d:contract.validate_manifest(d,budget)
-    context=json.dumps({"brief":brief,"max_unique_visual_parts":budget,"categories":contract.CATEGORIES,
-        "supported_motion_drivers":contract.DRIVERS,"repair_budget":MAX_REPAIRS},ensure_ascii=False)
-    # One serving session for all specialist planning passes.
+    original_context={"brief":brief,"max_unique_visual_parts":budget,"categories":contract.CATEGORIES,
+        "supported_motion_drivers":contract.DRIVERS,"light_modes":contract.LIGHT_MODES,"repair_budget":MAX_REPAIRS}
+    rich=profile in ("studio","deep")
+    # Keep accepted manifests and finalized graphs immutable. New dossiers are
+    # checkpointed independently so a retry cannot erase accepted work.
     with server(Forge,root,profile):
+        requirements=None
+        if rich and (not manifest_path.exists() or (folder/"specialists/requirements.json").exists()):
+            requirements=specialists.requirements(Forge,engine,folder/"specialists",original_context,profile)
+        context={**original_context,"requirements_dossier":requirements}
         manifest=checkpoint(Forge,manifest_path,manifest_schema,engine,manifest_semantic,
-            lambda:engine.request_json(contract.DIRECTOR_POLICY,context,manifest_schema,
+            lambda:engine.request_json(contract.DIRECTOR_POLICY,json.dumps(context,ensure_ascii=False),manifest_schema,
                 stage="agent_production_director",profile=profile,budget=8192,timeout=1200,
                 semantic=manifest_semantic,audit_path=folder/"director-audit.json"))
         graphs={}
         for asset in manifest["objects"]:
+            aid=asset["id"]
             schema=contract.graph_schema(engine,asset["slots"])
             semantic=lambda d,a=asset:contract.validate_graph(d,a)
-            target=folder/"assets"/asset["id"]/"original-graph.json"
-            detail=json.dumps({"brief":brief,"art_direction":manifest["direction"],"asset":asset,
+            target=folder/"assets"/aid/"original-graph.json"
+            if target.exists():
+                data=read(Forge,target)
+                engine.check_schema(data,schema);semantic(data)
+                graphs[aid]=data
+                print("[Agent] Reusing validated "+aid+" graph; no prompt-driven cache invalidation",flush=True)
+                continue
+            detail={"brief":brief,"art_direction":manifest["direction"],"asset":asset,
                 "category_requirements":contract.CATEGORIES[asset["category"]],
-                "motion_drivers":contract.DRIVERS,"light_modes":contract.LIGHT_MODES},ensure_ascii=False)
-            graphs[asset["id"]]=checkpoint(Forge,target,schema,engine,semantic,
-                lambda a=asset,s=schema,v=semantic,d=detail:engine.request_json(
-                    contract.TECHNICAL_POLICY,d,s,stage="agent_technical_"+a["id"],profile=profile,
-                    budget=8192,timeout=1200,semantic=v,audit_path=target.with_name("planning-audit.json")))
+                "motion_drivers":contract.DRIVERS,"light_modes":contract.LIGHT_MODES}
+            def technical(context,path,audit):
+                return checkpoint(Forge,path,schema,engine,semantic,
+                    lambda:engine.request_json(contract.TECHNICAL_POLICY,json.dumps(context,ensure_ascii=False),
+                        schema,stage="agent_technical_"+aid,profile=profile,budget=8192,
+                        timeout=1200,semantic=semantic,audit_path=audit))
+            if not rich:
+                graphs[aid]=technical(detail,target,target.with_name("planning-audit.json"))
+                continue
+            storage=target.parent/"specialists"
+            design=specialists.assembly(Forge,engine,storage,detail,asset,profile)
+            motion=specialists.motion(Forge,engine,storage,{**detail,"assembly_dossier":design},asset,profile)
+            expanded={**detail,"assembly_dossier":design,"motion_dossier":motion}
+            draft=technical(expanded,storage/"draft-graph.json",target.with_name("planning-audit.json"))
+            lookdev=specialists.materials(Forge,engine,storage,{**expanded,"graph":draft},asset,draft,profile)
+            final=specialists.apply_materials(draft,lookdev)
+            engine.check_schema(final,schema);semantic(final)
+            specialists.acceptance(Forge,engine,storage,{**detail,"graph":final,
+                "assembly_risks":design["risks"],"motion_dependencies":motion["runtime_dependencies"],
+                "material_review":[{"id":v["id"],"review_focus":v["review_focus"]} for v in lookdev["visuals"]]},
+                asset,profile)
+            Forge.atomic_json(target,final)
+            graphs[aid]=final
     return manifest,graphs
 
 def reserve(Forge,journal,path,kind,maximum):
@@ -317,8 +349,20 @@ def render_lab(Forge,root,world,asset,graph,folder,frames):
     return result,images
 
 def review_asset(Forge,root,engine,asset,graph,view,render,images,folder):
-    context=json.dumps({"asset":asset,"graph":graph,"presentation":view,"runtime":render,
-        "available_repairs":contract.ADJUSTMENTS},ensure_ascii=False)
+    # Read the planned acceptance dossier as context, not as a passed test.
+    # Earlier jobs have no specialist directory and remain compatible.
+    asset_dir=folder.parent
+    agent_dir=asset_dir.parent.parent
+    acceptance=asset_dir/"specialists/acceptance.json"
+    manifest=agent_dir/"manifest.json"
+    identity_path=agent_dir/"identity.json"
+    data={"asset":asset,"graph":graph,"presentation":view,"runtime":render,
+        "available_repairs":contract.ADJUSTMENTS}
+    if acceptance.is_file():
+        data["planned_acceptance_dossier"]=read(Forge,acceptance).get("result")
+    if manifest.is_file():data["art_direction"]=read(Forge,manifest).get("direction")
+    if identity_path.is_file():data["brief"]=read(Forge,identity_path).get("brief")
+    context=json.dumps(data,ensure_ascii=False)
     schema=contract.review_schema(engine,graph)
     def semantic(proposal):
         if proposal["action"]=="accept" and not render.get("ok"):

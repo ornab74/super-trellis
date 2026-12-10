@@ -85,7 +85,7 @@ fi
 if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
 if [[ "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent/review mode requires --frames 30..180" >&2; exit 2; fi
 MAX_PROMPT=3000
-[[ "$MODE" != agent ]] || MAX_PROMPT=12000
+[[ "$MODE" != agent && "$MODE" != world ]] || MAX_PROMPT=12000
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || { echo "Prompt must be 1..$MAX_PROMPT chars" >&2; exit 2; }
 if [[ -n "$KEY" && ( ! -f "$KEY" || -L "$KEY" || "$KEY" =~ [[:space:]] ) ]]; then
   echo 'SSH key must be an existing ordinary file with no whitespace in its path' >&2; exit 2

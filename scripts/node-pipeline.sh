@@ -17,7 +17,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 MAX_PROMPT=3000
-[[ "$MODE" != agent ]] || MAX_PROMPT=12000
+[[ "$MODE" != agent && "$MODE" != world ]] || MAX_PROMPT=12000
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || exit 2
 
 WORK="$HOME/trellis-forge"; REPO="$HOME/super-trellis"
@@ -780,10 +780,8 @@ if [[ "$MODE" == assets ]]; then
   for ((i=1;i<=ASSETS;i++)); do
     idx="$(printf '%02d' "$i")"
     seed=$((41+i))
-    asset_prompt="$PROMPT"
-    if (( i>1 )); then
-      asset_prompt="$PROMPT; a distinct new shape and material variation number $i"
-    fi
+    asset_prompt="$(python "$REPO/forge/prompt_compiler.py" --image-brief="$PROMPT" --variation "$i")"
+    printf '%s\n' "$asset_prompt" > "$EXPORT/assets/asset-${idx}.prompt.txt"
     echo "Creating asset $i/$ASSETS: image conditioning then TRELLIS 3D"
     python "$FORGE" --home "$WORK" image-prompt --prompt "$asset_prompt" --seed "$seed" --approve
     [[ -s "$WORK/assets/prompt_reference.png" ]] || { echo 'FLUX reference image missing' >&2; exit 5; }

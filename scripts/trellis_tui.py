@@ -254,7 +254,7 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
     if not LAUNCHER.is_file():
         session.note = "Missing scripts/run-everything.sh in this checkout."
         return
-    limit=12000 if mode=="agent" else 3000
+    limit=12000 if mode in ("agent","world") else 3000
     if not 1 <= len(prompt) <= limit:
         session.note = f"Prompt must contain 1 to {limit} characters."
         return

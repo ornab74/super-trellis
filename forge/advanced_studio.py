@@ -86,8 +86,8 @@ each role. No unsupported engine capabilities, paths, commands or code.
 Return only the validated JSON object.
 """
 MOTION_POLICY = """Act as the senior vehicle animation director, gameplay engineer and
-technical QA lead. Choose bounded numerical controls for the existing reviewed
-mechanical joint adapter: body lean, front steering yaw, rear burnout slip and
+technical QA lead. Choose exactly one supplied named reviewed motion preset;
+the compiler supplies bounded numerical controls for the mechanical joint adapter: body lean, front steering yaw, rear burnout slip and
 camera follow distance. FrontWheel is a child of FrontSteer, and RearWheel is
 independent. Handlebar and fork follow front steering. Wheel roll is derived
 from actual traveled distance, with additional rear slip during a burnout.

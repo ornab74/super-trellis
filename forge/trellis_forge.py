@@ -31,6 +31,7 @@ import tempfile
 import time
 import urllib.request
 import zipfile
+import prompt_compiler
 
 VERSION = "18.0.0"
 # Verified publicly on 2026-12-09. Changing the source pin requires a new reviewed release.
@@ -448,10 +449,10 @@ def _muse_engine():
     return module
 
 
-def muse_plan(prompt:str,*,port:int=8000,timeout:int=300)->dict:
+def muse_plan(prompt:str,*,port:int=8000,timeout:int=300,audit_path:Path|None=None)->dict:
     engine=_muse_engine()
     proposal=engine.request_json(engine.PLAN_POLICY,prompt,engine.PLAN_SCHEMA,
-                                 stage="world_layout",port=port,budget=4096,timeout=max(timeout,300))
+                                 stage="world_layout",port=port,budget=4096,timeout=max(timeout,300),audit_path=audit_path)
     return validate_plan(proposal,prompt)
 
 def validate_plan(d:dict,prompt:str) -> dict:
@@ -481,11 +482,15 @@ def fallback_plan(prompt:str,seed:int=42) -> dict:
          "mission":"Burnout through the night, race to the illuminated checkpoint", "seed":seed},prompt)
 
 def create_world(root:Path,prompt:str,*,planner:str="deterministic",port:int=8000,seed:int=42) -> Path:
-    if not prompt.strip() or len(prompt)>4000:raise ValueError("provide a prompt between 1 and 4000 characters")
-    plan=muse_plan(prompt,port=port) if planner=="muse" else fallback_plan(prompt,seed)
+    if not prompt.strip() or len(prompt)>12000:raise ValueError("provide a prompt between 1 and 12000 characters")
+    audit_path=root/"logs"/("muse-world-layout-"+hashlib.sha256(prompt.encode()).hexdigest()[:16]+".json")
+    plan=muse_plan(prompt,port=port,audit_path=audit_path) if planner=="muse" else fallback_plan(prompt,seed)
     wname=safe_slug(plan["game_title"])
     base=root/"worlds"/wname
     base.mkdir(parents=True,exist_ok=True)
+    if planner=="muse":
+        for path in (audit_path,audit_path.with_suffix(".prompt.json")):
+            if path.is_file():shutil.copy2(path,base/path.name)
     size=plan["cell_size_m"]; radius=plan["blocks_radius"]
     cells=[]
     for x in range(-radius,radius+1):
@@ -565,7 +570,7 @@ def default_blueprint(prompt: str, plan: dict) -> dict:
                  "Player vehicle")
     main = {"id": "player_asset", "label": main_name, "controller": controller,
             "capabilities": caps, "spawn": [0.0, 0.0 if controller != "aircraft" else 8.0, 19.0],
-            "size": size, "visual_scale": [1.0, 1.0, 1.0], "asset_prompt": bounded_text(prompt, 240),
+            "size": size, "visual_scale": [1.0, 1.0, 1.0], "asset_prompt": prompt_compiler.image_brief(main_name+". Design intent: "+prompt,category=controller if controller in ("vehicle","aircraft","watercraft") else None,style=plan["world_style"],purpose="Primary controllable hero visual"),
             "controllable": True, "collidable": True, "description": main_name}
     items = [main]
     props = [
@@ -580,12 +585,12 @@ def default_blueprint(prompt: str, plan: dict) -> dict:
     for id_, label, pos, dims, abilities in props:
         items.append({"id": id_, "label": label, "controller": "static", "capabilities": abilities,
                       "spawn": pos, "size": dims, "visual_scale": [1,1,1], "controllable": False,
-                      "collidable": id_ not in {"street_vendor"}, "asset_prompt": label,
+                      "collidable": id_ not in {"street_vendor"}, "asset_prompt": prompt_compiler.image_brief(label,category={"garage_door":"building","neon_terminal":"electronics","street_vendor":"person","crate":"container","billboard_switch":"electronics","landing_beacon":"lighting"}[id_],style=plan["world_style"],purpose=", ".join(abilities)),
                       "dialogue": "The city is awake. Drive safely." if id_=="street_vendor" else ""})
     if any(w in word for w in ("halo", "shooter", "battle", "alien invasion", "combat")):
         items.append({"id": "enemy_01", "label": "Enemy training dummy", "controller":"static", "capabilities":
                       ["damage", "destroy", "inspect"], "spawn":[-1,0,-33], "size":[1,2,1],
-                      "controllable":False, "collidable":True, "asset_prompt":"sci-fi hostile robot training dummy"})
+                      "controllable":False, "collidable":True, "asset_prompt":prompt_compiler.image_brief("sci-fi hostile robot training dummy",category="machine",style=plan["world_style"],purpose="Damageable static training target")})
         objectives = [{"action":"collect", "target":"crate", "description":"Collect ammunition from the crate"},
                       {"action":"shoot", "target":"enemy_01", "description":"Neutralize the training target"},
                       {"action":"reach","target":"checkpoint","description":"Reach the extraction checkpoint"}]
@@ -637,7 +642,7 @@ def validate_blueprint(data: dict, prompt: str, plan: dict) -> dict:
         scale=vec("visual_scale",[1,1,1],0.01,150)
         items.append({"id":entity_id,"label":bounded_text(item.get("label",entity_id)),
             "controller":controller,"capabilities":caps,"spawn":spawn,"size":size,"visual_scale":scale,
-            "asset_prompt":bounded_text(item.get("asset_prompt",item.get("label",entity_id)),300),
+            "asset_prompt":bounded_text(item.get("asset_prompt",item.get("label",entity_id)),1250),
             "description":bounded_text(item.get("description",item.get("label",entity_id)),200),
             "dialogue":bounded_text(item.get("dialogue",""),200),
             "controllable":bool(item.get("controllable",False)) and controller!="static",
@@ -667,7 +672,7 @@ def validate_blueprint(data: dict, prompt: str, plan: dict) -> dict:
 
 def muse_blueprint(prompt:str,plan:dict,*,port:int=8000,timeout:int=300,audit_path:Path|None=None)->dict:
     engine=_muse_engine()
-    brief="User game brief: "+prompt[:3000]+"\nValidated district plan: "+json.dumps(plan,ensure_ascii=False)
+    brief=json.dumps({"brief":prompt[:12000],"plan":plan},ensure_ascii=False)
     proposal=engine.request_json(engine.BLUEPRINT_POLICY,brief,engine.blueprint_schema(IMPLEMENTED_CAPS,CONTROLLERS),
                                  stage="gameplay_blueprint",port=port,budget=8192,timeout=max(timeout,300),
                                  semantic=engine.blueprint_semantics,repair=engine.repair_blueprint,
@@ -2057,17 +2062,10 @@ def menu_blueprint(world_dir: Path) -> dict:
     world=read_json(world_dir/'world.json', ceiling=8*1024*1024)
     plan=world.get('plan', {})
     label=str(plan.get('game_title', plan.get('title','Untitled generated world')))[:120]
-    style=str(plan.get('world_style','neon_city'))
-    weather=str(plan.get('weather','rain'))
-    genre=str(plan.get('genre','racing'))
     roles=[]
     for role in NEURAL_MENU_ROLES:
-        roles.append({'role':role,'asset_prompt':(
-            'Premium sculptural interactive 3D user interface asset for a '+genre+' video game called '+label+'. '
-            'Art direction: '+style+', atmosphere '+weather+'. '+NEURAL_MENU_LABELS[role]+'. '
-            'Single isolated asset in a studio, three-quarter view, white background, photoreal materials, '
-            'coherent geometry, no text, no logos, no interface screenshots. '
-        )[:1600], 'glb':'res://assets/ui3d/'+role+'.glb',
+        roles.append({'role':role,'asset_prompt':prompt_compiler.menu_brief(role,plan),
+        'glb':'res://assets/ui3d/'+role+'.glb',
         'state':'PENDING_NEURAL_MODEL', 'preview':'explicit_procedural_3d_fallback'})
     return {'schema':'trellis-forge-neural-interface-v18',
         'world_title':label,'role_count':len(roles),'roles':roles,

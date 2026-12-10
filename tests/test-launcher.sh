@@ -466,3 +466,6 @@ run --mode agent --prompt "An articulated motorcycle and a street lamp" --assets
 
 python3 "$ROOT/tests/test_world_qa.py"
 run --mode review --prompt neon-burnout-midnight-times-square-adv-ultra --frames 90 --dry-run
+
+# Task-specific Muse prompt compiler, five planning agents and resume fixtures.
+python3 "$ROOT/tests/test_prompt_compiler.py"
