@@ -16,6 +16,8 @@ VERSION="forge-prompt-v3.0"
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
 STAGES={
+"nested_prompt_review":("Independent prompt quality engineer","prompt_architecture","Critique the actual authored prompt tree against the immutable downstream task.",
+"""Identify concrete blocking contradictions and useful advisory improvements. Select only the supplied existing repair targets, distinguish prompt quality from real production evidence, and return findings rather than executing the task. Do not require defects when the tree is adequate."""),
 "nested_prompt_plan":("Recursive prompt-program architect","prompt_architecture","Author a task-specific hierarchy of specialist prompts before the downstream request.",
 """The actual downstream policy, subject, input, schema, profile and resource bounds are supplied as data. Invent a distinct action, model type, role, objective and handoff for each layer; choose its parent and depth. The requested result is a prompt hierarchy, not the underlying asset or world design. The downstream schema and permitted operations are immutable."""),
 "nested_prompt_layer":("Independent generated-prompt author","prompt_architecture","Write detailed task-specific instructions for the assigned node in the generated tree.",
@@ -295,7 +297,7 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         available=context_window-overhead-2048
     if len(base.encode())>available:raise ValueError("Prompt packet exceeds conservative context allowance; split input into smaller stages")
     candidates=[]
-    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose"):
+    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review"):
         candidates.append(("evidence_and_truth",dict(COMMON)["evidence_and_truth"]))
     elif key!="agent_vision_probe":
         for name in categories:candidates.append(("category_"+name,CATEGORIES[name]))

@@ -486,8 +486,12 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
         tree,tree_meta=nested_prompt_studio.prepare(policy=policy,user=user,schema=schema,stage=stage,
             profile=profile,context_window=selected["context"],completion=max(budget,selected["initial"]),
             request=author,validate=check_schema,write=write_prompt_packet,audit_path=audit_path,
-            image_count=len(images),image_hashes=image_hashes,compiler_version=prompt_compiler.VERSION)
+            image_count=len(images),image_hashes=image_hashes,compiler_version=prompt_compiler.VERSION,
+            review=True)
         print(f"[PromptForge] {stage}: {tree_meta['layers']} authored layers, {tree_meta['characters']} characters, {tree_meta['new_authoring_calls']} new authoring passes",flush=True)
+        if tree_meta.get("prompt_review"):
+            review_meta=tree_meta["prompt_review"]
+            print(f"[PromptForge] Prompt review: {review_meta['initial_blockers']} initial blockers; {len(review_meta['repaired_layers'])} revised leaves; {review_meta['remaining_advisories']} advisories (not runtime acceptance)",flush=True)
     policy,user,prompt_meta=prompt_compiler.compile_request(policy,user,schema,
         stage=stage,profile=profile,context_window=selected["context"],
         requested_completion=max(budget,selected["initial"]),image_count=len(images),

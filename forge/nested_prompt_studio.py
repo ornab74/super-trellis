@@ -14,7 +14,8 @@ import re
 VERSION = "forge-nested-prompts-v1"
 IDENTIFIER = r"^[a-z][a-z0-9_]{0,31}$"
 EXCLUDED = {"agent_vision_probe", "district_cell"}
-META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose"}
+META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review"}
+REVIEW_VERSION = "forge-prompt-review-v1"
 RESERVED_TAGS = {
     "generated_prompt_tree", "root_layers", "layer", "child_layers", "instruction_sections",
     "version", "subject", "intent", "id", "parent", "action", "model_type", "role",
@@ -64,6 +65,34 @@ Give a precise handoff to the final worker; do not solve its task, change the
 asset count or output fields, add tools, claim an unrun test, or invent engine
 capabilities. The full tree will accompany your integration prompt, so do not
 repeat all of its text. Return only the requested synthesis JSON."""
+
+
+CRITIC = """Act as an independent prompt-program quality engineer, not the final
+asset designer. Inspect the original task, immutable downstream schema, actual
+generated hierarchy, authored instructions and integration. Find specific
+contradictions, missing mechanical or gameplay interfaces, wrong asset scope,
+unsupported capabilities, or acceptance criteria that cannot be observed.
+Compare the parent objectives with child guidance and the integration handoff.
+A blocking finding is a concrete defect that would materially prevent a correct
+downstream answer; advisory findings are useful but nonessential improvements.
+Do not invent defects to fill a quota. Return an empty findings list if there
+is no defect. Each finding must name a permitted repair target and state the
+specific defect and revision goal. Target an existing leaf only when changing
+its instruction body is sufficient; use @integration for an ordering or
+cross-layer clarification. Use @tree only for a structural or parent-layer
+defect that cannot be repaired without changing the approved hierarchy.
+Do not treat the review as proof of asset geometry, rendering, animation or
+physics. Never change the user's asset allocation, supported actions or schema.
+Return the specified JSON only."""
+
+
+def review_schema(leaves):
+    return obj({"findings": array(obj({
+        "target": enum(list(leaves) + ["@integration", "@tree"]),
+        "severity": enum(["blocking", "advisory"]),
+        "problem": string(600, 25),
+        "revision_goal": string(700, 25)}), 0, 8),
+        "summary": string(1200, 30)})
 
 
 def digest(value):
@@ -202,7 +231,8 @@ def render(plan, layers, composition):
 
 
 def prepare(*, policy, user, schema, stage, profile, context_window, completion,
-            request, validate, write, audit_path=None, image_count=0, image_hashes=(), compiler_version=""):
+            request, validate, write, audit_path=None, image_count=0, image_hashes=(), compiler_version="",
+            review=False):
     """Generate and checkpoint a new tree for the exact downstream inputs.
 
     request is the existing local Muse JSON worker with recursive authoring
@@ -217,6 +247,17 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                   "author": AUTHOR, "editor": EDITOR})
     folder = Path(audit_path).with_suffix(".nested") / key[:24] if audit_path else None
     calls = 0
+    # Preserve completed v3.0 trees byte-for-byte. New reviewed jobs pin their
+    # review workflow before any inference so interruption cannot change it.
+    layout_path = folder / "review-layout.json" if folder is not None else None
+    if layout_path is not None and layout_path.is_file():
+        if layout_path.stat().st_size > 4096 or json.loads(layout_path.read_text(encoding="utf-8")) != {"version": REVIEW_VERSION}:
+            raise RuntimeError("Unsupported nested prompt review layout")
+        review = True
+    elif folder is not None and (folder / "tree.json").is_file():
+        review = False
+    elif review and layout_path is not None:
+        write(layout_path, {"version": REVIEW_VERSION})
 
     def checkpoint(name, role, prompt, context, contract, semantic=None):
         nonlocal calls
@@ -268,13 +309,13 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             if not bounds["minimum_instruction_chars"] <= length <= bounds["instruction_chars"]:
                 raise ValueError("Layer instructions and sections violate their shared character budget")
             normalized = [" ".join(s["content"].lower().split()) for s in value["sections"]]
-            previous = {" ".join(s["content"].lower().split()) for v in layers.values() for s in v["sections"]}
+            previous = {" ".join(s["content"].lower().split()) for k, v in layers.items() if k != n["id"] for s in v["sections"]}
             if len(set(normalized)) != len(normalized) or set(normalized) & previous:
                 raise ValueError("Repeated section content; author unique task-specific guidance")
             # Include node metadata and structural overhead in the byte bound.
             if len(json.dumps({"node": n, "authored": value}, ensure_ascii=True).encode()) + 400 > bounds["layer_bytes"]:
                 raise ValueError("Authored layer exceeds its context byte allocation")
-            if any(value["instructions"].strip() == other["instructions"].strip() for other in layers.values()):
+            if any(value["instructions"].strip() == other["instructions"].strip() for k, other in layers.items() if k != n["id"]):
                 raise ValueError("Duplicate authored layer instructions")
         layers[node["id"]] = checkpoint("layer-" + node["id"], "nested_prompt_layer", AUTHOR,
                                          context, layer_schema(node, bounds), layer_check)
@@ -283,6 +324,76 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             raise ValueError("Composition exceeds its reserved context bytes")
     composition = checkpoint("composition", "nested_prompt_compose", EDITOR,
         {"task": task, "tree": plan, "authored_layers": layers}, COMPOSITION_SCHEMA, check_composition)
+    review_meta = None
+    if review:
+        # Parents and the hierarchy are immutable during refinement. Repairing
+        # leaves avoids invalidating already authored descendants; the editor
+        # then reconciles all changed interfaces with the entire original task.
+        parents = {node["parent"] for node in order}
+        leaves = [node["id"] for node in order if node["id"] not in parents]
+        contract = review_schema(leaves)
+        review_steps = 0
+
+        def run_review(number, previous_findings=(), revised_ids=()):
+            nonlocal review_steps
+            review_steps += 1
+            context = {"review_version": REVIEW_VERSION, "task": task, "tree": plan,
+                       "authored_layers": layers, "composition": composition,
+                       "repairable_leaf_ids": leaves, "round": number,
+                       "previous_blocking_findings": list(previous_findings),
+                       "revised_leaf_ids": list(revised_ids),
+                       "review_scope": "Prompt quality only; no runtime evidence is implied."}
+            return checkpoint(f"review-{number:02d}", "nested_prompt_review", CRITIC,
+                              context, contract)
+
+        initial = run_review(0)
+        blocking = [f for f in initial["findings"] if f["severity"] == "blocking"]
+        targets = list(dict.fromkeys(f["target"] for f in blocking))
+        budget = 2 if profile == "deep" else 1
+        selected = [target for target in targets if target in leaves]
+        # A known structural blocker cannot be repaired by changing leaf text.
+        if "@tree" in targets:
+            raise RuntimeError("PromptForge review blocked: hierarchy requires redesign; see review-00.json")
+        if len(selected) > budget:
+            raise RuntimeError("PromptForge review blocked: too many distinct leaf repairs for this profile; see review-00.json")
+        final = initial
+        if blocking:
+            for target in selected:
+                node = index[target]
+                context = {"review_version": REVIEW_VERSION, "task": task, "tree": plan,
+                           "assigned_node": node, "previous_layer": layers[target],
+                           "parent_guidance": layers.get(node["parent"]),
+                           "neighbor_handoffs": {k: v["handoff"] for k, v in layers.items() if k != target},
+                           "blocking_findings": [f for f in blocking if f["target"] == target],
+                           "reserved_section_tags": sorted(RESERVED_TAGS)}
+                def check_repair(value, n=node):
+                    layer_check(value, n)
+                    if value == layers[n["id"]]:
+                        raise ValueError("Repair did not change the rejected layer")
+                layers[target] = checkpoint("repair-" + target, "nested_prompt_layer",
+                    AUTHOR + "\nRevise the previous layer specifically to address the supplied blocking findings. "
+                    "Retain valid instructions and the assigned ID; do not alter the hierarchy.",
+                    context, layer_schema(node, bounds), check_repair)
+                review_steps += 1
+            composition = checkpoint("composition-revised", "nested_prompt_compose",
+                EDITOR + "\nResolve the specific blocking findings using the actual revised layers. "
+                "Do not conceal unresolved defects or claim any production test passed.",
+                {"review_version": REVIEW_VERSION, "task": task, "tree": plan,
+                 "authored_layers": layers, "previous_composition": composition,
+                 "blocking_findings": blocking}, COMPOSITION_SCHEMA, check_composition)
+            review_steps += 1
+            final = run_review(1, blocking, selected)
+            unresolved = [f for f in final["findings"] if f["severity"] == "blocking"]
+            if unresolved:
+                names = ", ".join(sorted({f["target"] for f in unresolved}))
+                raise RuntimeError("PromptForge review blocked after bounded repair: " + names +
+                                   "; see review-01.json")
+        review_meta = {"version": REVIEW_VERSION, "status": "reviewed",
+                       "initial_findings": len(initial["findings"]),
+                       "initial_blockers": len(blocking), "repaired_layers": selected,
+                       "remaining_advisories": len(final["findings"]),
+                       "review_sha256": digest(final), "additional_calls": review_steps,
+                       "scope": "model prompt review only; not asset acceptance"}
     packet = render(plan, layers, composition)
     if len(packet.encode("utf-8")) > bounds["tree_bytes"]:
         raise ValueError("Compiled nested prompt exceeds context allowance; no layer silently omitted")
@@ -291,6 +402,9 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
         "authoring_calls": len(order) + 2, "new_authoring_calls": calls,
         "characters": len(packet), "sha256": hashlib.sha256(packet.encode()).hexdigest(), "bounds": bounds}
     metadata["generated_sections"] = sum(len(v["sections"]) for v in layers.values())
+    if review_meta is not None:
+        metadata["prompt_review"] = review_meta
+        metadata["authoring_calls"] += review_meta["additional_calls"]
     if folder is not None:
         write(folder / "tree.json", {"metadata": metadata, "plan": plan, "layers": layers,
                                     "composition": composition, "compiled_tree": packet})

@@ -174,3 +174,36 @@ The existing fixed-role advanced runtime remains unchanged. This is not an arbit
 `advanced/reference-inputs/` records per-role requested prompts, reference image hashes and seeds. For new generation it also records the effective FLUX input; for older caches it explicitly labels the prompt as reconstructed from the verified key and does not invent a historical effective-prompt record. The advanced environment receipt includes the new dossier and input receipt hashes. CPU fixtures cover role routing, interruption recovery, inventory limits and unchanged cache prompt composition.
 
 The read-only Production Control Board (P) now displays separate planning gates for each role in a new advanced dossier pack. An accepted dossier does not increment mesh-generation or runtime-animation gates; those still require their own evidence. For historical plans with no per-role dossiers, the existing pack-level planning gate remains unchanged.
+
+
+## PromptForge v3.1 — bounded independent prompt review
+
+New Studio and Deep nested tasks now run an independent Muse prompt-quality
+review before the final production worker. The critic sees the original
+request and schema, the full generated tree, every authored layer and the
+integration instructions. It returns typed blocking or advisory findings,
+each with a concrete repair target and revision objective. These are model
+judgments about prompt quality, not runtime measurements.
+
+If no blocking issue exists, one extra review call is sufficient. Otherwise,
+Studio may revise one existing leaf and Deep may revise up to two. If more distinct leaves need repair than the profile allows, the request stops rather than pretending every blocker was fixed. The
+original hierarchy and parent instructions remain unchanged, so previously
+authored descendants cannot become stale. The integration editor then
+reconciles the entire revised program and an independent final review checks
+it again. A structural blocker or remaining blocking finding stops the
+downstream request with a clear error. Advisory findings do not trigger
+unbounded retries. All normal schema, identifier, duplication and byte
+limits still apply. The final asset worker has no new permissions.
+
+The existing nested audit directory stores review-layout.json,
+review-00.json, optional repair-<id>.json and composition-revised.json,
+and optional review-01.json. The tree.json metadata includes the review
+version, counts, revised IDs, final review hash and additional logical
+calls. An unresolved review does not publish tree.json; inspect the
+blocking findings and revise/split the input or choose Fast for a simpler
+production workflow. Completed legacy trees remain unchanged and new
+reviewed tasks resume their existing checkpoints. Fast is unchanged.
+The feature adds 1 to 5 logical model calls per new task (individual
+request retries remain bounded by the existing runtime). It does not prove
+mesh, rig, animation, or game acceptance. Offline tests simulate Muse;
+live GPU validation is required.

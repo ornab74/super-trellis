@@ -80,12 +80,12 @@ class FakeMuse:
         return value
 
 
-def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep"):
+def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep", review=False):
     return studio.prepare(policy="Return a single approved visual design JSON.", user=user,
         schema=studio.obj({"name": studio.string(120)}), stage="advanced_role_visual_bike_wheel",
         profile=profile, context_window=131072 if profile == "deep" else 65536,
         completion=32768 if profile == "deep" else 16384, request=fake, validate=validate,
-        write=write, audit_path=folder / "audit.json")
+        write=write, audit_path=folder / "audit.json", review=review)
 
 
 class Tests(unittest.TestCase):
@@ -173,6 +173,110 @@ class Tests(unittest.TestCase):
         self.assertFalse(studio.enabled("nested_prompt_layer", "deep", {"nested_prompt_layer"}))
         with self.assertRaises(ValueError):
             studio.limits("policy", "x" * 200000, {}, "deep", 131072, 32768, 0)
+
+
+class ReviewMuse(FakeMuse):
+    def __init__(self, *, block=False, persistent=False, structural=False, integration=False, many=False):
+        super().__init__()
+        self.block = block
+        self.persistent = persistent
+        self.structural = structural
+        self.integration = integration
+        self.many = many
+
+    def __call__(self, policy, user, schema, *, stage, semantic=None, **kwargs):
+        data = json.loads(user)
+        if stage == "nested_prompt_review":
+            self.calls.append((stage, data))
+            findings = []
+            if self.structural or (self.block and (data["round"] == 0 or self.persistent)):
+                targets = (["@tree"] if self.structural else ["@integration"] if self.integration
+                           else data["repairable_leaf_ids"] if self.many else data["repairable_leaf_ids"][:1])
+                for target in targets:
+                    findings.append({"target": target,
+                        "severity": "blocking", "problem": "The prompt omits a specific contact clearance check.",
+                        "revision_goal": "Require measurable clearance for the assigned contact interface."})
+            value = {"findings": findings, "summary": "Review the actual authored prompt and not the generated asset."}
+            validate(value, schema)
+            return value
+        if stage == "nested_prompt_layer" and "previous_layer" in data:
+            self.calls.append((stage, data))
+            value = copy.deepcopy(data["previous_layer"])
+            value["acceptance"] += " Require a measured contact clearance check."
+            validate(value, schema)
+            if semantic:
+                semantic(value)
+            return value
+        return super().__call__(policy, user, schema, stage=stage, semantic=semantic, **kwargs)
+
+
+class ReviewTests(unittest.TestCase):
+    def test_clean_tree_needs_only_one_review_and_resumes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = ReviewMuse()
+            folder = Path(temp)
+            packet, meta = prepare(fake, folder, review=True)
+            self.assertEqual(meta["prompt_review"]["additional_calls"], 1)
+            self.assertEqual(meta["prompt_review"]["repaired_layers"], [])
+            self.assertEqual(meta["authoring_calls"], 8)
+            same, resumed = prepare(fake, folder, review=True)
+            self.assertEqual(same, packet)
+            self.assertEqual(resumed["new_authoring_calls"], 0)
+
+    def test_blocker_revises_only_target_leaf_then_recomposes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = ReviewMuse(block=True)
+            folder = Path(temp)
+            packet, meta = prepare(fake, folder, review=True)
+            review = meta["prompt_review"]
+            self.assertEqual(review["initial_blockers"], 1)
+            self.assertEqual(len(review["repaired_layers"]), 1)
+            self.assertEqual(review["additional_calls"], 4)
+            self.assertIn("measured contact clearance check", packet)
+            self.assertEqual([s for s, _ in fake.calls[-4:]], [
+                "nested_prompt_review", "nested_prompt_layer",
+                "nested_prompt_compose", "nested_prompt_review"])
+            self.assertEqual(prepare(fake, folder, review=True)[0], packet)
+
+    def test_persistent_or_structural_blockers_never_publish_tree(self):
+        for fake in (ReviewMuse(block=True, persistent=True), ReviewMuse(structural=True)):
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                with self.assertRaisesRegex(RuntimeError, "review blocked"):
+                    prepare(fake, folder, review=True)
+                self.assertFalse(list(folder.rglob("tree.json")))
+                self.assertTrue(list(folder.rglob("review-00.json")))
+
+    def test_integration_only_repair_and_final_review_has_prior_findings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = ReviewMuse(block=True, integration=True)
+            _, meta = prepare(fake, Path(temp), review=True)
+            self.assertEqual(meta["prompt_review"]["repaired_layers"], [])
+            self.assertEqual(meta["prompt_review"]["additional_calls"], 3)
+            self.assertEqual(fake.calls[-1][1]["previous_blocking_findings"][0]["target"], "@integration")
+
+    def test_excessive_leaf_repairs_stop_before_any_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = ReviewMuse(block=True, many=True)
+            folder = Path(temp)
+            with self.assertRaisesRegex(RuntimeError, "too many distinct leaf repairs"):
+                prepare(fake, folder, review=True)
+            self.assertFalse(list(folder.rglob("repair-*.json")))
+            self.assertFalse(list(folder.rglob("tree.json")))
+
+    def test_review_targets_cannot_collide_with_generated_ids(self):
+        targets = studio.review_schema(["tree", "integration"])["properties"]["findings"]["items"]["properties"]["target"]["enum"]
+        self.assertEqual(set(targets), {"tree", "integration", "@tree", "@integration"})
+
+    def test_completed_legacy_tree_is_not_reauthored(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake = FakeMuse()
+            folder = Path(temp)
+            packet, _ = prepare(fake, folder)
+            same, meta = prepare(fake, folder, review=True)
+            self.assertEqual(same, packet)
+            self.assertEqual(meta["new_authoring_calls"], 0)
+            self.assertNotIn("prompt_review", meta)
 
 
 if __name__ == "__main__":
