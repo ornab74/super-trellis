@@ -1,5 +1,8 @@
 """Offline contracts for advanced production; does not claim GPU/Godot validation."""
 import sys
+import json
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"forge"))
@@ -48,6 +51,15 @@ class AdvancedTests(unittest.TestCase):
             self.assertTrue(.25<=values["steer_limit"]<=.6)
             self.assertTrue(3.<=values["burnout_slip"]<=10.)
             self.assertTrue(1.8<=values["camera_span"]<=2.2)
+
+    def test_finalized_legacy_plan_never_replans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);world=root/"worlds/demo"
+            expected=studio.reviewed_plan()
+            forge.atomic_json(world/"advanced/plan.json",{"schema":studio.SCHEMA,"planner":"muse","plan":expected})
+            with patch.object(forge,"_muse_engine",side_effect=AssertionError("Must not replan")):
+                actual=studio.plan(forge,root,world,"muse","ultra")
+            self.assertEqual(actual,expected)
 
 if __name__=="__main__":
     unittest.main()

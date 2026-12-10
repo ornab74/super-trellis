@@ -53,13 +53,16 @@ class CompilerTests(unittest.TestCase):
             "agent_vision_probe","agent_production_director","agent_technical","agent_qa",
             "mechanic_component_selection","mechanic_visual_review","world_visual_review",
             "production_supervisor","godot_repair","specialist_requirements","specialist_assembly",
-            "specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual"}
+            "specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual",
+            "advanced_role_visual","advanced_surface_visual"}
         self.assertEqual(set(pc.STAGES),expected)
         self.assertEqual(set(pc.CATEGORIES),set(contract.CATEGORIES))
         self.assertEqual(pc.canonical_stage("agent_technical_motorcycle"),"agent_technical")
         self.assertEqual(pc.canonical_stage("specialist_material_motorcycle"),"specialist_material")
         self.assertEqual(pc.canonical_stage("world_entity_visual_player_asset"),"world_entity_visual")
         self.assertEqual(pc.canonical_stage("world_menu_visual_portal"),"world_menu_visual")
+        self.assertEqual(pc.canonical_stage("advanced_role_visual_bike_wheel"),"advanced_role_visual")
+        self.assertEqual(pc.canonical_stage("advanced_surface_visual_asphalt"),"advanced_surface_visual")
 
     def test_subject_category_overrides_unrelated_world_words(self):
         bike,_,meta=compile_for("vehicle","Suzuki Hayabusa motorcycle","A city with an orca statue and a forest")

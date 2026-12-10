@@ -251,7 +251,32 @@ def world_board(ev,world,b,captures):
         all_models.append(b.add("world:entity:"+eid,"models",eid,"Bound neural entity",state,ev.relative(world/(eid+".asset.json")),(plan,)))
     if is_advanced:
         art=b.add("advanced:art","planning","project","Muse art direction","passed" if (ev.read(advanced/"plan.json") or accepted_audit(ev,advanced/"muse-art-audit.json")) else "pending",ev.relative(advanced/"muse-art-audit.json"),(plan,))
-        briefs=b.add("advanced:briefs","planning","project","Neural part briefs","passed" if (ev.read(advanced/"plan.json") or accepted_audit(ev,advanced/"muse-assets-audit.json")) else "pending",ev.relative(advanced/"muse-assets-audit.json"),(art,))
+        final_plan=ev.read(advanced/"plan.json")
+        approved={row.get("role"):row for row in (final_plan or {}).get("plan",{}).get("assets",{}).get("assets",[]) if isinstance(row,dict)}
+        role_folder=advanced/"role-dossiers"
+        dossier_identity=ev.read(role_folder/"identity.json")
+        per_role={}
+        if dossier_identity:
+            for role in ROLES+SURFACES:
+                file=role_folder/(role+".json")
+                dossier=ev.read(file)
+                value=(dossier or {}).get("result",{})
+                okay=(isinstance(value,dict) and value.get("role")==role
+                      and (dossier or {}).get("version")=="forge-advanced-dossiers-v1"
+                      and isinstance((dossier or {}).get("identity"),str)
+                      and bool(re.fullmatch(r"[0-9a-f]{64}",dossier["identity"]))
+                      and isinstance(value.get("production_spec"),str)
+                      and 150<=len(value["production_spec"])<=8000
+                      and isinstance(value.get("prompt"),str)
+                      and 100<=len(value["prompt"])<=1250
+                      and isinstance(value.get("acceptance_checks"),list)
+                      and len(value["acceptance_checks"])>=3)
+                if final_plan:
+                    okay=okay and role in approved and value["prompt"]==approved[role].get("prompt")
+                state="passed" if okay else ("failed" if file.is_file() else "pending")
+                per_role[role]=b.add("advanced:dossier:"+role,"planning",role,"Individual production dossier",state,ev.relative(file),(art,),
+                    "Validated planning checkpoint only; not a generated mesh or passed runtime test.")
+        briefs=b.add("advanced:briefs","planning","project","Neural part briefs","passed" if (final_plan or accepted_audit(ev,advanced/"muse-assets-audit.json") or (per_role and all(b.index[key]["state"]=="passed" for key in per_role.values()))) else "pending",ev.relative(role_folder/"index.json" if per_role else advanced/"muse-assets-audit.json"),tuple([art]+list(per_role.values())))
         motion=b.add("advanced:motion","planning","project","Reviewed motion preset","passed" if ev.read(advanced/"plan.json") else "pending",ev.relative(advanced/"plan.json"),(briefs,))
         for role in ROLES+SURFACES:
             state,evidence=role_state(ev,world,role,receipt,role in SURFACES)

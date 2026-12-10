@@ -108,3 +108,14 @@ python3 forge/prompt_compiler.py --preview-stage world_entity_visual_player_asse
 ```
 
 The preview is illustrative unless the actual stage policy and schema are supplied through `--policy-file` and `--schema-file`. Actual requests retain their exact compiled system prompt and schema in prompt audit sidecars. When constrained JSON decoding is unavailable, the reviewed schema is included in the textual fallback request and still validated locally.
+
+
+## Advanced environment role dossiers (v2.2)
+
+New Advanced Neural Demo jobs using Studio or Deep planning produce an independent dossier for each of the fixed ten mesh roles and two diffuse surfaces. Each dossier can contain up to 8,000 characters of production design plus fitting interfaces, acceptance tests, deferred requirements and a compact image brief. The compiler reserves space for the unchanged role requirement before FLUX conditioning. Source art direction, original world brief, neighboring role contracts and the selected generation settings are shared across the pack. Surface planning is explicitly separate from mesh planning.
+
+The existing fixed-role advanced runtime remains unchanged. This is not an arbitrary-world environment generator or new semantic mesh segmentation backend. Existing finalized `advanced/plan.json` and accepted legacy asset-planning audits take precedence and are reused; no existing neural generation keys are changed. New per-role plans are stored in `advanced/role-dossiers/` with immutable input identities. If interrupted, use the same Muse profile. Fast retains the single-pack planning stage.
+
+`advanced/reference-inputs/` records per-role requested prompts, reference image hashes and seeds. For new generation it also records the effective FLUX input; for older caches it explicitly labels the prompt as reconstructed from the verified key and does not invent a historical effective-prompt record. The advanced environment receipt includes the new dossier and input receipt hashes. CPU fixtures cover role routing, interruption recovery, inventory limits and unchanged cache prompt composition.
+
+The read-only Production Control Board (P) now displays separate planning gates for each role in a new advanced dossier pack. An accepted dossier does not increment mesh-generation or runtime-animation gates; those still require their own evidence. For historical plans with no per-role dossiers, the existing pack-level planning gate remains unchanged.

@@ -35,6 +35,27 @@ class ProductionBoardTests(unittest.TestCase):
             self.assertFalse(ev.match(p,digest))
             self.assertFalse(ev.match(Path(d)/".."/"outside",digest))
 
+    def test_live_role_dossier_progress_is_separate_from_mesh_generation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp);world=home/"worlds/fixture"
+            def write(path,data):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text(json.dumps(data))
+            write(world/"world.json",{"blueprint":{"entities":[{"id":"player_asset"}]}})
+            write(world/"advanced/identity.json",{"source":"demo"})
+            write(world/"advanced/muse-art-audit.json",{"attempts":[{"status":"accepted","accepted_proposal":{"direction":"test"}}]})
+            folder=world/"advanced/role-dossiers"
+            write(folder/"identity.json",{"identity":"a"*64})
+            write(folder/"tower.json",{"version":"forge-advanced-dossiers-v1","identity":"b"*64,
+                "result":{"role":"tower","production_spec":"x"*150,"prompt":"x"*100,
+                    "acceptance_checks":["Check form","Check material","Check fit"]}})
+            report=board.snapshot(home,"fixture")
+            rows={row["id"]:row for row in report["tasks"]}
+            self.assertEqual(rows["advanced:dossier:tower"]["state"],"passed")
+            self.assertEqual(rows["advanced:dossier:midrise"]["state"],"pending")
+            self.assertEqual(rows["advanced:role:tower"]["state"],"pending")
+            self.assertEqual(rows["advanced:briefs"]["state"],"pending")
+
 try:
     import numpy as np
     import scipy

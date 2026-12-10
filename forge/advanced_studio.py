@@ -13,6 +13,8 @@ import re
 import shutil
 import sys
 import tempfile
+import advanced_prompt_studio
+import prompt_compiler
 
 SCHEMA = "forge-advanced-v1"
 ROLES = {
@@ -175,7 +177,7 @@ def saved_stage(Forge, engine, path, schema, semantic=None):
         return None
     return None
 
-def plan(Forge, root, world, planner):
+def plan(Forge, root, world, planner, quality="quality"):
     path=world/"advanced"/"plan.json"
     if path.is_file():
         cached=Forge.read_json(path,ceiling=2*1024*1024)
@@ -188,8 +190,15 @@ def plan(Forge, root, world, planner):
     else:
         engine=Forge._muse_engine()
         original=Forge.read_json(world/"world.json",ceiling=8*1024*1024)
-        context=json.dumps({"plan":original["plan"],"blueprint":original["blueprint"],
-                            "mesh_roles":ROLES,"surface_roles":SURFACES},ensure_ascii=False)
+        brief_path=world/"prompt.txt"
+        brief=brief_path.read_text(encoding="utf-8") if brief_path.is_file() else original["plan"].get("mission","")
+        source={"brief":brief,"plan":original["plan"],"blueprint":original["blueprint"]}
+        selected_profile=os.environ.get("TRELLIS_MUSE_PROFILE","fast")
+        role_identity=world/"advanced/role-dossiers/identity.json"
+        if role_identity.is_file() and Forge.read_json(role_identity).get("profile")!=selected_profile:
+            raise ValueError("Resume advanced role planning using its original Muse profile")
+        context=json.dumps({**source,"quality":quality,"mesh_roles":ROLES,
+                            "surface_roles":SURFACES},ensure_ascii=False)
         art_schema=engine.obj({
             "direction":engine.string(2600,80),"materials":engine.string(1800,40),
             "lighting":engine.enum(LIGHTS),"constraints":engine.string(1600,40)})
@@ -210,9 +219,19 @@ def plan(Forge, root, world, planner):
                     stage="advanced_art_direction",budget=4096,timeout=360,audit_path=art_path)
             assets=saved_stage(Forge,engine,asset_path,asset_schema,exact_roles)
             if assets is None:
-                assets=engine.request_json(ASSET_POLICY,context+"\nART DIRECTION:\n"+json.dumps(art),
-                    asset_schema,stage="advanced_asset_director",budget=8192,timeout=600,
-                    semantic=exact_roles,audit_path=asset_path)
+                cache=world/"advanced/cache"
+                if cache.is_dir() and any((p/"receipt.json").is_file() for p in cache.iterdir() if p.is_dir()):
+                    raise RuntimeError("Existing generated assets have no accepted plan; refusing to change their prompt identities")
+                if selected_profile in ("studio","deep"):
+                    assets=advanced_prompt_studio.prepare(Forge,engine,world,source,art,ROLES,SURFACES,
+                        quality=quality,profile=selected_profile,
+                        generation_profiles={role:list(profile(role,quality)) for role in ROLES})
+                    engine.check_schema(assets,asset_schema)
+                    exact_roles(assets)
+                else:
+                    assets=engine.request_json(ASSET_POLICY,context+"\nART DIRECTION:\n"+json.dumps(art),
+                        asset_schema,stage="advanced_asset_director",budget=8192,timeout=600,
+                        semantic=exact_roles,audit_path=asset_path)
             chosen=saved_stage(Forge,engine,motion_path,motion_schema)
             source="muse_preset"
             if chosen is None:
@@ -289,6 +308,30 @@ def validate_receipt(Forge, raw, reference, receipt, role, quality):
         raise RuntimeError("GLB validation failed for "+role)
     return audit
 
+def reference_input(Forge,world,role,prompt,reference,receipt,*,surface=False,new_generation=False):
+    # Do not alter old generation receipts or hash keys. For older caches,
+    # the requested prompt can be reconstructed from the verified plan/key;
+    # the historical effective runner text was not captured at generation.
+    if receipt["key"]["prompt_sha256"]!=hashlib.sha256(prompt.encode()).hexdigest():
+        raise RuntimeError("Reference input prompt hash mismatch")
+    ref_hash=Forge.sha256(reference)
+    expected=receipt["source_sha256"] if surface else receipt["reference_sha256"]
+    if ref_hash!=expected:
+        raise RuntimeError("Reference input image hash mismatch")
+    path=world/"advanced/reference-inputs"/(role+".json")
+    record={"role":role,"reference":reference.relative_to(world).as_posix(),"reference_sha256":ref_hash,
+        "requested_prompt":prompt,"prompt_sha256":receipt["key"]["prompt_sha256"],
+        "seed":receipt["key"]["seed"],"surface":surface,
+        "capture_status":"recorded_at_generation" if new_generation else "reconstructed_from_verified_cache_key",
+        "effective_flux_prompt":prompt_compiler.effective_flux_prompt(prompt,surface) if new_generation else None}
+    if path.is_file():
+        saved=Forge.read_json(path)
+        for key in ("role","reference","reference_sha256","requested_prompt","prompt_sha256","seed","surface"):
+            if saved.get(key)!=record[key]:raise RuntimeError("Existing reference input evidence differs: "+role)
+        return
+    Forge.atomic_json(path,record)
+
+
 def generate_mesh(Forge,root,world,role,prompt,quality):
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}",role):
         raise ValueError("Bad asset role")
@@ -298,7 +341,8 @@ def generate_mesh(Forge,root,world,role,prompt,quality):
     target.parent.mkdir(parents=True,exist_ok=True)
     key={"schema":SCHEMA,"role":role,"prompt_sha256":hashlib.sha256(prompt.encode()).hexdigest(),
          "quality":quality,"profile":list(profile(role,quality)),"seed":role_seed(role)}
-    if cache.exists():
+    reused=cache.exists()
+    if reused:
         rec=Forge.read_json(cache/"receipt.json")
         if rec.get("key")!=key:
             raise RuntimeError("Cached asset identity changed: "+role)
@@ -327,6 +371,7 @@ def generate_mesh(Forge,root,world,role,prompt,quality):
                  "triangles":audit["triangle_count"],"engine_bytes":engine.stat().st_size,"conversion":conversion}
             Forge.atomic_json(stage/"receipt.json",rec)
             os.replace(stage,cache)
+    reference_input(Forge,world,role,prompt,cache/"reference.png",rec,new_generation=not reused)
     # The published project asset is copied from the verified per-role checkpoint.
     if target.is_symlink():raise ValueError("Unexpected destination symlink")
     temporary=target.with_suffix(".partial")
@@ -342,7 +387,8 @@ def generate_surface(Forge,root,world,role,prompt):
     target=world/"godot"/"assets"/"environment"/(role+".png")
     target.parent.mkdir(parents=True,exist_ok=True)
     key={"schema":SCHEMA,"role":role,"prompt_sha256":hashlib.sha256(prompt.encode()).hexdigest(),"seed":role_seed(role)}
-    if cache.exists():
+    reused=cache.exists()
+    if reused:
         rec=Forge.read_json(cache/"receipt.json")
         if rec.get("key")!=key or Forge.sha256(cache/"source.png")!=rec["source_sha256"] or Forge.sha256(cache/"tile.png")!=rec["tile_sha256"]:
             raise RuntimeError("Cached material mismatch: "+role)
@@ -366,6 +412,7 @@ def generate_surface(Forge,root,world,role,prompt):
                  "dimensions":[2*w,2*h],"source":"FLUX-generated diffuse color, mirror-repeat tile; roughness is engine-authored"}
             Forge.atomic_json(stage/"receipt.json",rec)
             os.replace(stage,cache)
+    reference_input(Forge,world,role,prompt,cache/"source.png",rec,surface=True,new_generation=not reused)
     if target.is_symlink():raise ValueError("Unexpected material destination symlink")
     shutil.copy2(cache/"tile.png",target)
     if Forge.sha256(target)!=rec["tile_sha256"]:raise RuntimeError("Material copy mismatch")
@@ -417,6 +464,9 @@ def finish_world(Forge,world,identity,plan_data,meshes,surfaces,filled):
     Forge.atomic_json(project/"forge_manifest.json",manifest)
     result={"schema":SCHEMA,"identity":identity,"meshes":meshes,"surfaces":surfaces,"filled_entities":filled,
             "status":"neural_assets_verified_pending_render","limitations":doc["advanced_environment"]["limitation"]}
+    dossier=world/"advanced/role-dossiers/index.json"
+    if dossier.is_file():result["role_dossier_index"]={"path":dossier.relative_to(world).as_posix(),"sha256":Forge.sha256(dossier)}
+    result["reference_input_receipts"]={p.stem:Forge.sha256(p) for p in sorted((world/"advanced/reference-inputs").glob("*.json"))}
     Forge.atomic_json(world/"advanced"/"environment-receipt.json",result)
     # Keep the original generation receipt as baseline evidence, not as a
     # claim that the advanced project has already rendered.
@@ -470,16 +520,16 @@ def build(Forge,root,slug,quality,planner,*,approve=False):
     if validation.get("status")!="passed":
         raise RuntimeError("Advanced Godot preflight failed; inspect godot-import.log before generation")
     print("[advanced] Stage 1/5: art, asset and animation planning",flush=True)
-    data=plan(Forge,root,world,planner)
+    data=plan(Forge,root,world,planner,quality)
     briefs={x["role"]:x["prompt"] for x in data["assets"]["assets"]}
     print("[advanced] Stage 2/5: neural asset library",flush=True)
     meshes=[]
     for i,(role,requirement) in enumerate(ROLES.items(),1):
         print(f"[advanced] Mesh {i}/{len(ROLES)}: {role}",flush=True)
         # Fixed role requirement comes first, before the bounded Muse art brief.
-        meshes.append(generate_mesh(Forge,root,world,role,(requirement+" "+briefs[role])[:1400],quality))
+        meshes.append(generate_mesh(Forge,root,world,role,advanced_prompt_studio.compose_prompt(requirement,briefs[role]),quality))
     print("[advanced] Stage 3/5: generated road and sidewalk materials",flush=True)
-    surfaces=[generate_surface(Forge,root,world,role,(requirement+" "+briefs[role])[:1400])
+    surfaces=[generate_surface(Forge,root,world,role,advanced_prompt_studio.compose_prompt(requirement,briefs[role]))
               for role,requirement in SURFACES.items()]
     print("[advanced] Stage 4/5: fill missing original world assets and compile",flush=True)
     blueprint=Forge.read_json(world/"blueprint.json",ceiling=3*1024*1024)
