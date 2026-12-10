@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 
-VERSION="forge-prompt-v2.0"
+VERSION="forge-prompt-v2.1"
 
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
@@ -56,6 +56,10 @@ STAGES={
 """For each meaningful interaction identify the actuator or joint, parent, local axis, rest pose, input trigger, expected visual result, state transition, collision or deformation dependency and verification method. Differentiate wheel roll, steering, hinged rotation, translation, sway, flapping, bobbing, UV scroll, emission pulse and light-state changes. For animals and humanoids identify the required skeletal and deformation semantics without falsely claiming that a rigid compiler supplies them. For a static object describe why no animation is needed. Identify real gameplay bindings or physics tests that are beyond the preview lab. Keep the proposed motion feasible for the actual category and approved parts; do not add an unsupported driver, executable script or extra visual budget."""),
 "specialist_material":("Material, reference and image-conditioning director","asset","Refine each existing graph visual into a coherent production specification and compact FLUX brief.",
 """Read the exact existing mesh IDs, kind, label, component roles, dimensions and art direction. For each mesh specify material vocabulary, surface construction, scale, shape, silhouette, important edges and openings, exclusions, connection surfaces and clean reference framing. For a material image specify orthographic tile intent, physical texture scale and diffuse-only illumination; no object or perspective. Keep shared components visually consistent and preserve graph identity and moving-part separation. Produce a long look-development specification separately from the concise image prompt. Put the essential subject, exclusions and geometry first in the compact prompt; then distinctive shape, finish and framing. Avoid inflated lists of synonyms, unrelated game scenery, baked lettering and contradictions. Return each existing visual exactly once, with the same ID and kind. Do not add, remove or rename a mesh, change dimensions or assign a new driver. Image generation uses a bounded conditioning input, so use the requested character limit rather than attempting to pass the full production dossier to FLUX."""),
+"world_entity_visual":("World entity art and production architect","asset","Create the complete production dossier and compact visual prompt for one already allocated world entity.",
+"""Use the exact approved entity ID, label, controller, collision dimensions, capabilities, initial visual description and world plan. Determine the subject's recognizable design, physical silhouette, material vocabulary, intended camera distance, orientation and complete neutral reference appearance. A model must look like the requested object rather than a scene containing it. Consider what interfaces would be needed for interaction, animation, attachment and collision, but preserve the actual existing controller and dimension contract. Explicitly distinguish the current whole visual GLB from future independent components: a motorcycle can have visible wheel and fork geometry without yet having separable axles; a character can have correct anatomy without skinning; a building exterior is not an accessible interior. Do not generate a multipart graph in this stage. Keep the extensive design rationale in the production specification, and make the short conditioning prompt a precise single isolated object description with essential geometry first. Identify specific observable acceptance checks and deferred requirements, including scale and orientation after engine import. Do not allocate additional assets or assert tests have passed."""),
+"world_menu_visual":("Game-specific spatial interface art director","asset","Design one selected 3D interface role from the actual game's identity and theme.",
+"""Design the requested portal, selector or emblem as a coherent physical artifact in the world-space interface. Derive its proportions, silhouette, style, motifs, finish and recognizable identity from this particular game's setting, mood, protagonist and interaction goals, not from a generic science-fiction menu. A portal must preserve a readable central opening and coherent structural support. A selector must present a clear readable visual element suited to existing engine-authored movement. An emblem must communicate the game's theme without baked lettering or a flat screenshot. Respect the role assigned by the current menu compiler: do not add unsupported controls or extra geometry requests. Plan readable spacing, camera-facing orientation and visual separation from authored labels. Describe material, wear, emission intent and color without claiming a generated light or functional rig. Use the compact prompt for a single complete isolated reference subject, not a scene with several menu pieces. List actual post-import checks for framing, contrast, readability and motion requirements that need runtime proof."""),
 "specialist_acceptance":("Acceptance-test and evidence architect","asset","Design asset-specific evidence checks before generation and rendering.",
 """For each planned part, rig driver, light and meaningful interaction determine what would count as acceptance, what evidence is required and what could invalidate it. Separate exact artifact hashes and structural checks from image-based inspection, measured runtime motion, manual controls, collision, performance and unsupported deformation. Propose checks matched to the actual category: wheel axles and steering linkage, door clearance, animated surface state, animal anatomy, architectural entrances or texture seams as appropriate. Identify severe blockers before cosmetic polish. The current lab can render images and exercise reviewed drivers but cannot validate every game system. Do not claim a test has run, report a completion percentage or grant final acceptance. Provide concise observable checks and explicit unresolved requirements that the visual reviewer can use to avoid overclaiming."""),
 }
@@ -100,6 +104,8 @@ REVIEW_STAGES={"advanced_technical_qa","agent_qa","mechanic_component_selection"
 def canonical_stage(stage):
     if stage.startswith("agent_technical_"):return "agent_technical"
     if stage.startswith("agent_qa_"):return "agent_qa"
+    if stage.startswith("world_entity_visual_"):return "world_entity_visual"
+    if stage.startswith("world_menu_visual_"):return "world_menu_visual"
     for name in ("specialist_assembly","specialist_motion","specialist_material","specialist_acceptance"):
         if stage.startswith(name+"_"):return name
     if stage=="world":return "world_layout"
@@ -282,7 +288,7 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         candidates.append(("evidence_and_truth",dict(COMMON)["evidence_and_truth"]))
     # Additional deep passes get specific interface and validation checklists.
     # These are optional production detail, never mandatory padding.
-    if profile in ("studio","deep") and key in ("agent_technical","specialist_assembly","specialist_motion","specialist_material","specialist_acceptance"):
+    if profile in ("studio","deep") and key in ("agent_technical","specialist_assembly","specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual"):
         candidates.extend((
             ("interface_ledger", """Before choosing a part or driver, reconcile its interfaces with adjacent geometry. Account for the mating surface, rest alignment, parent transform, visual center, extent and axis, clearance across the intended motion range, and whether the same source visual is shared by multiple instances. For an independently moving part, check that the visible shape is not also baked into its parent visual. For a joint without geometry, require a meaningful descendant. For a light, distinguish the actual emitter from its housing and the surface that should visibly respond. For an animated material, identify the exact surface and property, the initial and changed values, and the expected observable result. Plan the artifact identity and dependency order: source brief, generated reference, model receipt, component placement, runtime scene, capture, review and targeted correction. A change in an upstream dependency invalidates only the evidence that relies on it; preserve all unrelated accepted work. If an attachment cannot be expressed with the available graph fields, record the required capability as deferred rather than inventing fields."""),
             ("functional_acceptance_matrix", """Make the acceptance thinking asset-specific rather than a generic quality checklist. For each important model or component, ask whether its silhouette, material, orientation, scale and rest fit are visible and coherent. For each rig driver identify a specific independent transform or material-property change that can be measured, and the visual consequence that a screenshot sequence should show. For every light identify its intended visible state, position and direction, plus the evidence of an actual transition when one is supported. For gameplay interactions identify the initiating input, resulting state and success/failure feedback, while distinguishing a lab exercise from real game-controller integration. For complex living subjects, record the missing skeleton, skinning or deformation requirements and a future validation condition. For static props, mark unnecessary animation as not applicable rather than inventing moving parts. Prefer tests with clear observable expected outcomes and explicit evidence sources. Never mark an unresolved requirement complete simply because the corresponding model was generated.""")))
@@ -335,6 +341,12 @@ STYLE={
 "coastal":"Coastal material vocabulary, weather-resistant finishes, restrained salt-weathered detail appropriate to the object.",
 "forest":"Organic natural material vocabulary, restrained earthy colors and plausible texture appropriate to the requested object."
 }
+FLUX_SUFFIX=", isolated full subject, photoreal studio reference, 3/4 view, coherent shape, plain white background, no text"
+
+def effective_flux_prompt(prompt, surface=False):
+    # Must match the existing isolated FLUX subprocess's conditioning contract.
+    return prompt[:1400] if surface else prompt[:1400]+FLUX_SUFFIX
+
 def image_brief(subject,*,category=None,style="",purpose="",variation=1):
     clean=lambda x,n:" ".join(str(x).split())[:n]
     subject=clean(subject,700)
@@ -366,9 +378,45 @@ def menu_brief(role,plan):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--image-brief",required=True)
+    action=p.add_mutually_exclusive_group(required=True)
+    action.add_argument("--image-brief")
+    action.add_argument("--preview-stage")
+    action.add_argument("--list-stages",action="store_true")
     p.add_argument("--variation",type=int,default=1)
+    p.add_argument("--category",choices=sorted(CATEGORIES),default=None)
+    p.add_argument("--subject",default="Requested asset")
+    p.add_argument("--game-brief",default="")
+    p.add_argument("--style",default="")
+    p.add_argument("--profile",choices=("fast","studio","deep"),default="deep")
+    p.add_argument("--context-file")
+    p.add_argument("--schema-file")
+    p.add_argument("--policy-file")
     a=p.parse_args()
-    if not 1<=a.variation<=18:raise ValueError("Invalid visual variant")
-    print(image_brief(a.image_brief,variation=a.variation))
+    if a.list_stages:
+        print("\n".join(sorted(STAGES)))
+        return
+    if a.image_brief is not None:
+        if not 1<=a.variation<=18:raise ValueError("Invalid visual variant")
+        print(image_brief(a.image_brief,category=a.category,style=a.style,variation=a.variation))
+        return
+    key=canonical_stage(a.preview_stage)
+    if key not in STAGES:raise ValueError("Unknown prompt stage")
+    from pathlib import Path
+    def read(path):
+        return Path(path).read_text(encoding="utf-8")
+    context=json.loads(read(a.context_file)) if a.context_file else {
+        "brief":a.game_brief,"asset":{"id":"preview_asset","label":a.subject,
+            "category":a.category or "other","purpose":a.game_brief},
+        "plan":{"world_style":a.style}}
+    schema=json.loads(read(a.schema_file)) if a.schema_file else {"type":"object","properties":{
+        "design_summary":{"type":"string","maxLength":8000},"requirements":{"type":"array","items":{"type":"string"}}},
+        "required":["design_summary","requirements"],"additionalProperties":False}
+    policy=read(a.policy_file) if a.policy_file else "Preview-only design contract. Use the supplied illustrative schema; live generation uses its actual reviewed stage contract."
+    limits={"fast":(32768,8192),"studio":(65536,16384),"deep":(131072,32768)}
+    window,completion=limits[a.profile]
+    system,user,meta=compile_request(policy,json.dumps(context,ensure_ascii=False),schema,stage=a.preview_stage,
+        profile=a.profile,context_window=window,requested_completion=completion)
+    print(json.dumps({"preview_only":True,"live_contract_supplied":bool(a.schema_file and a.policy_file),
+        "metadata":meta,"system":system,"input":user,"schema":schema},indent=2,ensure_ascii=False))
+
 if __name__=="__main__":main()

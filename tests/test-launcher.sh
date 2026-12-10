@@ -469,3 +469,6 @@ run --mode review --prompt neon-burnout-midnight-times-square-adv-ultra --frames
 
 # Task-specific Muse prompt compiler, five planning agents and resume fixtures.
 python3 "$ROOT/tests/test_prompt_compiler.py"
+
+# Offline world-visual planning checkpoint and routing tests.
+python3 "$ROOT/tests/test_world_prompt_studio.py"

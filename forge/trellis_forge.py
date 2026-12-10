@@ -1337,35 +1337,75 @@ def parse_glb_bounds(path: Path) -> dict:
 
 
 # --------- local CLI / single-shot orchestrator ---------
+def record_reference_prompt(world_dir:Path,visual_id:str,conditioning:str|None,reference:Path,seed:int)->None:
+    if not re.fullmatch(r"(?:entity|menu)_[a-z][a-z0-9_]{0,47}",visual_id):
+        raise ValueError("Invalid reference visual ID")
+    world_dir=world_dir.resolve()
+    relative=reference.resolve().relative_to(world_dir).as_posix()
+    atomic_json(world_dir/"prompt-dossiers"/"inputs"/(visual_id+".json"),{
+        "visual_id":visual_id,"state":"reference_ready",
+        "reference_source":"provided_image" if conditioning is None else "flux",
+        "requested_prompt":conditioning,
+        "effective_flux_prompt":None if conditioning is None else prompt_compiler.effective_flux_prompt(conditioning),
+        "reference":relative,"reference_sha256":sha256(reference),"trellis_seed":seed,
+        "flux_seed":None if conditioning is None else seed,
+        "limitation":"Reference input evidence, not mesh generation or animation acceptance."})
+
+
 def create_and_bake(root:Path,prompt:str,*,planner:str="deterministic",seed:int=42,
                     image:Path|None=None,run_assets:bool=False,asset_count:int=1,
                     approve:bool=False,quality:str="quality",capture:int=0,
-                    live_cells:bool=False,render_width:int=1600,render_height:int=900) -> dict:
+                    live_cells:bool=False,render_width:int=1600,render_height:int=900,
+                    plan_menu_assets:bool=False) -> dict:
     directories(root)
     profile={"draft":(512,1024,100000),"quality":(1024,2048,300000),"ultra":(1536,4096,500000)}
     if quality not in profile:raise ValueError("quality must be draft quality ultra")
+    if (run_assets or plan_menu_assets) and not approve:
+        raise PermissionError("Model generation is expensive; require --approve to run")
+    if run_assets and not 1<=asset_count<=18:raise ValueError("asset count out of bounds")
     result_dir=build_game(root,prompt,planner=planner,seed=seed,live_cells=live_cells)
     planned=read_json(result_dir/"blueprint.json")
     outcome={"world":str(result_dir),"project":str(result_dir/"godot"),"assets":[],
         "source":"true_model_only_when_generation_receipt_present","quality_preset":quality,
         "planner":planner,"generation_status":"placeholder_assets_until_neural_generation_completes"}
+    entities=sorted(planned["entities"],key=lambda item:(not item["controllable"],item["id"]))[:asset_count] if run_assets else []
+    entity_prompts={}
+    muse_profile=os.environ.get("TRELLIS_MUSE_PROFILE","fast")
+    if planner=="muse" and muse_profile in ("studio","deep") and (entities or plan_menu_assets):
+        import world_prompt_studio
+        menu=read_json(result_dir/"menus/neural_interface.json")["roles"] if plan_menu_assets else []
+        design=world_prompt_studio.prepare(sys.modules[__name__],_muse_engine(),prompt_compiler,result_dir,
+            prompt,read_json(result_dir/"world.json",ceiling=8*1024*1024)["plan"],entities,menu,
+            quality=quality,profile=muse_profile,first_reference=image is not None)
+        entity_prompts=design["entity_prompts"]
+        outcome["menu_prompt_overrides"]=design["menu_prompts"]
+        outcome["prompt_dossier_index"]=design["index"]
     if run_assets:
-        if not approve:raise PermissionError("Model generation is expensive; require --approve to run")
-        if not 1<=asset_count<=18:raise ValueError("asset count out of bounds")
         if (root/"jobs/muse.pid.json").exists():
             # Avoid claiming concurrent 17 GB Muse and TRELLIS will fit on 24-48GB.
             muse_stop(root)
         dims=profile[quality]
-        entities=sorted(planned["entities"],key=lambda item:(not item["controllable"],item["id"]))[:asset_count]
         for index,entity in enumerate(entities):
+            visual_id=entity["id"]
+            conditioning=None
             if image is not None and index==0:
                 reference=image
             else:
-                reference=image_from_prompt(root,entity["asset_prompt"],approve=True,seed=seed+index)
-            dest=infer_trellis(root,reference,resolution=dims[0],texture=dims[1],
+                conditioning=entity_prompts.get(visual_id,entity["asset_prompt"])
+                reference=image_from_prompt(root,conditioning,approve=True,seed=seed+index)
+            # Preserve exact input bytes before the shared FLUX output is reused.
+            ref_dir=result_dir/"prompt-dossiers"/"references"
+            ref_dir.mkdir(parents=True,exist_ok=True)
+            suffix=reference.suffix.lower() if reference.suffix.lower() in (".png",".jpg",".jpeg",".webp") else ".image"
+            stable_ref=ref_dir/("entity_"+visual_id+suffix)
+            if reference.resolve()!=stable_ref.resolve():shutil.copy2(reference,stable_ref)
+            record_reference_prompt(result_dir,"entity_"+visual_id,conditioning,stable_ref,seed+index)
+            dest=infer_trellis(root,stable_ref,resolution=dims[0],texture=dims[1],
                       decimation=dims[2],seed=seed+index,approve=True)
             receipt=dest.with_suffix(".generation.json")
-            bound=bind_asset(root,result_dir,entity["id"],dest,generation_manifest=receipt)
+            stable_receipt=ref_dir/("entity_"+visual_id+".generation.json")
+            shutil.copy2(receipt,stable_receipt)
+            bound=bind_asset(root,result_dir,visual_id,dest,generation_manifest=stable_receipt)
             outcome["assets"].append(bound)
         outcome["generation_status"]="official_inference_completed_for_selected_assets"
     else:
@@ -2151,19 +2191,24 @@ def bind_neural_menu(root:Path, world_dir:Path, role:str, glb:Path, *, image:Pat
 
 
 def generate_menu_models(root:Path, world_dir:Path, *, quality:str='quality',count:int=3,
-                         approve:bool=False, image_overrides:dict[str,Path]|None=None,seed:int=42) -> dict:
+                         approve:bool=False, image_overrides:dict[str,Path]|None=None,seed:int=42,
+                         prompt_overrides:dict[str,str]|None=None) -> dict:
     if not approve:raise PermissionError('Neural UI model generation requires explicit approval')
     if quality not in {'draft','quality','ultra'}:raise ValueError('menu quality unsupported')
     if not 1<=count<=len(NEURAL_MENU_ROLES):raise ValueError('menu model count outside bounds')
     manifest=read_json(world_dir/'menus/neural_interface.json')
+    if prompt_overrides and any(k not in NEURAL_MENU_ROLES or not isinstance(v,str) or not 100<=len(v)<=1250 for k,v in prompt_overrides.items()):
+        raise ValueError("Invalid menu conditioning overrides")
     if (root/'jobs/muse.pid.json').exists():muse_stop(root)
     settings={'draft':(512,1024,100000),'quality':(1024,2048,200000),'ultra':(1536,4096,400000)}[quality]
     records=[]
     for i,spec in enumerate(manifest['roles'][:count]):
         role=spec['role']
-        prompt=spec['asset_prompt']
+        prompt=(prompt_overrides or {}).get(role,spec['asset_prompt'])
+        conditioning=prompt
         if image_overrides and role in image_overrides:
             reference=image_overrides[role]
+            conditioning=None
         else:
             reference=image_from_prompt(root,prompt,approve=True,seed=seed+i+200)
         if not reference.is_file():raise FileNotFoundError(reference)
@@ -2171,6 +2216,7 @@ def generate_menu_models(root:Path, world_dir:Path, *, quality:str='quality',cou
         image_store.mkdir(parents=True,exist_ok=True)
         imagecopy=image_store/(role+'.png')
         if reference.resolve()!=imagecopy.resolve():shutil.copy2(reference,imagecopy)
+        record_reference_prompt(world_dir,"menu_"+role,conditioning,imagecopy,seed+i+200)
         mesh=infer_trellis(root,imagecopy,resolution=settings[0],texture=settings[1],
                            decimation=settings[2],seed=seed+i+200,approve=True)
         rec=bind_neural_menu(root,world_dir,role,mesh,image=imagecopy,
@@ -2395,9 +2441,10 @@ def dispatch(args)->dict|None:
         # A single sequential pipeline minimizes VRAM contention among LLM, FLUX and TRELLIS.
         outcome=create_and_bake(root,args.prompt,planner=args.planner,seed=args.seed,image=args.image,
             run_assets=args.generate_assets,asset_count=args.count,approve=args.approve,
-            quality=args.quality,capture=0,live_cells=args.live_cells)
+            quality=args.quality,capture=0,live_cells=args.live_cells,plan_menu_assets=True)
         world=Path(outcome['world'])
-        outcome['menu_assets']=generate_menu_models(root,world,quality=args.quality,count=3,approve=True,seed=args.seed)
+        outcome['menu_assets']=generate_menu_models(root,world,quality=args.quality,count=3,approve=True,seed=args.seed,
+            prompt_overrides=outcome.pop("menu_prompt_overrides",None))
         if args.capture:
             outcome['capture']=capture_demo(root,world,frames=args.capture)
             outcome['menu_capture']=capture_menu(root,world,frames=min(args.capture,180))

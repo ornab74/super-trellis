@@ -476,7 +476,7 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
         # Keep the exact compiled instructions and input digest. Raw user/log
         # context is deliberately not duplicated by default.
         path=Path(audit_path).with_suffix(".prompt.json")
-        packet={"metadata":prompt_meta,"system":policy}
+        packet={"metadata":prompt_meta,"system":policy,"schema":schema}
         if os.environ.get("TRELLIS_SAVE_PROMPT_INPUT")=="1":packet["input"]=user
         write_prompt_packet(path,packet)
     # Reserve conservative space for system text, schema, template and images.
@@ -493,12 +493,16 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
                   "context":selected["context"],"thinking_budget":selected["thinking"],"image_count":len(images),
                   "prompt":prompt_meta}
         content_text=prompt_compiler.retry_packet(user,failure) if failure else user
+        # If the server rejects constrained decoding, the full trusted schema
+        # remains in the textual request; local validation is unchanged.
+        request_policy=policy if use_schema else policy+"\n\n"+prompt_compiler.tag("output_schema",prompt_compiler.json_data(schema))
+        record["schema_mode"]="constrained" if use_schema else "json_object_with_explicit_schema"
         content=image_content(content_text,images) if images else content_text
         payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
             "max_tokens": limit, "stream": False,
             "chat_template_kwargs": {"reasoning_strength": ("low" if attempt else "medium") if profile=="fast" else selected["strength"]},
             "response_format": {"type": "json_schema", "schema": schema} if use_schema else {"type": "json_object"},
-            "messages": [{"role": "system", "content": policy}, {"role": "user", "content": content}]}
+            "messages": [{"role": "system", "content": request_policy}, {"role": "user", "content": content}]}
         print(f"[Muse] {stage}: attempt {attempt+1}/3, completion budget {limit}", flush=True)
         try:
             reply = transport(payload)

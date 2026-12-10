@@ -815,10 +815,15 @@ PY_ASSET_PACKAGE
 fi
 
 STAGE='generate_neural_world_and_interface'
+# The pinned motorcycle image belongs only to the original demo.
+hero_reference=()
+if [[ "$MODE" == demo ]]; then
+  hero_reference=(--image "$REPO/forge/hayabusa_reference.png")
+fi
 python "$FORGE" --home "$WORK" one-shot \
   --prompt "$PROMPT" --planner "$PLANNER" \
   --generate-assets --count "$ASSETS" --generate-menu-assets \
-  --quality "$QUALITY" --image "$REPO/forge/hayabusa_reference.png" \
+  --quality "$QUALITY" "${hero_reference[@]}" \
   --capture 0 --live-cells --approve
 
 # Identify the specific world written by this run from the newest receipt.

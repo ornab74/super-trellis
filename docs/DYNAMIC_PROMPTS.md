@@ -92,3 +92,19 @@ A CPU-only regression fixture is available:
     python3 tests/test_prompt_compiler.py
 
 The additional calls increase planning cost. Use Fast for short/simple jobs and Studio/Deep for complex component designs. Live model inference and visual/runtime acceptance still require the configured node. The historical research notebook is unchanged.
+
+
+## World Prompt Studio (v2.1)
+
+Studio and Deep now prepare a separate production dossier for every selected ordinary world entity and planned 3D interface role, before releasing Muse and running FLUX/TRELLIS. The validated world plan, entity ID, controller, dimensions, capabilities and game brief are supplied to the relevant category-aware stage. A dossier can contain an 8,000-character production specification, component and interaction requirements, acceptance checks and deferred features, as well as a compact conditioning prompt (up to 1,250 characters). Explicitly supplied reference images bypass redundant image-prompt planning. The launcher uses the pinned Hayabusa image only for demo mode, not custom worlds.
+
+Dossiers are saved under `prompt-dossiers/<identity>/`; actual reference inputs and effective FLUX prompts are recorded under `prompt-dossiers/inputs/`. Ordinary world references and per-entity TRELLIS generation receipts are retained under `prompt-dossiers/references/`. Planning remains separate from implemented rigs and runtime acceptance. Repeated identical dossier requests can reuse validated checkpoints; no blanket claim of resumable world inference is made.
+
+Preview the prompt compiler locally without a GPU:
+
+```bash
+python3 forge/prompt_compiler.py --list-stages
+python3 forge/prompt_compiler.py --preview-stage world_entity_visual_player_asset --category animal --subject "adult orca" --game-brief "Underwater exploration" --profile deep
+```
+
+The preview is illustrative unless the actual stage policy and schema are supplied through `--policy-file` and `--schema-file`. Actual requests retain their exact compiled system prompt and schema in prompt audit sidecars. When constrained JSON decoding is unavailable, the reviewed schema is included in the textual fallback request and still validated locally.
