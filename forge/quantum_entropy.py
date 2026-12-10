@@ -56,7 +56,7 @@ verbatim in an isolated Python 3.11 PennyLane default.qubit runtime.
    import math                 (optional)
    import numpy as np
    import pennylane as qml
-4. Assign REQUEST_SIG exactly to the supplied request_signature.
+4. Assign REQUEST_SIG exactly to the supplied request_signature. Embed at least two of the supplied signature_angles numeric anchors verbatim in actual gate-angle expressions so the executable circuit is cryptographically tied to this generation.
 5. Assign WIRES exactly to the returned wires integer (3..6).
 6. Assign PROBE_PHASE exactly to the returned phase_probe_delta.
 7. Create exactly one qml.device("default.qubit", wires=WIRES, shots=None).
@@ -168,6 +168,10 @@ def digest(value):
     elif isinstance(value,str):raw=value.encode("utf-8")
     else:raw=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
     return hashlib.sha256(raw).hexdigest()
+
+def signature_angles(signature):
+    raw=hashlib.sha256(signature.encode("ascii")).digest()
+    return [round((int.from_bytes(raw[i*8:(i+1)*8],"big")/(2**64-1))*2*math.pi-math.pi,8) for i in range(3)]
 
 def program_schema(signature):
     return obj({
@@ -360,6 +364,10 @@ def validate_program(value,signature=None):
     if not {0,1,2}.issubset(used_wires):raise ValueError("All RGB wires must participate")
     if not entangled:raise ValueError("Quantum circuit requires entanglement")
     if not phase_used:raise ValueError("Counterfactual phase must affect a gate")
+    constants=[float(x.value) for x in ast.walk(funcs[0]) if isinstance(x,ast.Constant) and type(x.value) in (int,float)]
+    anchors=signature_angles(signature)
+    matched=sum(any(abs(value-anchor)<5e-9 for value in constants) for anchor in anchors)
+    if matched<2:raise ValueError("Quantum circuit must embed at least two request signature angle anchors")
     if len(probs_calls)!=1 or _wire_values(probs_calls[0])!=list(range(wires)):raise ValueError("qml.probs must measure every wire in order")
 
     assigns={x.targets[0].id:x.value for x in tree.body if isinstance(x,ast.Assign) and len(x.targets)==1 and isinstance(x.targets[0],ast.Name)}
@@ -476,6 +484,7 @@ def prepare(*,user,stage,profile,request,write,audit_path=None):
     schema=program_schema(signature)
     context={"request_signature":signature,"run_id":run_id,"stage":stage,"profile":profile,
              "original_user_request":original,
+             "signature_angles":signature_angles(signature),
              "runtime":{"pennylane":RUNTIME_VERSION,"device":"default.qubit",
                         "execution":"exact model-written source after bounded static validation"},
              "rgb_semantics":{"red":"geometry/construction","green":"motion/interaction","blue":"presentation/materials"}}
