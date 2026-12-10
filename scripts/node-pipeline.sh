@@ -396,6 +396,24 @@ fi
 set +u
 conda activate trellis2
 set -u
+
+# Model-authored quantum circuits run in a separate pinned Python 3.11 sandbox.
+# TRELLIS.2 remains on Python 3.10; only validated source crosses this boundary.
+if [[ "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]]; then
+  STAGE='quantum_runtime'
+  QUANTUM_ENV="$HOME/miniforge3/envs/trellis-quantum"
+  set +u
+  if [[ ! -x "$QUANTUM_ENV/bin/python" ]]; then
+    conda create -y -n trellis-quantum python=3.11 pip
+  fi
+  set -u
+  if ! "$QUANTUM_ENV/bin/python" -c 'import pennylane as qml; assert qml.__version__=="0.45.1"; qml.device("default.qubit",wires=3,shots=None)' >/dev/null 2>&1; then
+    "$QUANTUM_ENV/bin/python" -m pip install --upgrade 'pennylane==0.45.1'
+  fi
+  "$QUANTUM_ENV/bin/python" -c 'import pennylane as qml; assert qml.__version__=="0.45.1"; qml.device("default.qubit",wires=3,shots=None); print("PennyLane",qml.__version__,"model-code runtime OK")'
+  export TRELLIS_QUANTUM_PYTHON="$QUANTUM_ENV/bin/python"
+fi
+
 # A shared Conda environment is intentional: Forge's FLUX launcher uses sys.executable.
 UPSTREAM_SHA="$(git -C "$WORK/source/TRELLIS.2" rev-parse HEAD)"
 [[ "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Cannot identify pinned TRELLIS source' >&2; exit 4; }
@@ -674,11 +692,6 @@ for name,version in expected.items():
 fi
 STAGE='trellis_dependency_preflight'
 python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available(), "CUDA unavailable"'
-# PennyLane 0.42.3 is the newest project-compatible line that still supports Python 3.10.
-if ! python -c 'import pennylane as qml; assert qml.__version__=="0.42.3"' >/dev/null 2>&1; then
-  python -m pip install 'pennylane==0.42.3'
-fi
-python -c 'import pennylane as qml; assert qml.__version__=="0.42.3"; qml.device("default.qubit",wires=3,shots=None)'
 if ((SKIP_SETUP==0)); then
   python -m pip install 'huggingface_hub>=0.28,<2' 'diffusers>=0.32,<1' \
     'accelerate>=1,<2' 'safetensors>=0.5,<1' 'transformers>=4.50,<6' \

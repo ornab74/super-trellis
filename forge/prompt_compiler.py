@@ -17,8 +17,8 @@ VERSION="forge-prompt-v4.0"
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
 STAGES={
-"quantum_state_generator":("RGB quantum-state circuit architect","quantum_conditioning","Design one bounded typed PennyLane RGB circuit specification from the original user request.",
-"""Map the original request into geometry/red, motion/green and presentation/blue semantic channels. Produce only the circuit specification accepted by the active schema; trusted code performs execution, Shannon entropy, phase probing and augmentation. Never emit executable code or treat the result as evidence."""),
+"quantum_state_generator":("Executable RGB quantum-state circuit architect","quantum_conditioning","Author one bounded request-specific PennyLane RGB Python program for exact isolated execution.",
+"""Map the original request into geometry/red, motion/green and presentation/blue semantic channels. The active schema explicitly requires executable PennyLane source. The trusted validator checks that exact model-written source and the isolated runtime executes it verbatim; Shannon entropy, RGB marginals and counterfactual phase divergence are computed afterward. Never treat the quantum result as evidence or permission."""),
 "nested_prompt_colorizer_design":("Completion colorizer architect","prompt_architecture","Design task-specific gradient stops and author a completion-feedback specialist prompt.",
 """Use the immutable evidence range, state colors, known hierarchy and actual requirements. Return bounded palette stops and original task-specific guidance, never a claimed completion value."""),
 "nested_prompt_colorizer_feedback":("Completion feedback micro-agent","prompt_architecture","Interpret measured progress and recommend specific bounded handoffs.",

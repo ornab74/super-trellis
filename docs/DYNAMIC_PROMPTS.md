@@ -360,3 +360,34 @@ TRELLIS_QUANTUM_PROMPTS=0 to disable it explicitly in a direct node session.
 The audit-only rendered PennyLane script now mirrors every trusted rotation, phase-probe term and whitelisted entangler from the accepted circuit specification, so the receipt can be replayed or inspected directly. Cached quantum receipts are revalidated against both the original-request digest and circuit-spec digest before reuse.
 
 Quantum-state JSON is delimiter-escaped before it enters the bracket protocol. Cached receipts are replayed on default.qubit and must reproduce exactly on the pinned PennyLane runtime before reuse, so a locally modified receipt cannot silently steer later agents.
+
+
+### PromptForge v4.1 — exact model-authored PennyLane execution
+
+This revision supersedes the earlier typed-circuit compilation path. The
+quantum_state_generator now returns the ACTUAL Python/PennyLane source for each
+generation. A request/run signature supplies deterministic angle anchors, and
+the validator requires at least two of those anchors to appear in real gate
+expressions so changing the generation identity changes executable circuit
+content rather than metadata alone.
+
+Accepted source is not rewritten. It is AST-validated against a narrow program
+shape, saved beside the audit, and executed verbatim on a separate Python 3.11
+environment pinned to PennyLane 0.45.1 / default.qubit. Every invocation
+re-executes the accepted model-written source; within one run the accepted
+program may be checkpoint-reused for deterministic resume. A new run ID creates
+a new circuit identity.
+
+The source sandbox permits only bounded analytic RGB circuits: one device, one
+circuit(phase) QNode, 3–6 wires, 6–72 whitelisted gates, explicit entanglement,
+all RGB wires participating, no shots, one base evaluation, one counterfactual
+phase evaluation, and one JSON print. Files, network, environment access,
+subprocesses, dynamic imports, reflection, loops, branching, arbitrary plugins,
+hardware/cloud devices and training/optimization are rejected before execution.
+
+The common prompt protocol now gives every Muse stage the same clear long-form
+surface: [action], [task], [intent], [role], [rules], [inputs], [stage_policy],
+[quantum_state], [entropy_augmentation], [validation_protocol],
+[coherence_protocol], [handoff_protocol], [output_contract] and [execute].
+Only a stage whose active schema explicitly requests source code may return it.
+Quantum conditioning remains subordinate to evidence and schema truth.
