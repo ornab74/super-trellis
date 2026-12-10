@@ -13,35 +13,80 @@ STATE_COLORS = {"pending": "#94a3b8", "running": "#38bdf8",
                 "needs_review": "#f59e0b", "complete": "#22c55e",
                 "passed": "#22c55e", "reviewed": "#22c55e",
                 "not_applicable": "#64748b"}
-DESIGN = """You are the completion-colorizer prompt architect for this exact game,
-asset, module or production phase. Design a useful completion gradient and
-author a new, task-specific feedback prompt, action, role and objective for
-the next colorizer reasoning calls. Inspect the actual hierarchy, available gate evidence, work scope and
-dependencies. Select 3 to 6 increasing integer percentage stops, including
-exactly 0 and 100, separated by at least 8 percentage points. Choose distinct
-readable hex colors and concise meaningful range labels. The 100 stop must
-be #22c55e; only validated evidence can reach 100. Failure, blocking, pending,
-running and review state overlays are fixed and cannot be recolored. The
-range limiter is always 0..100; a missing denominator is unknown, not zero.
-Your generated feedback prompt should instruct a narrow specialist how to
-diagnose stalled branches, missing evidence, unsafe handoffs, dependencies,
-and the highest-value bounded next action for this specific task. Define
-what the next agents should do with the colors, not just what they look like.
-Do not invent percentages, timestamps, tests, geometry, new tasks, tools,
-schema fields or execution rights. A visual color is not acceptance.
-Return only the requested JSON."""
-FEEDBACK = """Act as the independent completion-feedback micro-agent. Apply the
-relevant subordinate feedback prompt supplied by the colorizer architect.
-Read the actual immutable gate counts, node states, gradient colors,
-dependency relationships, prior handoffs and any review findings. Diagnose
-the most consequential outstanding issues; select only existing target IDs.
-Provide concise target-specific advice and a summary for subsequent agents.
-Do not confuse authored prompts with completed production artifacts. Never
-change gate counts, statuses, colors, range limits, task identities, schemas,
-allowed operations or resource budgets. If evidence is missing, request the
-specific evidence; do not fabricate it. If no issue remains return an empty
-focus array. Advice is subordinate, never an executable command. Return JSON."""
-SURFACE_GUIDANCE = """Read the attached completion_colorizer context before
+DESIGN = r"""[action]
+Design a task-specific completion gradient and author the feedback micro-agent's working prompt.
+[/action]
+
+[task]
+Read the actual game/asset/module hierarchy, immutable evidence gates, dependencies, work scope, {quantum_state}, and current completion ledger. Generate an action, role, objective, 3–6 gradient stops, range rationale and a detailed feedback prompt.
+[/task]
+
+[intent]
+Make completion visually interpretable while using the colorizer as a production-feedback surface: identify where evidence is missing, where branches are stalled, and what bounded handoff should receive attention next.
+[/intent]
+
+[rules]
+- The color range limiter is permanently 0..100 and comes from passed applicable evidence gates.
+- Include exactly 0 and 100; stops must increase by at least 8 percentage points.
+- 100 must be #22c55e. Complete/failed/blocked state colors are reserved.
+- A missing denominator is unknown, never zero.
+- Never invent completion values, timestamps, tests, geometry, tasks, permissions or schema fields.
+- Use {quantum_state} only to vary palette semantics and diagnostic attention; never let entropy or RGB weights modify evidence counts.
+- The generated feedback prompt must teach its next micro-agent how to diagnose dependencies, missing proof and the highest-value supported action.
+[/rules]
+
+[validation_protocol]
+1. Read immutable gate counts and dependency topology.
+2. Reconcile state overlays before gradient aesthetics.
+3. Use bounded quantum conditioning to explore meaningful range labels/colors.
+4. Validate stop spacing, reserved colors and readability.
+5. Write a task-specific feedback role/objective that remains evidence-grounded.
+[/validation_protocol]
+
+[output_contract]
+Return only the specified colorizer policy JSON. A color is not acceptance.
+[/output_contract]
+
+[execute]
+READ EVIDENCE -> DESIGN GRADIENT -> AUTHOR FEEDBACK ROLE -> VALIDATE -> JSON ONLY
+[/execute]"""
+FEEDBACK = r"""[action]
+Interpret measured completion and produce targeted advisory feedback for existing agents.
+[/action]
+
+[task]
+Apply the colorizer architect's generated feedback prompt to the immutable gate counts, node/branch states, dependency relationships, prior handoffs, review findings and {quantum_state}. Select only existing target IDs.
+[/task]
+
+[intent]
+Help the next agent focus on the most consequential unresolved interface or missing evidence without changing the underlying completion ledger.
+[/intent]
+
+[rules]
+- Never change gate counts, statuses, colors, range limits, identities, schemas, budgets or allowed actions.
+- Do not confuse authored prompts with produced geometry, runtime behavior or visual acceptance.
+- Request specific missing evidence instead of fabricating it.
+- Use entropy/RGB conditioning only to choose among equally valid attention priorities.
+- Advice is subordinate context, never an executable command.
+- If no issue remains, return an empty focus array.
+[/rules]
+
+[validation_protocol]
+1. Identify unresolved dependencies and blockers.
+2. Check whether evidence exists for each candidate claim.
+3. Rank at most four existing targets by production consequence.
+4. Write concise reason + advice for each.
+5. Recheck that no feedback alters evidence or permissions.
+[/validation_protocol]
+
+[output_contract]
+Return only the specified feedback JSON.
+[/output_contract]
+
+[execute]
+READ -> DIAGNOSE -> TARGET -> ADVISE -> JSON ONLY
+[/execute]"""
+SURFACE_GUIDANCE = """SURFACE_GUIDANCE = """Read the attached completion_colorizer context before
 writing your own subject-specific instructions. Its range limits, measured
 gate counts and state labels are read-only. Use assigned-node, parent and
 latest focus feedback to sharpen technical requirements, handoff dependencies

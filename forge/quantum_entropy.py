@@ -187,6 +187,7 @@ def validate_program(value,signature=None):
             if root=="np" and node.attr not in ALLOWED_NP:raise ValueError("Unsupported NumPy API: "+node.attr)
             if root=="json" and node.attr not in ALLOWED_JSON:raise ValueError("Unsupported JSON API")
             if root=="math" and node.attr not in ALLOWED_MATH:raise ValueError("Unsupported math API")
+            if root is None and node.attr!="tolist":raise ValueError("Unsupported chained object attribute")
             if root not in ("qml","np","json","math",None) and node.attr!="tolist":raise ValueError("Unsupported object attribute")
     imports={}
     for node in tree.body:
@@ -194,7 +195,7 @@ def validate_program(value,signature=None):
             for alias in node.names:
                 if alias.name not in ("json","math","numpy","pennylane"):raise ValueError("Quantum program imports an unsupported module")
                 imports[alias.name]=alias.asname
-    if "json" not in imports or imports.get("numpy")!="np" or imports.get("pennylane")!="qml":
+    if imports.get("json") not in (None,"json") or imports.get("numpy")!="np" or imports.get("pennylane")!="qml" or ("math" in imports and imports.get("math") not in (None,"math")):
         raise ValueError("Quantum program must import json, numpy as np, and pennylane as qml")
     if _assignment(tree,"REQUEST_SIG")!=signature:raise ValueError("Quantum program REQUEST_SIG does not match request")
     if _assignment(tree,"WIRES")!=wires:raise ValueError("Quantum program WIRES does not match schema")
@@ -209,6 +210,7 @@ def validate_program(value,signature=None):
             if root=="qml":
                 gate_count+=attr in GATES;qnode|=attr=="qnode";probs|=attr=="probs"
                 if attr=="device" and node.args and isinstance(node.args[0],ast.Constant) and node.args[0].value=="default.qubit":device_ok=True
+            elif root is None and attr!="tolist":raise ValueError("Quantum program calls an unsupported chained object")
             elif root not in ("np","json","math",None):raise ValueError("Quantum program calls an unsupported object")
         elif isinstance(node.func,ast.Name):
             if node.func.id=="circuit":circuit_calls+=1
