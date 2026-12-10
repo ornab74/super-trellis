@@ -183,6 +183,27 @@ class MuseTests(unittest.TestCase):
             self.assertEqual(attempts[1]['accepted_proposal'],PLAN)
 
 
+    def test_quantum_state_augments_structured_prompt_and_sampling(self):
+        state={"schema":"forge-quantum-rgb-v1","quantum_state_sig":"H=.8|fixture",
+               "entropy":{"normalized":0.8},"counterfactual":{"jensen_shannon_bits":0.01},
+               "governor":{"mode":"explore"},"rgb":{}}
+        calls=[]
+        def fake(payload):
+            calls.append(payload)
+            return completion(json.dumps(PLAN))
+        with patch.dict('os.environ',{'TRELLIS_QUANTUM_PROMPTS':'1'}),patch.object(m.quantum_entropy,'prepare',return_value=state) as prepare:
+            result=m.request_json(m.PLAN_POLICY,'Build a Hayabusa world',m.PLAN_SCHEMA,
+                stage='world',profile='studio',transport=fake,_nested=False)
+        self.assertEqual(result,PLAN)
+        prepare.assert_called_once()
+        system=calls[0]["messages"][0]["content"]
+        self.assertIn("[action]",system)
+        self.assertIn("[rules]",system)
+        self.assertIn("[quantum_state]",system)
+        self.assertIn("H=.8|fixture",system)
+        self.assertGreater(calls[0]["temperature"],0.20)
+        self.assertLessEqual(calls[0]["temperature"],0.34)
+
     def test_deep_profiles_and_vision_args(self):
         args=m.server_arguments(Path("/tool"),Path("/model"),Path("/draft"),"CUDA0",8000,profile="deep")
         self.assertEqual(args[args.index("-c")+1],"131072")

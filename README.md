@@ -73,3 +73,15 @@ The TUI now includes **P** (read-only evidence board), **M** (source topology in
 ## Dynamic Muse prompt compiler
 
 Every live Muse request passes through a versioned, task-aware prompt compiler with 21 category profiles and subject-specific subtypes. In Studio/Deep, substantive stages now invoke a model-authored nested prompt program: Muse invents specialist actions, parent/child layers and custom bracket section names, authors each layer separately, and composes the full tree for the final worker. New Agent Studio visuals receive individual material-planning trees; accepted checkpoints are preserved. See [Dynamic prompt architecture](docs/DYNAMIC_PROMPTS.md) for stage routing, prompt audits, compatibility and limits.
+
+
+### PromptForge v4 quantum-conditioned prompt protocol
+
+Studio/Deep Muse requests now use an explicit bracket protocol
+([action]/[intent]/[task]/[rules]/[validation_protocol]/[output_contract]) and
+a separately generated PennyLane RGB {quantum_state}. The quantum circuit is a
+bounded diversity conditioner: Muse authors only a typed circuit spec, trusted
+Python executes it, and Shannon entropy plus a counterfactual
+Jensen-Shannon-divergence probe tune creative sampling within conservative
+limits. It does not provide factual evidence or a claim of quantum advantage.
+See docs/DYNAMIC_PROMPTS.md.

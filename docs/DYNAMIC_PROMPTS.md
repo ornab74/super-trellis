@@ -300,3 +300,61 @@ Offline tests use fixtures; live GPU inference and terminal colors
 require validation.
 
 Review findings propagate evidence-backed attention states to targeted nodes and ancestor branches. A child marked failed, blocked, running or awaiting review can override its branch gradient; numeric completion remains unchanged. The final feedback is rendered as individual bracketed target, reason and advice sections rather than an opaque JSON array.
+
+
+## PromptForge v4 — structured intent protocol + PennyLane RGB entropy conditioning
+
+Every Muse request is now compiled into the same explicit RoadScanner-style
+contract. The final system packet contains [action], [intent], [role], [task],
+[rules], [specialist_method], [quantum_state], [entropy_augmentation],
+[validation_protocol], [handoff_protocol], [output_contract] and [execute].
+The full active JSON schema is also placed in the user packet. Existing
+stage-specific policies are retained inside [rules] rather than floating as
+unstructured prose, so old capability constraints remain authoritative while
+the actual model-facing prompt is substantially clearer.
+
+Studio and Deep GPU workflows enable a separate quantum_state_generator before
+a top-level Muse request. That agent receives the original user game/model
+request and authors a typed three-wire RGB circuit specification only. Red
+represents geometry/construction, green motion/interaction, and blue
+presentation/material/world readability. The agent chooses 2–6 layers,
+bounded RX/RY/RZ rotations, a whitelisted entangler topology, channel weights,
+an entropy target and a phase-probe delta. It never writes executable Python.
+Trusted quantum_entropy.py compiles that specification into PennyLane
+default.qubit, measures qml.probs, computes Shannon entropy, RGB marginals and
+a counterfactual Jensen-Shannon divergence, and emits a signed {quantum_state}
+conditioning packet. The exact circuit specification and a trusted rendered
+PennyLane script are saved beside the planning audit when an audit path exists.
+
+The same quantum state is propagated into all nested architect, specialist,
+micro-agent, colorizer, editor, critic and repair calls belonging to that root
+request. The prompt protocol explicitly states that this signal is a diversity
+prior, not factual evidence. Creative stages receive a small bounded sampling
+uplift based on normalized Shannon entropy and phase stability. QA/review/
+acceptance stages use a precision governor instead. Retried completions reduce
+the uplift. Trusted runtime code keeps temperature <=0.34 and never permits the
+model to set its own sampling controls.
+
+Additional v4 mechanisms:
+1. RGB semantic multiplexing — channel weights tell downstream agents whether
+   this generation emphasizes geometry, motion or presentation.
+2. Counterfactual phase probe — a small phase perturbation produces a second
+   probability distribution; Jensen-Shannon divergence measures conditioning
+   fragility and reduces augmentation when unstable.
+3. Entropy governor — stage-aware sampling uses Shannon entropy for bounded
+   exploration while keeping validation agents conservative.
+4. Quantum provenance/replay — prompt hash, circuit hash, PennyLane version,
+   entropy, basis probabilities, circuit seed and quantum_state_sig make the
+   augmentation auditable and reproducible.
+5. Six-phase coherence validation — intent lock, dependency/interface pass,
+   evidence separation, entropy/coherence pass, counterfactual check and final
+   schema gate are present in every Studio/Deep prompt.
+
+The project remains on Python 3.10, so the GPU setup pins PennyLane 0.42.3.
+Newer current PennyLane releases require newer Python versions; the circuit
+uses long-established default.qubit/QNode/probability operations available in
+the compatible line. Quantum conditioning is enabled automatically by the
+remote launcher for Studio and Deep and is disabled for Fast. Set
+TRELLIS_QUANTUM_PROMPTS=0 to disable it explicitly in a direct node session.
+
+The audit-only rendered PennyLane script now mirrors every trusted rotation, phase-probe term and whitelisted entangler from the accepted circuit specification, so the receipt can be replayed or inspected directly. Cached quantum receipts are revalidated against both the original-request digest and circuit-spec digest before reuse.

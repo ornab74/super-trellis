@@ -16,7 +16,7 @@ import completion_colorizer as colorizer
 VERSION = "forge-nested-prompts-v1"
 IDENTIFIER = r"^[a-z][a-z0-9_]{0,31}$"
 EXCLUDED = {"agent_vision_probe", "district_cell"}
-META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review", "nested_prompt_micro_agent", "nested_prompt_colorizer_design", "nested_prompt_colorizer_feedback"}
+META_STAGES = {"quantum_state_generator", "nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review", "nested_prompt_micro_agent", "nested_prompt_colorizer_design", "nested_prompt_colorizer_feedback"}
 REVIEW_VERSION = "forge-prompt-review-v1"
 RESERVED_TAGS = {
     "generated_prompt_tree", "root_layers", "layer", "child_layers", "instruction_sections",

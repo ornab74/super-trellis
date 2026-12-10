@@ -1,0 +1,35 @@
+name: PromptForge CPU validation
+
+on:
+  push:
+    branches: ["main", "promptforge-v4-validation"]
+  pull_request:
+    paths:
+      - "forge/prompt_*.py"
+      - "forge/quantum_entropy.py"
+      - "forge/muse_engine.py"
+      - "forge/nested_prompt_studio.py"
+      - "scripts/node-pipeline.sh"
+      - "tests/test_prompt_*.py"
+      - "tests/test_quantum_entropy.py"
+
+permissions:
+  contents: read
+
+jobs:
+  promptforge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install compatible PennyLane
+        run: python -m pip install --upgrade pip 'pennylane==0.42.3'
+      - name: Syntax checks
+        run: |
+          python -m py_compile forge/prompt_protocol.py forge/quantum_entropy.py forge/prompt_compiler.py forge/muse_engine.py forge/nested_prompt_studio.py
+          bash -n scripts/node-pipeline.sh
+      - name: Prompt protocol and quantum tests
+        run: python -m unittest tests.test_prompt_protocol tests.test_quantum_entropy

@@ -18,6 +18,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$PROMPT_DEPTH" =~ ^(auto|[2-8])$ ]] || exit 2
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 export TRELLIS_PROMPT_MAX_LAYERS="$PROMPT_LAYERS" TRELLIS_PROMPT_MAX_DEPTH="$PROMPT_DEPTH"
+if [[ "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]]; then export TRELLIS_QUANTUM_PROMPTS=1; else export TRELLIS_QUANTUM_PROMPTS=0; fi
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 MAX_PROMPT=3000
 [[ "$MODE" != agent && "$MODE" != world ]] || MAX_PROMPT=12000
@@ -673,6 +674,11 @@ for name,version in expected.items():
 fi
 STAGE='trellis_dependency_preflight'
 python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available(), "CUDA unavailable"'
+# PennyLane 0.42.3 is the newest project-compatible line that still supports Python 3.10.
+if ! python -c 'import pennylane as qml; assert qml.__version__=="0.42.3"' >/dev/null 2>&1; then
+  python -m pip install 'pennylane==0.42.3'
+fi
+python -c 'import pennylane as qml; assert qml.__version__=="0.42.3"; qml.device("default.qubit",wires=3,shots=None)'
 if ((SKIP_SETUP==0)); then
   python -m pip install 'huggingface_hub>=0.28,<2' 'diffusers>=0.32,<1' \
     'accelerate>=1,<2' 'safetensors>=0.5,<1' 'transformers>=4.50,<6' \

@@ -162,7 +162,8 @@ def install_trellis(root:Path,*,approve:bool=False) -> None:
     (set +u; source ./setup.sh --basic)
     MAX_JOBS="${MAX_JOBS:-4}" python -m pip install 'flash-attn==2.7.3' --no-build-isolation
     (set +u; source ./setup.sh --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm)
-    python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()'
+    python -m pip install 'pennylane==0.42.3'
+    python -c 'import torch,flash_attn,nvdiffrast.torch,pennylane as qml; assert torch.cuda.is_available(); assert qml.__version__=="0.42.3"; qml.device("default.qubit",wires=3,shots=None)'
     """
     run(["bash","-lc",statement],cwd=repo,timeout=3*3600,log=root/"logs/trellis-install.log")
     print("Official conda environment 'trellis2' installed; verify CUDA extensions with doctor before generation.")
