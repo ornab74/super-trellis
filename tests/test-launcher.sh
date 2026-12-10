@@ -86,6 +86,8 @@ grep -Fq "'flash-attn==2.7.3' --no-build-isolation" "$FORGE"
 grep -Fq 'INSTALL_MARKER=' "$NODE"
 grep -Fq "source ./setup.sh --basic" "$NODE"
 grep -Fq "trellis_extension --nvdiffrast nvdiffrast" "$NODE"
+grep -Fq "pennylane==0.45.1" "$NODE"
+grep -Fq "trellis-quantum" "$NODE"
 if grep -Eq 'source ./setup.sh.*--flash-attn' "$NODE" "$FORGE"; then
   echo 'Regression: default upstream flash-attn isolated build reintroduced' >&2
   exit 1

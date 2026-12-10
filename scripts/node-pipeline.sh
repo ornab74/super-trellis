@@ -395,6 +395,25 @@ fi
 set +u
 conda activate trellis2
 set -u
+
+# Quantum entropy augmentation executes model-authored PennyLane source in a
+# separate Python 3.11 environment so TRELLIS.2's Python 3.10 dependency graph
+# remains unchanged. Studio/Deep enable this by default.
+if [[ "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep || "${TRELLIS_QUANTUM_AUGMENT:-auto}" == 1 ]]; then
+  STAGE='quantum_runtime'
+  QUANTUM_ENV="$HOME/miniforge3/envs/trellis-quantum"
+  set +u
+  if [[ ! -x "$QUANTUM_ENV/bin/python" ]]; then
+    conda create -y -n trellis-quantum python=3.11 pip
+  fi
+  set -u
+  if ! "$QUANTUM_ENV/bin/python" -c 'import pennylane as qml; assert qml.__version__=="0.45.1"; qml.device("default.qubit",wires=3)' >/dev/null 2>&1; then
+    "$QUANTUM_ENV/bin/python" -m pip install --upgrade 'pennylane==0.45.1'
+  fi
+  "$QUANTUM_ENV/bin/python" -c 'import pennylane as qml; assert qml.__version__=="0.45.1"; qml.device("default.qubit",wires=3); print("PennyLane",qml.__version__,"quantum runtime OK")'
+  export TRELLIS_QUANTUM_PYTHON="$QUANTUM_ENV/bin/python" TRELLIS_QUANTUM_AUGMENT=1
+fi
+
 # A shared Conda environment is intentional: Forge's FLUX launcher uses sys.executable.
 UPSTREAM_SHA="$(git -C "$WORK/source/TRELLIS.2" rev-parse HEAD)"
 [[ "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Cannot identify pinned TRELLIS source' >&2; exit 4; }

@@ -300,3 +300,51 @@ Offline tests use fixtures; live GPU inference and terminal colors
 require validation.
 
 Review findings propagate evidence-backed attention states to targeted nodes and ancestor branches. A child marked failed, blocked, running or awaiting review can override its branch gradient; numeric completion remains unchanged. The final feedback is rendered as individual bracketed target, reason and advice sections rather than an opaque JSON array.
+
+
+## PromptForge v4.0 — structured contracts + executable model-authored quantum entropy
+
+Every Muse stage now compiles through the same long-form structured envelope:
+[action], [task], [intent], [role], [rules], [inputs], [quantum_state],
+[entropy_augmentation], [validation_protocol], [execution_contract],
+[specialist_method], [output_contract], and [execute]. Stage-specific expertise
+remains intact inside that envelope, but authority, evidence, scope, delivery,
+and quantum-conditioning rules are consistent across the entire prompt stack.
+
+Studio/Deep also run a dedicated quantum_state_generator before a normal
+top-level Muse task. That agent receives the complete original stage request
+and a deterministic request signature. It writes the ACTUAL PennyLane Python
+source for a request-specific RGB circuit. The exact source is statically
+validated and executed; it is not translated into a separate trusted circuit
+spec. Accepted source is persisted as generated_rgb_circuit.py. On resume the
+model-authored source can be reused, but it is executed again on every request
+invocation, so a cached quantum state is never merely assumed.
+
+The program is deliberately constrained: only json/math/NumPy/PennyLane,
+default.qubit, 3..6 wires, a fixed approved gate API, one circuit(phase) QNode,
+analytic probabilities, one JSON print, no files/network/subprocess/reflection,
+and bounded source/runtime resources. Invalid or non-executable model source is
+rejected through the normal Muse retry path. The separate trellis-quantum
+environment uses Python 3.11 + PennyLane 0.45.1 so the TRELLIS.2 Python 3.10
+environment remains untouched.
+
+Trusted post-processing calculates:
+- Shannon entropy and normalized entropy from the executed base distribution;
+- R/G/B marginals and normalized geometry/motion/presentation emphasis weights;
+- a counterfactual phase distribution and Jensen-Shannon divergence/stability;
+- the highest-probability basis-state anchors;
+- a stage-aware entropy governor that can only make bounded adjustments to
+  temperature/top-p/top-k (review stages receive much less diversity);
+- an immutable provenance capsule with request hash, circuit hash, runtime
+  version, execution count and quantum_state_sig.
+
+The resulting {quantum_state} is injected into every downstream nested
+specialist, micro-agent, colorizer, editor, critic, repair author and final
+worker. It is explicitly non-evidence: it cannot change completion gates,
+invent tests, override schemas, add permissions, or prove geometry/physics.
+
+Four additional design ideas are active: semantic RGB attention, Shannon
+entropy governance, counterfactual phase stability via Jensen-Shannon
+divergence, and replayable circuit/state provenance. The model-generated code
+is real executable code, but the execution surface is intentionally narrow and
+resource-bounded.

@@ -55,7 +55,7 @@ class CompilerTests(unittest.TestCase):
             "mechanic_component_selection","mechanic_visual_review","world_visual_review",
             "production_supervisor","godot_repair","specialist_requirements","specialist_assembly",
             "specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual",
-            "advanced_role_visual","advanced_surface_visual","nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent","nested_prompt_colorizer_design","nested_prompt_colorizer_feedback"}
+            "advanced_role_visual","advanced_surface_visual","quantum_state_generator","nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent","nested_prompt_colorizer_design","nested_prompt_colorizer_feedback"}
         self.assertEqual(set(pc.STAGES),expected)
         self.assertEqual(set(pc.CATEGORIES),set(contract.CATEGORIES))
         self.assertEqual(pc.canonical_stage("agent_technical_motorcycle"),"agent_technical")
@@ -64,6 +64,19 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(pc.canonical_stage("world_menu_visual_portal"),"world_menu_visual")
         self.assertEqual(pc.canonical_stage("advanced_role_visual_bike_wheel"),"advanced_role_visual")
         self.assertEqual(pc.canonical_stage("advanced_surface_visual_asphalt"),"advanced_surface_visual")
+
+    def test_every_prompt_uses_long_structured_contract_and_quantum_state(self):
+        qstate={"token":"{quantum_state}","quantum_state_sig":"abc123","shannon_entropy":{"normalized":.8},
+                "phase_probe":{"stability":.9},"rgb":{"r":{"weight":.4},"g":{"weight":.35},"b":{"weight":.25}}}
+        policy,packet,meta=pc.compile_request("Preserve the active schema.",json.dumps({"brief":"An original racing world"}),
+            me.obj({"name":me.string(120,1)}),stage="world_layout",profile="deep",context_window=131072,
+            requested_completion=32768,quantum_state=qstate)
+        for tag in ("[action]","[task]","[intent]","[rules]","[inputs]","[quantum_state]","[entropy_augmentation]","[validation_protocol]","[output_contract]","[execute]"):
+            self.assertIn(tag,policy)
+        self.assertIn("[quantum_state]",packet)
+        self.assertIn("{quantum_state}",packet)
+        self.assertEqual(meta["quantum_state_sig"],"abc123")
+        self.assertGreater(len(policy),5000)
 
     def test_subject_category_overrides_unrelated_world_words(self):
         bike,_,meta=compile_for("vehicle","Suzuki Hayabusa motorcycle","A city with an orca statue and a forest")
