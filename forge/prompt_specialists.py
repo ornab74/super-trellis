@@ -85,8 +85,8 @@ def validate_visuals(value,graph):
     return value
 
 def materials(Forge,engine,folder,context,asset,graph,profile):
-    # Keep long specifications bounded per response. Each batch receives the
-    # same assembly, but only its own visual IDs can appear in the output.
+    # Each new visual receives its own material/reference design and generated
+    # prompt hierarchy, with the parent assembly retained as context.
     visuals=graph["meshes"]
     schema=material_schema(engine,graph)
     stage="specialist_material_"+asset["id"]
@@ -98,18 +98,38 @@ def materials(Forge,engine,folder,context,asset,graph,profile):
             raise RuntimeError("Material dossier does not match current graph")
         result=saved["result"];engine.check_schema(result,schema);validate_visuals(result,graph)
         return result
+    # New work gives every visual its own authored prompt tree and final
+    # material specification. Old interrupted four-visual batches retain
+    # their original input identities instead of being silently invalidated.
+    layout_path=folder/"material-layout.json"
+    if layout_path.is_file():
+        layout=Forge.read_json(layout_path)
+        if layout.get("identity")!=key or layout.get("batch_size") not in (1,4):
+            raise RuntimeError("Material planning layout differs from approved graph")
+        batch_size=layout["batch_size"]
+    else:
+        batch_size=4 if any(folder.glob("materials-[0-9][0-9].json")) else 1
+        Forge.atomic_json(layout_path,{"identity":key,"batch_size":batch_size})
     rows=[]
-    for offset in range(0,len(visuals),4):
-        group=visuals[offset:offset+4]
+    for offset in range(0,len(visuals),batch_size):
+        group=visuals[offset:offset+batch_size]
         ids={m["id"] for m in group}
         batch_graph={**graph,"meshes":group}
         batch_schema=material_schema(engine,batch_graph)
         batch_context={**context,"graph":batch_graph,
             "other_visuals":[{k:m[k] for k in ("id","label","kind","detail")} for m in visuals if m["id"] not in ids],
-            "batch_number":offset//4+1,"batch_count":(len(visuals)+3)//4}
-        value=packet(Forge,engine,folder,f"materials-{offset//4+1:02d}",
+            "batch_number":offset//batch_size+1,"batch_count":(len(visuals)+batch_size-1)//batch_size}
+        batch_stage=stage
+        if batch_size==1:
+            visual=group[0]
+            batch_stage=stage+"_"+visual["id"]
+            batch_context["parent_asset"]=asset
+            batch_context["asset"]={**asset,"id":visual["id"],"label":asset["label"]+" / "+visual["label"],
+                                    "kind":visual["kind"],"purpose":"Design exactly this individual visual of the parent asset; keep the approved graph."}
+            batch_context["selected_visual"]=visual
+        value=packet(Forge,engine,folder,f"materials-{offset//batch_size+1:02d}",
             "For each existing visual in this batch produce a long production specification and a compact FLUX conditioning prompt. The other visual IDs are context only. Preserve every selected ID and kind and the full component hierarchy. Do not change visual count. Return only JSON.",
-            batch_context,batch_schema,stage=stage,profile=profile,
+            batch_context,batch_schema,stage=batch_stage,profile=profile,
             semantic=lambda value,g=batch_graph:validate_visuals(value,g))
         rows.extend(value["visuals"])
     result={"visuals":rows}

@@ -72,4 +72,4 @@ The TUI now includes **P** (read-only evidence board), **M** (source topology in
 
 ## Dynamic Muse prompt compiler
 
-Every live Muse request now passes through a versioned, task-aware prompt compiler with 21 category profiles and subject-specific subtypes. Agent Studio's Studio/Deep profiles add five checkpointed planning specialists for requirements, assembly, motion, material conditioning and acceptance. See [Dynamic prompt architecture](docs/DYNAMIC_PROMPTS.md) for stage routing, prompt audits, compatibility and limits.
+Every live Muse request passes through a versioned, task-aware prompt compiler with 21 category profiles and subject-specific subtypes. In Studio/Deep, substantive stages now invoke a model-authored nested prompt program: Muse invents specialist actions, parent/child layers and custom bracket section names, authors each layer separately, and composes the full tree for the final worker. New Agent Studio visuals receive individual material-planning trees; accepted checkpoints are preserved. See [Dynamic prompt architecture](docs/DYNAMIC_PROMPTS.md) for stage routing, prompt audits, compatibility and limits.

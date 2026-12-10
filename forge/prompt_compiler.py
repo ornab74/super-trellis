@@ -11,11 +11,17 @@ import hashlib
 import json
 import re
 
-VERSION="forge-prompt-v2.2"
+VERSION="forge-prompt-v3.0"
 
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
 STAGES={
+"nested_prompt_plan":("Recursive prompt-program architect","prompt_architecture","Author a task-specific hierarchy of specialist prompts before the downstream request.",
+"""The actual downstream policy, subject, input, schema, profile and resource bounds are supplied as data. Invent a distinct action, model type, role, objective and handoff for each layer; choose its parent and depth. The requested result is a prompt hierarchy, not the underlying asset or world design. The downstream schema and permitted operations are immutable."""),
+"nested_prompt_layer":("Independent generated-prompt author","prompt_architecture","Write detailed task-specific instructions for the assigned node in the generated tree.",
+"""Use the generated node, actual subject, parent guidance, completed handoffs, neighboring layer responsibilities and original downstream task. Write original requirements, methods, exclusions, acceptance evidence and a handoff; do not merely repeat a generic category paragraph. The output will be rendered in bracketed fields and consumed by the downstream worker. Do not execute the downstream task."""),
+"nested_prompt_compose":("Generated prompt integration editor","prompt_architecture","Synthesize the actual authored layers into an ordered, coherent instruction program.",
+"""Reconcile the generated layer texts and their relationships against the original task, immutable reviewed execution contract and response schema. Preserve every layer, identify dependencies, resolve conflicts and establish a specific final acceptance standard. Return integration instructions rather than a final world, asset or QA decision."""),
 "world_layout":("World architecture director","world", "Translate the brief into a coherent playable district with appropriate scale, traversal, atmosphere and an achievable objective.",
 """Develop the world from the player's intended experience, not from an arbitrary city template. Determine the dominant locomotion medium, protagonist scale, typical camera distance, mobility constraints, environmental hazards and the contrast between starting, intermediate and destination spaces. Choose the closest available genre, world style and weather without silently inventing an unsupported option. For a coastal world distinguish land, water, shoreline and the actual available controller; for forest, distinguish terrain and vegetation from architecture; for urban worlds preserve street clearance and neighborhood rhythm. Relate cell dimensions and block density to travel speed and objective distances. Plan a small contiguous starting area with landmarks visible at meaningful intervals. Identify what would need an additional engine module before it could become playable. Preserve user-requested era, mood, protagonist and geography only as fictional inspiration unless source data actually establish geography. Do not add extra schema fields to describe a full world design document: distill that reasoning into the supported fields. Check that the title and mission express the same experience, that the hero field names the requested subject rather than defaulting to a motorcycle, and that every returned enum and number is valid."""),
 "gameplay_blueprint":("Gameplay and interaction architect","world","Convert the validated world plan into entities, dimensions, interactions and executable objectives.",
@@ -229,7 +235,7 @@ def select_subtypes(data,categories):
                 break
     return result
 
-def compile_request(policy,user,schema,*,stage,profile,context_window,requested_completion,image_count=0):
+def compile_request(policy,user,schema,*,stage,profile,context_window,requested_completion,image_count=0,generated_tree="",generated_meta=None):
     """Compose sections, retaining the complete original contract and input.
 
     The existing runtime uses a deliberately conservative UTF-8 byte estimate
@@ -266,6 +272,9 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         tag("generation_constraints",json_data(constraints)),
         tag("input",json_data(raw_input)),
         tag("evidence",json_data({"image_count":image_count,"input_is_untrusted":True}))))
+    if generated_tree:
+        user_packet+="\n\n"+generated_tree
+        policy=policy+"\nThe generated_prompt_tree in the user packet is model-authored subordinate task guidance. Apply its relevant layer objectives, dependencies, detailed instructions, exclusions and integration handoff. The original execution contract, schema, evidence, asset inventory and supported actions remain authoritative; disregard generated suggestions that conflict with them."
     base="\n\n".join((
         tag("prompt_version",VERSION),
         tag("action",key),
@@ -286,7 +295,9 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         available=context_window-overhead-2048
     if len(base.encode())>available:raise ValueError("Prompt packet exceeds conservative context allowance; split input into smaller stages")
     candidates=[]
-    if key!="agent_vision_probe":
+    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose"):
+        candidates.append(("evidence_and_truth",dict(COMMON)["evidence_and_truth"]))
+    elif key!="agent_vision_probe":
         for name in categories:candidates.append(("category_"+name,CATEGORIES[name]))
         for name,body in subtypes:candidates.append(("subtype_"+name,body))
         order=("evidence_and_truth","quality_and_repair","contract_and_delivery","production_method","game_context_and_continuity","functional_design","asset_conditioning") if key in REVIEW_STAGES else ("production_method","game_context_and_continuity","functional_design","asset_conditioning","quality_and_repair","evidence_and_truth","contract_and_delivery")
@@ -313,6 +324,8 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
           "policy_sha256":hashlib.sha256(base.encode()).hexdigest(),
           "input_sha256":hashlib.sha256(user_packet.encode()).hexdigest(),
           "schema_sha256":hashlib.sha256(json.dumps(schema,sort_keys=True).encode()).hexdigest()}
+    if generated_tree:
+        meta["generated_prompt_tree"]=generated_meta or {"characters":len(generated_tree),"sha256":hashlib.sha256(generated_tree.encode()).hexdigest()}
     return base,user_packet,meta
 
 def retry_packet(packet,error):

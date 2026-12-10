@@ -357,14 +357,20 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
             elif len(slug+"-adv-"+quality)>64:
                 session.note = "Advanced variant slug too long."
             else:
+                profile=(prompt_line(screen,"Muse profile: fast / studio / deep (Studio/Deep generate nested prompt trees; more reasoning work):",default=session.muse_profile) or session.muse_profile).lower()
+                if profile not in ("fast","studio","deep"):
+                    session.note="Invalid Muse profile."
+                    return True
                 confirm = prompt_line(screen, "Generate 10 new neural meshes + 2 surfaces + missing assets? Enter YES to approve GPU work (existing models reused).")
                 if confirm.upper()=="YES":
-                    saved_quality = session.quality
+                    saved_quality,saved_profile = session.quality,session.muse_profile
                     try:
                         session.quality = quality
+                        session.muse_profile = profile
                         launch(screen,session,"advanced",slug)
                     finally:
                         session.quality = saved_quality
+                        session.muse_profile = saved_profile
     elif key == "g":
         brief=prompt_line(screen,"Describe the interactive assets you want. Muse chooses objects, names, components, lights, motion drivers and part prompts.")
         if not brief:return True

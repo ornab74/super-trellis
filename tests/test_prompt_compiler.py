@@ -15,6 +15,7 @@ import muse_engine as me
 import agent_contract as contract
 import agent_studio as studio
 from test_agent_studio import ASSET,graph
+from test_nested_prompt_studio import FakeMuse
 
 class FakeForge:
     @staticmethod
@@ -54,7 +55,7 @@ class CompilerTests(unittest.TestCase):
             "mechanic_component_selection","mechanic_visual_review","world_visual_review",
             "production_supervisor","godot_repair","specialist_requirements","specialist_assembly",
             "specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual",
-            "advanced_role_visual","advanced_surface_visual"}
+            "advanced_role_visual","advanced_surface_visual","nested_prompt_plan","nested_prompt_layer","nested_prompt_compose"}
         self.assertEqual(set(pc.STAGES),expected)
         self.assertEqual(set(pc.CATEGORIES),set(contract.CATEGORIES))
         self.assertEqual(pc.canonical_stage("agent_technical_motorcycle"),"agent_technical")
@@ -153,7 +154,7 @@ class CompilerTests(unittest.TestCase):
                 first,graphs=studio.planning(FakeForge,root,world,"An articulated motorcycle.",2,"deep",me)
                 self.assertEqual(calls,["specialist_requirements","agent_production_director",
                     "specialist_assembly_motorcycle","specialist_motion_motorcycle",
-                    "agent_technical_motorcycle","specialist_material_motorcycle","specialist_acceptance_motorcycle"])
+                    "agent_technical_motorcycle","specialist_material_motorcycle_body","specialist_material_motorcycle_wheel","specialist_acceptance_motorcycle"])
                 self.assertIn("Refined material detail",graphs["motorcycle"]["meshes"][0]["prompt"])
                 for name in ("assembly","motion","materials","acceptance"):
                     self.assertTrue((world/"agent/assets/motorcycle/specialists"/(name+".json")).is_file())
@@ -162,6 +163,41 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(calls,[])
                 self.assertEqual(first,second)
                 self.assertEqual(graphs,resumed)
+
+    def test_generated_prompt_tree_is_delivered_to_final_muse_request(self):
+        fake=FakeMuse()
+        delivered=[]
+        schema=me.obj({"name":me.string(120,1)})
+        def transport(payload):
+            system=payload["messages"][0]["content"]
+            user=payload["messages"][1]["content"]
+            stage=system.split("[action]\n",1)[1].split("\n[/action]",1)[0]
+            current=payload["response_format"]["schema"]
+            if stage.startswith("nested_prompt_"):
+                self.assertNotIn("[generated_prompt_tree]",user)
+                original=user.split("[input]\n",1)[1].split("\n[/input]",1)[0]
+                value=fake("",json.dumps(json.loads(original)),current,stage=stage)
+            else:
+                self.assertEqual(stage,"advanced_role_visual")
+                self.assertEqual(current,schema)
+                self.assertIn("[generated_prompt_tree]",user)
+                self.assertIn("[design_axle_interface]",user)
+                self.assertIn("[child_layers]",user)
+                self.assertIn("[integration]",user)
+                delivered.append(user)
+                value={"name":"A coherent wheel"}
+            return {"choices":[{"finish_reason":"stop","message":{"content":json.dumps(value)}}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"wheel-audit.json"
+            result=me.request_json("Return a single visual design JSON.","Create a motorcycle wheel",schema,
+                stage="advanced_role_visual_bike_wheel",profile="deep",audit_path=path,transport=transport)
+            self.assertEqual(result,{"name":"A coherent wheel"})
+            self.assertEqual(len(fake.calls),7)
+            self.assertEqual(len(delivered),1)
+            packet=json.loads(path.with_suffix(".prompt.json").read_text())
+            self.assertEqual(packet["metadata"]["generated_prompt_tree"]["layers"],5)
+            self.assertIn(packet["generated_tree"],delivered[0])
+            self.assertIn("[design_axle_interface]",packet["generated_tree"])
 
     def test_legacy_final_graph_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:

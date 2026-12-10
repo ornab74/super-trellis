@@ -1,4 +1,59 @@
-# Dynamic prompt architecture — Forge Prompt v2
+# Dynamic prompt architecture — PromptForge v3
+
+## Model-authored nested prompts (v3.0)
+
+Studio and Deep now run a genuine prompt-authoring workflow before each substantive registered Muse task, rather than merely combining predefined prompt fragments. The base policies remain fixed execution and validation contracts.
+
+1. **Prompt architect:** receives the exact downstream stage, user/project input, response schema, available capabilities, image evidence metadata and context budget. Muse invents its own hierarchy of layer IDs, parent IDs, actions, roles, model types, objectives and handoff goals. No predefined specialist department list is imposed.
+2. **Independent layer authors:** Muse receives the assigned node, its ancestors' actual authored text, the rest of the hierarchy and completed handoffs. Each layer generates a substantive instruction body, two to four custom-named bracket sections with original contents, exclusions, acceptance criteria and a handoff. The child layer depends on the authored parent; this is more than a flat template selection.
+3. **Integration editor:** reconciles all authored layers, ordering, dependencies, interface conflicts and acceptance requirements.
+4. **Final worker:** receives the complete actual generated bracket tree, original reviewed execution policy, original input, and the unchanged response schema. The generated tree is subordinate task guidance; it cannot grant permissions or change the compiler's inventory or runtime capabilities. Image QA still receives the actual screenshots; the prompt-authoring passes receive only text and image digests/metadata.
+
+A generated hierarchy is rendered structurally. For example, the model might invent a wheel's axle-interface layer, a child bearing-fit layer, and a section named axle_centerline. These are illustrative names, not predetermined choices:
+
+    [generated_prompt_tree]
+      [subject]
+      "Exact allocated wheel"
+      [/subject]
+      [root_layers]
+        [layer]
+          [action]
+          "Evaluate tire and rim construction"
+          [/action]
+          [model_type]
+          "Rigid mechanical vehicle component"
+          [/model_type]
+          [instruction_sections]
+            [tire_bead_geometry]
+            "Task-specific instructions authored by Muse"
+            [/tire_bead_geometry]
+          [/instruction_sections]
+          [child_layers]
+            [layer]
+              [action]
+              "Specify the axle interface"
+              [/action]
+              [instruction_sections]
+                [axle_centerline]
+                "Original interface and measurement requirements"
+                [/axle_centerline]
+              [/instruction_sections]
+            [/layer]
+          [/child_layers]
+        [/layer]
+      [/root_layers]
+      [integration]
+      ...model-authored execution order and acceptance...
+      [/integration]
+    [/generated_prompt_tree]
+
+Studio allows up to six layers; Deep up to nine, normally at least five in text-only Deep tasks. Every tree has at least one child, a maximum depth of three, and two to four model-authored section tags per layer. Context limits may reduce the maximum layer count; image-review trees are capped at four. If the task cannot fit a minimum hierarchy, planning stops with an explicit context error. Distinct actions/objectives and nonduplicate section content are checked. Names must be valid snake_case identifiers and may not spoof reserved protocol tags. All generated field values are escaped as literal data, while the compiler emits the actual structural delimiters. Instructions have enforced combined minimum/maximum character bounds; Deep normally allows up to 4,400 instruction characters per layer. No exact quality or fivefold token-length claim is made.
+
+This adds an architect pass, one authoring pass per generated layer, and an integration pass before the existing final planning/review call. The extra reasoning can be substantially more expensive. Fast uses only the existing template compiler; the simple vision qualification probe and repeated live-cell microplanning remain lean. Previously accepted plans and graphs are not silently rewritten. New Agent Studio material work now plans each visual individually, with its own parent assembly context and authored tree. Existing completed material dossiers and interrupted legacy four-visual batches retain their identities.
+
+For audited requests, a directory ending in .nested contains one content-addressed subdirectory per exact task identity. Inside it are plan.json, layer-ID.json checkpoints, composition.json and tree.json (the actual compiled bracket tree). The neighboring .prompt.json retains the actual generated_tree and its metadata, including layer/section counts, character length and SHA-256. Reuse checks the original task, schema, profile, relevant image hashes and prompt authoring version. Generated text may repeat project details; keep these artifacts private if the input is private. Unaudited requests can generate a tree in memory without a persisted tree directory.
+
+Use Deep for extensive new world, environment, asset and component planning. In A, select Deep when prompted; G already exposes the profile choice. Existing cached models remain reusable and are not retroactively re-prompted. The final FLUX input remains a compact image-conditioning brief; lengthy nested instructions are for Muse, not unsupported text conditioning of TRELLIS.
 
 ## Overview
 
@@ -64,14 +119,14 @@ In Agent Studio (G), Studio and Deep profiles invoke these checkpointed speciali
 | Requirements architect | Once per new library | Project identity, desired experience, world needs, asset priorities, deferred systems; feeds allocation |
 | Assembly architect | Per asset | Rest pose, part decomposition, attachment requirements, reuse, risks; feeds graph and motion planning |
 | Motion and interaction engineer | Per asset | Rig strategy, movement and state plans, dependencies, verification; feeds graph planning |
-| Material and conditioning director | Per asset, batches up to four visuals | Long per-visual production specifications (up to 6,500 characters), compact FLUX briefs, review focus; replaces only graph visual prompts, preserving IDs, kinds and hierarchy |
+| Material and conditioning director | Per individual visual (legacy interrupted batches preserved) | Long per-visual production specifications (up to 6,500 characters), compact FLUX briefs, review focus; replaces only graph visual prompts, preserving IDs, kinds and hierarchy |
 | Acceptance architect | Per asset | Planned checks, required evidence and availability (lab/manual/future backend); feeds the existing visual QA reviewer |
 
 Each dossier is schema-validated, tied to an input identity, saved separately and reused when the same job resumes. Existing final graphs are not rewritten. Fast uses the expanded shared compiler but skips these extra dossier passes. This is a multi-agent planning pipeline using the same local Muse model, not five separately loaded language models.
 
 ## Long planning versus compact generation
 
-All 16 existing Muse policy stages are routed through the compiler and five new stage families are registered. The compiler adds meaningful category, task and QA sections within the active context allowance. A complex Deep task receives more detail than a tiny qualification probe or a context-constrained Fast request. There is no fixed fivefold padding or token-count guarantee. Input and the reviewed contract are preserved; optional elaboration is reduced when necessary, and oversized packets fail closed.
+The original Muse policy stages and subsequent specialist stages are routed through the compiler. Version 3 adds the model-authored architect, layer-author and integration-editor stages. The compiler adds meaningful category, task and QA sections within the active context allowance. A complex Deep task receives more detail than a tiny qualification probe or a context-constrained Fast request. There is no fixed fivefold padding or token-count guarantee. Input and the reviewed contract are preserved; optional elaboration is reduced when necessary, and oversized packets fail closed.
 
 World and Agent Studio user briefs allow up to 12,000 characters. Standard Muse blueprint asset fields now allow up to 1,250 characters, rather than 300. New deterministic fallback asset briefs, asset-pack variations and neural menu briefs are category/world-aware compact templates. Previously bound assets and existing advanced/agent cached prompts are not silently rewritten. The original advanced demo still has its fixed role schema; the generic Agent Studio allocates arbitrary supported categories.
 

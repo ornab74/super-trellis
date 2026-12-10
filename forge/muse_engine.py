@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.request
 import prompt_compiler
+import nested_prompt_studio
 
 CUDA_ARCHIVE = "cudart-llama-b12821-bin-ubuntu-cuda-12.8-x64.tar.gz"
 CUDA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b12821/" + CUDA_ARCHIVE
@@ -456,8 +457,9 @@ def strict_plan_json(content):
     return json.loads(content, parse_float=finite_float, parse_constant=invalid_constant, object_pairs_hook=unique_pairs)
 
 
-def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile=None, images=()):
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile=None, images=(), _nested=True):
     """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
+    original_transport=transport
     if transport is None:
         def transport(payload):
             req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=json.dumps(payload).encode(),
@@ -469,14 +471,33 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             return json.loads(raw)
     profile=profile or os.environ.get("TRELLIS_MUSE_PROFILE","fast")
     selected=PROFILES[profile]
+    tree="";tree_meta=None
+    if _nested and nested_prompt_studio.enabled(prompt_compiler.canonical_stage(stage),profile,prompt_compiler.STAGES):
+        if len(images)>4:raise ValueError("At most four local review images")
+        image_hashes=[]
+        for image in images:
+            path=Path(image)
+            if not path.is_file() or path.is_symlink() or path.stat().st_size>32*1024**2:
+                raise ValueError("Invalid local review image")
+            image_hashes.append(digest(path))
+        def author(policy_text,user_text,contract,**kwargs):
+            return request_json(policy_text,user_text,contract,port=port,profile=profile,
+                transport=original_transport,_nested=False,**kwargs)
+        tree,tree_meta=nested_prompt_studio.prepare(policy=policy,user=user,schema=schema,stage=stage,
+            profile=profile,context_window=selected["context"],completion=max(budget,selected["initial"]),
+            request=author,validate=check_schema,write=write_prompt_packet,audit_path=audit_path,
+            image_count=len(images),image_hashes=image_hashes,compiler_version=prompt_compiler.VERSION)
+        print(f"[PromptForge] {stage}: {tree_meta['layers']} authored layers, {tree_meta['characters']} characters, {tree_meta['new_authoring_calls']} new authoring passes",flush=True)
     policy,user,prompt_meta=prompt_compiler.compile_request(policy,user,schema,
         stage=stage,profile=profile,context_window=selected["context"],
-        requested_completion=max(budget,selected["initial"]),image_count=len(images))
+        requested_completion=max(budget,selected["initial"]),image_count=len(images),
+        generated_tree=tree,generated_meta=tree_meta)
     if audit_path is not None:
         # Keep the exact compiled instructions and input digest. Raw user/log
         # context is deliberately not duplicated by default.
         path=Path(audit_path).with_suffix(".prompt.json")
         packet={"metadata":prompt_meta,"system":policy,"schema":schema}
+        if tree:packet["generated_tree"]=tree
         if os.environ.get("TRELLIS_SAVE_PROMPT_INPUT")=="1":packet["input"]=user
         write_prompt_packet(path,packet)
     # Reserve conservative space for system text, schema, template and images.

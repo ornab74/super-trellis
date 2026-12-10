@@ -475,3 +475,6 @@ python3 "$ROOT/tests/test_world_prompt_studio.py"
 
 # Independent advanced-role dossier planning and resume fixtures.
 python3 "$ROOT/tests/test_advanced_prompt_studio.py"
+
+# Model-authored nested prompt hierarchy and checkpoint tests.
+python3 "$ROOT/tests/test_nested_prompt_studio.py"
