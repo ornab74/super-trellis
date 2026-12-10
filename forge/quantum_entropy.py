@@ -44,8 +44,7 @@ Read the ORIGINAL USER REQUEST supplied in the input context and the immutable
 request_signature/run identity. Write the ACTUAL Python/PennyLane source that will
 be executed by Trellis Forge. The topology, gate sequence, rotations, entanglement,
 RGB semantics and counterfactual phase behavior must be custom to this generation.
-The trusted validator does not rewrite your circuit: accepted source is executed
-verbatim in an isolated Python 3.11 PennyLane default.qubit runtime.
+The trusted validator does not rewrite your circuit: accepted source is executed verbatim in an isolated Python 3.11 PennyLane default.qubit runtime.
 [/task]
 
 [rules]
@@ -235,6 +234,13 @@ def _constant_assignment(tree,name):
             if isinstance(node.value,ast.Constant):return node.value.value
     return None
 
+def _number_literal(node):
+    if isinstance(node,ast.Constant) and type(node.value) in (int,float):return float(node.value)
+    if isinstance(node,ast.UnaryOp) and isinstance(node.op,(ast.UAdd,ast.USub)) and isinstance(node.operand,ast.Constant) and type(node.operand.value) in (int,float):
+        value=float(node.operand.value)
+        return -value if isinstance(node.op,ast.USub) else value
+    return None
+
 def _call_attr(call,root,name):
     return isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute) and _root_name(call.func)==root and call.func.attr==name
 
@@ -364,7 +370,7 @@ def validate_program(value,signature=None):
     if not {0,1,2}.issubset(used_wires):raise ValueError("All RGB wires must participate")
     if not entangled:raise ValueError("Quantum circuit requires entanglement")
     if not phase_used:raise ValueError("Counterfactual phase must affect a gate")
-    constants=[float(x.value) for x in ast.walk(funcs[0]) if isinstance(x,ast.Constant) and type(x.value) in (int,float)]
+    constants=[value for value in (_number_literal(x) for x in ast.walk(funcs[0])) if value is not None]
     anchors=signature_angles(signature)
     matched=sum(any(abs(value-anchor)<5e-9 for value in constants) for anchor in anchors)
     if matched<2:raise ValueError("Quantum circuit must embed at least two request signature angle anchors")
