@@ -6,6 +6,7 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forge"))
 from prompt_mesh import Progress, expanded_bounds, allocate_bounds, agent_kinds, bar, gradient
+from test_completion_colorizer import palette
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -59,6 +60,17 @@ class Tests(unittest.TestCase):
             p.publish()
             self.assertEqual(p.snapshot()['percent'], 100)
             self.assertEqual(json.loads((Path(tmp)/'progress.json').read_text())['status'], 'complete')
+    def test_colored_branch_inherits_blocking_child(self):
+        p=Progress("asset","id","deep",{},True,None,write,quiet,colorize=True)
+        p.step("plan","passed");p.register([{"id":"root","parent":"","action":"root"},{"id":"child","parent":"root","action":"child"}])
+        p.set_colorizer(palette());p.step("layer-root","passed");p.step("layer-child","passed")
+        p.verdict(1,["child"])
+        self.assertEqual(p.snapshot()["nodes"][0]["branch_state"],"needs_review")
+        self.assertEqual(p.snapshot()["nodes"][0]["branch_color"],"#f59e0b")
+        p.block("unresolved")
+        self.assertEqual(p.snapshot()["nodes"][0]["branch_color"],"#c084fc")
+        self.assertEqual(p.snapshot()["nodes"][1]["state"],"blocked")
+        self.assertLess(p.snapshot()["percent"],100)
     def test_blockers_never_complete(self):
         p = Progress('asset', 'id', 'studio', {}, True, None, write, quiet)
         p.step('plan','passed'); p.register([{'id':'root','parent':'','action':'root'}])

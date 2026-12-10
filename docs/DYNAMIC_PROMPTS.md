@@ -255,3 +255,48 @@ accepts auto or 2..8. These are ceilings, not a promise to fit every task.
 A change in bounds changes the new task identity. Keep settings constant
 when resuming an expanded job. Fast remains unchanged. Additional calls
 increase planning time; micro-agents are not parallel GPU jobs.
+
+
+## PromptMesh v3.3 — agent-authored completion colorizer and feedback surfaces
+
+New Studio/Deep trees allocate context for a dedicated colorizer architect.
+Muse authors an actual gradient (3–6 strictly increasing integer stops,
+including 0 and 100), original range labels, rationale, action, role,
+objective and a task-specific feedback prompt. The range limiter is immutable: percentages come from passed
+applicable gates, 0..100; unknown denominators remain unknown. Completion
+green and explicit failure/blocking colors are reserved. Invalid gradients
+or feedback targets fail schema/semantic validation; no model supplies a
+completion percentage.
+
+Every subsequent specialist receives its actual node, parent and branch completion,
+color, range limiter, palette, and latest advisory feedback in its input.
+The colorizer feedback micro-agent executes after half of the layers, after
+authoring, after the independent critic, and after a revised review when
+needed. It sees the actual handoffs and review findings. Its advice reaches
+later specialists, the editor, critic, repair authors and final worker.
+The generated bracket tree now includes [completion_colorizer],
+[colorrangelimitor], [completion_gradient], [gradient_stop], [color],
+[completion], [branch_color] and [colorizer_feedback]. These fields are
+structured subordinate data, not executable tags or new output fields.
+The final packet records coverage before publication; the live ledger
+reaches 100 only after publication. Colorizer milestones are tracked
+separately in progress.json; they do not inflate production gate counts.
+
+P / prompts displays the authored palette and latest focus feedback.
+Studio/Deep production-supervisor cycles also generate a separate workflow
+palette and gate-specific feedback from the actual production board. The
+supervisor receives this and bounded prior prompt feedback; it can still
+dispatch only reviewed existing workers. A production-colorizer.json receipt
+is bound to a hash of current production gates. If the evidence changes,
+the board ignores the stale palette. Fast is unchanged.
+
+The feature reserves 10,500 conservative bytes for the extra bracket
+surfaces and feedback. If the task cannot fit that reserve it logs a
+fallback to the uncolored expanded workflow. Existing v3.2 checkpoints
+remain reusable; new colored checkpoints are independently keyed and
+resume with the same settings. Normal new trees use four extra logical
+Muse calls, or five with a revised review. No additional model is loaded.
+Offline tests use fixtures; live GPU inference and terminal colors
+require validation.
+
+Review findings propagate evidence-backed attention states to targeted nodes and ancestor branches. A child marked failed, blocked, running or awaiting review can override its branch gradient; numeric completion remains unchanged. The final feedback is rendered as individual bracketed target, reason and advice sections rather than an opaque JSON array.

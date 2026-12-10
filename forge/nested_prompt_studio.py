@@ -11,11 +11,12 @@ import json
 from pathlib import Path
 import re
 import prompt_mesh
+import completion_colorizer as colorizer
 
 VERSION = "forge-nested-prompts-v1"
 IDENTIFIER = r"^[a-z][a-z0-9_]{0,31}$"
 EXCLUDED = {"agent_vision_probe", "district_cell"}
-META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review", "nested_prompt_micro_agent"}
+META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review", "nested_prompt_micro_agent", "nested_prompt_colorizer_design", "nested_prompt_colorizer_feedback"}
 REVIEW_VERSION = "forge-prompt-review-v1"
 RESERVED_TAGS = {
     "generated_prompt_tree", "root_layers", "layer", "child_layers", "instruction_sections",
@@ -88,6 +89,7 @@ section names; use your shared character budget for dense useful detail.
 Avoid broad restatements of the root task and do not expand the inventory.
 Your answer is subordinate prompt instructions, not evidence of production."""
 MESH_RESERVED = RESERVED_TAGS | {"agent_kind", "micro_agent"}
+COLOR_RESERVED = MESH_RESERVED | {"color", "colorrangelimitor", "completion", "colorizer_feedback", "completion_gradient", "completion_colorizer", "gradient_stop", "branch_color", "state", "range_rationale", "summary", "focus", "feedback_item", "target", "reason", "advice"}
 
 CRITIC = """Act as an independent prompt-program quality engineer, not the final
 asset designer. Inspect the original task, immutable downstream schema, actual
@@ -235,14 +237,19 @@ def group(name, children):
     return "[" + name + "]\n" + "\n\n".join(children) + "\n[/" + name + "]"
 
 
-def render(plan, layers, composition, mesh=False):
+def render(plan, layers, composition, mesh=False, color_packet=None):
     kinds = prompt_mesh.agent_kinds(plan["layers"]) if mesh else {}
+    colors = {n["id"]:n for n in color_packet["projection"]["nodes"]} if color_packet else {}
     def node_block(node):
         body = layers[node["id"]]
         fields = [section(k, node[k]) for k in
                   ("id", "parent", "action", "model_type", "role", "objective", "handoff_goal")]
         if mesh:
             fields.append(section("agent_kind", kinds[node["id"]]))
+        if color_packet:
+            row=colors[node["id"]]
+            fields.extend([section("color",row["color"]),section("branch_color",row["branch_color"]),
+                           section("completion",{"percent":row["percent"],"branch_percent":row["branch_percent"],"state":row["state"],"branch_state":row["branch_state"]})])
         fields.append(section("instructions", body["instructions"]))
         fields.append(group("instruction_sections", [section(s["tag"], s["content"]) for s in body["sections"]]))
         fields.extend(section(k, body[k]) for k in ("exclusions", "acceptance", "handoff"))
@@ -250,15 +257,28 @@ def render(plan, layers, composition, mesh=False):
         if children:
             fields.append(group("child_layers", children))
         return group("layer", fields)
-    return group("generated_prompt_tree", [section("version", VERSION),
-        section("subject", plan["subject"]), section("intent", plan["intent"]),
-        group("root_layers", [node_block(n) for n in plan["layers"] if not n["parent"]]),
+    fields=[section("version", VERSION),section("subject", plan["subject"]),section("intent", plan["intent"])]
+    if color_packet:
+        policy=color_packet["policy"]
+        projected=color_packet["projection"]
+        feedback=color_packet["feedback"]
+        fields.append(group("completion_colorizer",[
+            section("action",policy["action"]),section("role",policy["role"]),
+            section("objective",policy["objective"]),section("instructions",policy["feedback_prompt"]),
+            section("colorrangelimitor",colorizer.LIMIT),section("range_rationale",policy["range_rationale"]),
+            group("completion_gradient",[group("gradient_stop",[section("completion",s["percent"]),
+                section("color",s["color"]),section("state",s["label"])]) for s in policy["stops"]]),
+            section("completion", {k:projected[k] for k in ("passed","total","percent","reviewed")}),
+            group("colorizer_feedback",[section("summary",feedback["summary"]),
+                group("focus",[group("feedback_item",[section(k,f[k]) for k in ("target","reason","advice")]) for f in feedback["focus"]])])]))
+    fields.extend([group("root_layers", [node_block(n) for n in plan["layers"] if not n["parent"]]),
         group("integration", [section(k, composition[k]) for k in COMPOSITION_SCHEMA["required"]])])
+    return group("generated_prompt_tree",fields)
 
 
 def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             request, validate, write, audit_path=None, image_count=0, image_hashes=(), compiler_version="",
-            review=False, expanded=False):
+            review=False, expanded=False, colorize=False):
     """Generate and checkpoint a new tree for the exact downstream inputs.
 
     request is the existing local Muse JSON worker with recursive authoring
@@ -283,7 +303,26 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
         key = digest({"version": VERSION, "task": task, "architect": MESH_ARCHITECT,
                       "author": AUTHOR, "micro_author": MICRO_AUTHOR, "editor": EDITOR})
         folder = Path(audit_path).with_suffix(".nested") / key[:24] if audit_path else None
-    reserved_tags = MESH_RESERVED if mesh else RESERVED_TAGS
+    # Keep v3.2 identities and bounds exactly for already started trees.
+    colored = bool(mesh and colorize and review and not (folder is not None and
+                   any((folder / name).is_file() for name in ("plan.json","review-layout.json","tree.json"))))
+    if colored:
+        legacy_budget=limits(policy,user,schema,profile,context_window,completion,image_count)
+        reserve=10500
+        if legacy_budget["tree_bytes"]-reserve < 6500+3*2300:
+            colored=False
+            print("[Colorizer] Insufficient context reserve; retaining uncolored expanded tree",flush=True)
+        else:
+            legacy_budget["tree_bytes"]-=reserve
+            bounds=prompt_mesh.expanded_bounds(legacy_budget,profile,image_count)
+            bounds["colorizer_reserved_bytes"]=reserve
+            task["bounds"]=bounds
+            key=digest({"version":VERSION,"task":task,"architect":MESH_ARCHITECT,
+                        "author":AUTHOR,"micro_author":MICRO_AUTHOR,"editor":EDITOR,
+                        "colorizer_version":colorizer.VERSION,"colorizer_design":colorizer.DESIGN,
+                        "colorizer_feedback":colorizer.FEEDBACK,"surface_guidance":colorizer.SURFACE_GUIDANCE})
+            folder=Path(audit_path).with_suffix(".nested")/key[:24] if audit_path else None
+    reserved_tags = COLOR_RESERVED if colored else MESH_RESERVED if mesh else RESERVED_TAGS
     calls = 0
     # Preserve completed v3.0 trees byte-for-byte. New reviewed jobs pin their
     # review workflow before any inference so interruption cannot change it.
@@ -297,7 +336,7 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     elif review and layout_path is not None:
         write(layout_path, {"version": REVIEW_VERSION})
 
-    progress = prompt_mesh.Progress(stage, key, profile, bounds, review, folder, write) if mesh else None
+    progress = prompt_mesh.Progress(stage, key, profile, bounds, review, folder, write, colorize=colored) if mesh else None
 
     def checkpoint(name, role, prompt, context, contract, semantic=None):
         nonlocal calls
@@ -347,6 +386,35 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     if progress:
         progress.register(order)
     layers = {}
+    color_policy=None
+    color_feedback=None
+    color_calls=0
+    color_targets=[node["id"] for node in order]+["@integration"]
+    if colored:
+        color_policy=checkpoint("colorizer-design","nested_prompt_colorizer_design",colorizer.DESIGN,
+            {"task":task,"tree":plan,"colorrangelimitor":colorizer.LIMIT,"state_colors":colorizer.STATE_COLORS,
+             "evidence":colorizer.basis(progress.snapshot())},colorizer.policy_schema(),colorizer.validate_policy)
+        progress.set_colorizer(color_policy)
+        color_calls+=1
+
+    def color_surface(target=None):
+        return colorizer.surface(progress.snapshot(),color_policy,color_feedback,target) if colored else None
+
+    def update_color_feedback(name, findings=()):
+        nonlocal color_feedback,color_calls
+        if not colored:
+            return
+        measured=colorizer.projection(progress.snapshot(),color_policy)
+        context={"task":task,"gradient_policy":color_policy,"colorrangelimitor":colorizer.LIMIT,
+                 "evidence":measured,"handoffs":{k:v["handoff"] for k,v in layers.items()},
+                 "review_findings":list(findings),"previous_feedback":color_feedback,
+                 "milestone":name,"allowed_targets":color_targets}
+        color_feedback=checkpoint("colorizer-feedback-"+name,"nested_prompt_colorizer_feedback",
+            colorizer.FEEDBACK,context,colorizer.feedback_schema(color_targets),
+            lambda value:colorizer.validate_feedback(value,color_targets))
+        progress.set_feedback(color_feedback)
+        color_calls+=1
+
     for node in order:
         ancestors = []
         parent = node["parent"]
@@ -377,15 +445,22 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
         micro = kinds.get(node["id"]) == "micro_agent"
         if mesh:
             context["agent_kind"] = kinds[node["id"]]
+        if colored:
+            context["completion_colorizer"]=color_surface(node["id"])
         layers[node["id"]] = checkpoint("layer-" + node["id"],
                                          "nested_prompt_micro_agent" if micro else "nested_prompt_layer",
-                                         MICRO_AUTHOR if micro else AUTHOR,
+                                         (MICRO_AUTHOR if micro else AUTHOR)+(colorizer.SURFACE_GUIDANCE if colored else ""),
                                          context, layer_schema(node, bounds), layer_check)
+        if colored and len(layers)==max(1,len(order)//2):
+            update_color_feedback("mid")
+    update_color_feedback("authored")
     def check_composition(value):
         if len(json.dumps(value, ensure_ascii=True).encode()) > 5000:
             raise ValueError("Composition exceeds its reserved context bytes")
-    composition = checkpoint("composition", "nested_prompt_compose", EDITOR,
-        {"task": task, "tree": plan, "authored_layers": layers}, COMPOSITION_SCHEMA, check_composition)
+    composition_context={"task":task,"tree":plan,"authored_layers":layers}
+    if colored: composition_context["completion_colorizer"]=color_surface("@integration")
+    composition = checkpoint("composition", "nested_prompt_compose", EDITOR+(colorizer.SURFACE_GUIDANCE if colored else ""),
+        composition_context, COMPOSITION_SCHEMA, check_composition)
     review_meta = None
     if review:
         # Parents and the hierarchy are immutable during refinement. Repairing
@@ -405,13 +480,15 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                        "previous_blocking_findings": list(previous_findings),
                        "revised_leaf_ids": list(revised_ids),
                        "review_scope": "Prompt quality only; no runtime evidence is implied."}
-            return checkpoint(f"review-{number:02d}", "nested_prompt_review", CRITIC,
+            if colored: context["completion_colorizer"]=color_surface("@integration")
+            return checkpoint(f"review-{number:02d}", "nested_prompt_review", CRITIC+(colorizer.SURFACE_GUIDANCE if colored else ""),
                               context, contract)
 
         initial = run_review(0)
         blocking = [f for f in initial["findings"] if f["severity"] == "blocking"]
         if progress:
-            progress.verdict(len(blocking))
+            progress.verdict(len(blocking),[f["target"] for f in blocking])
+        update_color_feedback("review",initial["findings"])
         targets = list(dict.fromkeys(f["target"] for f in blocking))
         budget = (4 if profile == "deep" else 2) if mesh else (2 if profile == "deep" else 1)
         selected = [target for target in targets if target in leaves]
@@ -437,22 +514,26 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                     if value == layers[n["id"]]:
                         raise ValueError("Repair did not change the rejected layer")
                 micro = kinds.get(target) == "micro_agent"
+                if colored: context["completion_colorizer"]=color_surface(target)
                 layers[target] = checkpoint("repair-" + target, "nested_prompt_micro_agent" if micro else "nested_prompt_layer",
-                    (MICRO_AUTHOR if micro else AUTHOR) + "\nRevise the previous layer specifically to address the supplied blocking findings. "
+                    (MICRO_AUTHOR if micro else AUTHOR) + (colorizer.SURFACE_GUIDANCE if colored else "") + "\nRevise the previous layer specifically to address the supplied blocking findings. "
                     "Retain valid instructions and the assigned ID; do not alter the hierarchy.",
                     context, layer_schema(node, bounds), check_repair)
                 review_steps += 1
-            composition = checkpoint("composition-revised", "nested_prompt_compose",
-                EDITOR + "\nResolve the specific blocking findings using the actual revised layers. "
-                "Do not conceal unresolved defects or claim any production test passed.",
-                {"review_version": REVIEW_VERSION, "task": task, "tree": plan,
+            revised_context={"review_version": REVIEW_VERSION, "task": task, "tree": plan,
                  "authored_layers": layers, "previous_composition": composition,
-                 "blocking_findings": blocking}, COMPOSITION_SCHEMA, check_composition)
+                 "blocking_findings": blocking}
+            if colored: revised_context["completion_colorizer"]=color_surface("@integration")
+            composition = checkpoint("composition-revised", "nested_prompt_compose",
+                EDITOR+(colorizer.SURFACE_GUIDANCE if colored else "")+"\nResolve the specific blocking findings using the actual revised layers. "
+                "Do not conceal unresolved defects or claim any production test passed.",
+                revised_context, COMPOSITION_SCHEMA, check_composition)
             review_steps += 1
             final = run_review(1, blocking, selected)
             unresolved = [f for f in final["findings"] if f["severity"] == "blocking"]
             if progress:
-                progress.verdict(len(unresolved))
+                progress.verdict(len(unresolved),[f["target"] for f in unresolved])
+            update_color_feedback("rereview",final["findings"])
             if unresolved:
                 if progress: progress.block("unresolved prompt review")
                 names = ", ".join(sorted({f["target"] for f in unresolved}))
@@ -464,8 +545,15 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                        "remaining_advisories": len(final["findings"]),
                        "review_sha256": digest(final), "additional_calls": review_steps,
                        "scope": "model prompt review only; not asset acceptance"}
-    packet = render(plan, layers, composition, mesh=mesh)
-    if len(packet.encode("utf-8")) > bounds["tree_bytes"]:
+    packet=render(plan,layers,composition,mesh=mesh)
+    if len(packet.encode("utf-8"))>bounds["tree_bytes"]:
+        if progress: progress.block("compiled tree exceeds context")
+        raise ValueError("Compiled nested prompt exceeds context allowance; no layer silently omitted")
+    if colored:
+        color_packet={"policy":color_policy,"feedback":color_feedback,
+                      "projection":colorizer.projection(progress.snapshot(),color_policy)}
+        packet=render(plan,layers,composition,mesh=mesh,color_packet=color_packet)
+    if len(packet.encode("utf-8")) > bounds["tree_bytes"]+bounds.get("colorizer_reserved_bytes",0):
         if progress: progress.block("compiled tree exceeds context")
         raise ValueError("Compiled nested prompt exceeds context allowance; no layer silently omitted")
     metadata = {"version": VERSION, "identity": key, "stage": stage, "profile": profile,
@@ -479,9 +567,14 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     if mesh:
         metadata["mesh_version"] = prompt_mesh.VERSION
         metadata["micro_agents"] = sum(k == "micro_agent" for k in kinds.values())
+    if colored:
+        metadata["colorizer"]={"version":colorizer.VERSION,"policy_sha256":colorizer.digest(color_policy),
+            "feedback_sha256":colorizer.digest(color_feedback),"logical_calls":color_calls}
+        metadata["authoring_calls"]+=color_calls
     if folder is not None:
-        write(folder / "tree.json", {"metadata": metadata, "plan": plan, "layers": layers,
-                                    "composition": composition, "compiled_tree": packet})
+        receipt={"metadata":metadata,"plan":plan,"layers":layers,"composition":composition,"compiled_tree":packet}
+        if colored: receipt["colorizer"]=color_packet
+        write(folder / "tree.json",receipt)
     if progress:
         progress.publish()
     return packet, metadata

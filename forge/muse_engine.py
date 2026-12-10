@@ -487,10 +487,12 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             profile=profile,context_window=selected["context"],completion=max(budget,selected["initial"]),
             request=author,validate=check_schema,write=write_prompt_packet,audit_path=audit_path,
             image_count=len(images),image_hashes=image_hashes,compiler_version=prompt_compiler.VERSION,
-            review=True, expanded=True)
+            review=True, expanded=True, colorize=True)
         print(f"[PromptForge] {stage}: {tree_meta['layers']} authored layers, {tree_meta['characters']} characters, {tree_meta['new_authoring_calls']} new authoring passes",flush=True)
         if "micro_agents" in tree_meta:
             print(f"[PromptMesh] {tree_meta['micro_agents']} independent leaf micro-agents; adaptive capacity {tree_meta['bounds']['max_layers']} layers / depth {tree_meta['bounds']['max_depth']}",flush=True)
+        if tree_meta.get("colorizer"):
+            print(f"[Colorizer] {tree_meta['colorizer']['logical_calls']} palette/feedback passes; immutable completion ranges applied",flush=True)
         if tree_meta.get("prompt_review"):
             review_meta=tree_meta["prompt_review"]
             print(f"[PromptForge] Prompt review: {review_meta['initial_blockers']} initial blockers; {len(review_meta['repaired_layers'])} revised leaves; {review_meta['remaining_advisories']} advisories (not runtime acceptance)",flush=True)

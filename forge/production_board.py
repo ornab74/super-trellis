@@ -348,6 +348,13 @@ def snapshot(home,slug,evidence=None):
                 and isinstance(data.get("nodes"),list) and len(data["nodes"])<=40):
             programs.append({"path":ev.relative(path),**data})
     report["prompt_programs"]=sorted(programs,key=lambda x:str(x.get("stage","")))
+    # Standalone board is streamed over SSH; validate the receipt locally without imports.
+    color_receipt=ev.read(world/"production-colorizer.json")
+    basis={"world":report["world"],"completion":report["completion"],"modules":report["modules"],"subjects":report["subjects"],
+           "tasks":[{k:t[k] for k in ("id","module","subject","state","depends")} for t in report["tasks"]]}
+    fingerprint=hashlib.sha256(json.dumps(basis,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+    if color_receipt and color_receipt.get("version")=="forge-completion-colorizer-v1" and color_receipt.get("basis_sha256")==fingerprint and _valid_stops(color_receipt.get("policy")):
+        report["production_colorizer"]=color_receipt
     return report
 
 def _color_enabled():
@@ -356,14 +363,26 @@ def _color_enabled():
 def _paint(value,rgb):
     return f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m{value}\033[0m" if _color_enabled() else value
 
-def _gradient(percent):
+def _valid_stops(policy):
+    stops=policy.get("stops") if isinstance(policy,dict) else None
+    if not isinstance(stops,list) or not 3<=len(stops)<=6 or not all(isinstance(s,dict) and type(s.get("percent")) is int and isinstance(s.get("color"),str) and re.fullmatch(r"#[0-9a-fA-F]{6}",s["color"]) for s in stops):return False
+    points=[s["percent"] for s in stops]; colors=[s["color"].lower() for s in stops]
+    return points[0]==0 and points[-1]==100 and all(y-x>=8 for x,y in zip(points,points[1:])) and len(set(colors))==len(colors) and colors[-1]=="#22c55e" and not set(colors[:-1])&{"#22c55e","#ef4444","#c084fc"}
+
+def _gradient(percent,policy=None):
+    if _valid_stops(policy):
+        value=max(0,min(100,float(percent or 0)))
+        for lo,hi in zip(policy["stops"],policy["stops"][1:]):
+            if lo["percent"]<=value<=hi["percent"]:
+                t=(value-lo["percent"])/(hi["percent"]-lo["percent"])
+                return tuple(round(int(lo["color"][i:i+2],16)+(int(hi["color"][i:i+2],16)-int(lo["color"][i:i+2],16))*t) for i in (1,3,5))
     p=max(0,min(100,float(percent or 0)))/100
     a,b,t=((239,68,68),(245,158,11),p*2) if p<=.5 else ((245,158,11),(34,197,94),(p-.5)*2)
     return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
 
-def _bar(percent,width=20):
+def _bar(percent,width=20,policy=None):
     n=int(max(0,min(100,float(percent or 0)))*width/100)
-    return "".join(_paint("#",_gradient(100*(i+1)/width)) if i<n else _paint(".",(100,116,139)) for i in range(width))
+    return "".join(_paint("#",_gradient(100*(i+1)/width,policy)) if i<n else _paint(".",(100,116,139)) for i in range(width))
 
 def _safe(value,limit=100):
     return "".join(c if c.isprintable() else "?" for c in str(value))[:limit]
@@ -373,6 +392,10 @@ def _status(state):
              "authored":(245,158,11),"needs_review":(245,158,11),"running":(56,189,248),
              "blocked":(192,132,252),"failed":(239,68,68),"pending":(148,163,184)}
     return _paint(_safe(state,20),palette.get(state.strip(),(148,163,184)))
+
+def _legend(policy):
+    if not _valid_stops(policy):return ""
+    return " | ".join(_paint(f"{s['percent']}% {_safe(s.get('label'),38)}",_gradient(s["percent"],policy)) for s in policy["stops"])
 
 def print_prompt_programs(report,scope):
     programs=report.get("prompt_programs",[])
@@ -389,7 +412,9 @@ def print_prompt_programs(report,scope):
         if pct is not None and type(pct) not in (int,float):continue
         status=p.get("status","pending")
         if not isinstance(status,str):continue
-        print(f"  {_safe(p.get('stage'))} [{_bar(pct)}] {pct if pct is not None else '?'}% "
+        colorizer=p.get("colorizer") if isinstance(p.get("colorizer"),dict) else {}
+        policy=colorizer.get("policy")
+        print(f"  {_safe(p.get('stage'))} [{_bar(pct,policy=policy)}] {pct if pct is not None else '?'}% "
               f"{_status(status)} | {_safe(p.get('micro_agents',0))} micro-agents | {_safe(p.get('active'))}")
         for node in p["nodes"]:
             if not isinstance(node,dict):continue
@@ -397,8 +422,20 @@ def print_prompt_programs(report,scope):
             state=node.get("state","pending")
             if type(value) not in (int,float) or type(branch) not in (int,float) or type(depth) is not int or not isinstance(state,str):continue
             kind="micro" if node.get("kind")=="micro_agent" else "specialist"
+            branch_state=node.get("branch_state","partial")
+            branch_label=f"{branch:5.1f}%"
+            if isinstance(branch_state,str) and branch_state in ("failed","blocked","running","needs_review"):
+                branch_label+=" "+_status(branch_state)
             print(f"    {'  '*max(0,min(depth,8))}{kind:10} {_safe(node.get('label'),50)} "
-                  f"[{_bar(value,10)}] {value:5.1f}% | branch {branch:5.1f}% | {_status(state)}")
+                  f"[{_bar(value,10,policy)}] {value:5.1f}% | branch {branch_label} | {_status(state)}")
+        if colorizer:
+            print(f"    Colorizer: {colorizer.get('passed',0)}/{colorizer.get('total',0)} feedback gates | range 0..100")
+            if _valid_stops(policy):print("    Gradient: "+_legend(policy))
+            feedback=colorizer.get("feedback")
+            if isinstance(feedback,dict):
+                print("    Feedback: "+_safe(feedback.get("summary"),240))
+                for focus in (feedback.get("focus") if isinstance(feedback.get("focus"),list) else [])[:4]:
+                    if isinstance(focus,dict):print("      "+_safe(focus.get("target"),64)+": "+_safe(focus.get("advice"),200))
     print("Prompt coverage reflects authored nodes and a whole-tree review; it does not prove mesh, rig or gameplay acceptance.")
 
 def print_report(report,scope="all"):
@@ -408,14 +445,22 @@ def print_report(report,scope="all"):
         print_prompt_programs(report,scope)
         return
     print(f"Verified gate completion: {completion['percent']}% ({completion['passed']}/{completion['total']})")
+    production_colorizer=report.get("production_colorizer",{})
+    production_policy=production_colorizer.get("policy")
     for module,row in report["modules"].items():
-        percent=row["percent"] or 0
-        bar=_bar(percent)
-        print(f"{module:20} [{bar}] {percent:6.1f}%  {row['passed']}/{row['total']}")
+        percent=row["percent"]
+        bar=_bar(percent,policy=production_policy)
+        label="   n/a" if percent is None else f"{percent:6.1f}%"
+        print(f"{module:20} [{bar}] {label}  {row['passed']}/{row['total']}")
+    if production_colorizer:
+        print("Workflow gradient: "+_legend(production_policy))
+        feedback=production_colorizer.get("feedback")
+        if isinstance(feedback,dict):print("Workflow colorizer: "+_safe(feedback.get("summary"),240))
     print("\nPer-asset / subject completion:")
     for subject,row in report["subjects"].items():
         if scope=="all" or scope==subject:
-            print(f"  {subject[:36]:36} [{_bar(row['percent'],12)}] {row['percent'] or 0:6.1f}% ({row['passed']}/{row['total']})")
+            label="   n/a" if row["percent"] is None else f"{row['percent']:6.1f}%"
+            print(f"  {subject[:36]:36} [{_bar(row['percent'],12,production_policy)}] {label} ({row['passed']}/{row['total']})")
     print("\nTask evidence:")
     for row in report["tasks"]:
         if scope!="all" and scope not in (row["module"],row["subject"]):continue

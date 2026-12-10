@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+import completion_colorizer as colorizer
 
 VERSION = "forge-prompt-mesh-v1"
 
@@ -81,25 +82,38 @@ def paint(value, rgb, enabled):
     return f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m{value}\033[0m" if enabled else value
 
 
-def bar(percent, width=18, enabled=False):
+def bar(percent, width=18, enabled=False, policy=None):
     percent = max(0.0, min(100.0, float(percent or 0)))
     count = min(width, int(percent * width / 100))
-    return "[" + "".join(paint("#", gradient(100 * (i + 1) / width), enabled) if i < count
+    return "[" + "".join(paint("#", colorizer.rgb(colorizer.gradient(100 * (i + 1) / width,policy)) if policy else gradient(100 * (i + 1) / width), enabled) if i < count
                            else paint(".", (100, 116, 139), enabled) for i in range(width)) + "]"
 
 
 class Progress:
     """A live planning ledger. No percentage originates from a model reply."""
-    def __init__(self, stage, identity, profile, bounds, review, folder, write, emit=print):
+    def __init__(self, stage, identity, profile, bounds, review, folder, write, emit=print, colorize=False):
         self.stage, self.identity, self.profile = stage, identity, profile
         self.bounds, self.review = bounds, review
         self.folder, self.write, self.emit = folder, write, emit
         self.nodes, self.steps = [], {}
         self.kinds = {}
         self.reviewed = False
+        self.colorize=colorize
+        self.color_policy=None
+        self.color_feedback=None
+        self.needs_rereview=False
+        self.review_targets=set()
         self.status = "planning"
         self.active = "plan"
         self._save()
+
+    def set_colorizer(self,policy):
+        self.color_policy=colorizer.validate_policy(policy)
+        self._save(log=True)
+
+    def set_feedback(self,feedback):
+        self.color_feedback=feedback
+        self._save(log=True)
 
     def register(self, nodes):
         self.nodes = list(nodes)
@@ -115,7 +129,10 @@ class Progress:
             self.reviewed = False
         self._save(log=True)
 
-    def verdict(self, blockers):
+    def verdict(self, blockers, targets=()):
+        if self.colorize:
+            if blockers:self.needs_rereview=True
+            self.review_targets=set(targets) if blockers else set()
         self.reviewed = not blockers
         self.status = "needs_review" if blockers else "running"
         self._save(log=True)
@@ -142,6 +159,8 @@ class Progress:
             total = 1 + int(self.review)
             current = ("failed" if "failed" in (author, repair) else "running" if "running" in (author, repair)
                        else "reviewed" if accepted and self.reviewed else "authored" if accepted else "pending")
+            if self.colorize and current=="authored" and ident in self.review_targets:
+                current="blocked" if self.status=="blocked" else "needs_review"
             rows[ident] = {"id": ident, "parent": node["parent"], "kind": self.kinds[ident],
                            "label": safe_label(node["action"]), "state": current,
                            "passed": passed, "total": total, "percent": round(100 * passed / total, 1)}
@@ -151,17 +170,21 @@ class Progress:
             row["depth"] = depth
             ordered.append(row)
             p, t = row["passed"], row["total"]
+            states=[row["state"]]
             for child in children.get(ident, []):
                 cp, ct = visit(child, depth + 1)
                 p += cp; t += ct
-            row.update(branch_passed=p, branch_total=t, branch_percent=round(100 * p / t, 1))
+                states.append(rows[child]["branch_state"])
+            branch_state=next((s for s in ("failed","blocked","running","needs_review") if s in states),
+                              "reviewed" if p==t and self.reviewed else "partial" if p else "pending")
+            row.update(branch_passed=p, branch_total=t, branch_percent=round(100 * p / t, 1),branch_state=branch_state)
             return p, t
         for root in children.get("", []):
             visit(root, 0)
         composition = "composition-revised" if "composition-revised" in self.steps else "composition"
         passed = sum(r["passed"] for r in ordered) + sum(state(k) == "passed" for k in ("plan", composition, "publish"))
         total = sum(r["total"] for r in ordered) + 3 if ordered else 0
-        return {"schema": VERSION, "identity": self.identity, "stage": self.stage,
+        result={"schema": VERSION, "identity": self.identity, "stage": self.stage,
                 "profile": self.profile, "status": self.status, "active": self.active,
                 "bounds": self.bounds, "nodes": ordered, "steps": self.steps,
                 "micro_agents": sum(r["kind"] == "micro_agent" for r in ordered),
@@ -169,6 +192,19 @@ class Progress:
                 "percent": round(100 * passed / total, 1) if total else None,
                 "reviewed": self.reviewed,
                 "definition": "Prompt authoring + whole-tree review coverage only; not runtime acceptance."}
+        if self.colorize:
+            gates=["colorizer-design","colorizer-feedback-mid","colorizer-feedback-authored","colorizer-feedback-review"]
+            if self.needs_rereview: gates.append("colorizer-feedback-rereview")
+            count=sum(state(k)=="passed" for k in gates)
+            result["colorizer"]={"version":colorizer.VERSION,"colorrangelimitor":colorizer.LIMIT,
+                "policy":self.color_policy,"feedback":self.color_feedback,"passed":count,"total":len(gates),
+                "percent":round(100*count/len(gates),1)}
+            if self.color_policy:
+                projected=colorizer.projection(result,self.color_policy)
+                result["color"]=colorizer.color(result["percent"],self.status,self.color_policy)
+                for row,view in zip(ordered,projected["nodes"]):
+                    row["color"]=view["color"]; row["branch_color"]=view["branch_color"]
+        return result
 
     def _save(self, log=False):
         data = self.snapshot()
@@ -178,5 +214,5 @@ class Progress:
             pct = data["percent"]
             colors = color_enabled()
             label = "plan pending" if pct is None else f"{pct:5.1f}% {data['passed']}/{data['total']}"
-            rgb = (239, 68, 68) if self.status == "failed" else (192, 132, 252) if self.status == "blocked" else gradient(pct or 0)
-            self.emit(f"[PromptMesh] {safe_label(self.stage)} {bar(pct, enabled=colors)} {paint(label, rgb, colors)} | {self.status} | {safe_label(self.active)} | {data['micro_agents']} micro-agents", flush=True)
+            rgb = colorizer.rgb(data["color"]) if "color" in data else (239, 68, 68) if self.status == "failed" else (192, 132, 252) if self.status == "blocked" else gradient(pct or 0)
+            self.emit(f"[PromptMesh] {safe_label(self.stage)} {bar(pct, enabled=colors, policy=self.color_policy)} {paint(label, rgb, colors)} | {self.status} | {safe_label(self.active)} | {data['micro_agents']} micro-agents", flush=True)

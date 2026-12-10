@@ -15,6 +15,7 @@ import agent_studio
 import mechanic_studio
 import production_board
 import world_qa
+import completion_colorizer as colorizer
 
 SCHEMA="forge-production-cycle-v1"
 POLICY="""You are the senior production supervisor for an existing playable neural city.
@@ -38,9 +39,25 @@ def choose(Forge,root,profile,allowed,report,state):
         "rationale":engine.string(2200,40),"acceptance":engine.string(1600,30)})
     # Bound prompt size even when a library contains hundreds of gates.
     context={"completion":report["completion"],"modules":report["modules"],
-             "unresolved":[{k:t[k] for k in ("id","module","subject","label","state","detail")} for t in report["tasks"] if t["state"]!="passed"][:60],
+             "unresolved":[{k:t[k] for k in ("id","module","subject","label","state","detail")} for t in report["tasks"] if t["state"] not in ("passed","not_applicable")][:60],
              "allowed":allowed,"outcomes":state["workers"]}
     with agent_studio.server(Forge,root,profile):
+        if profile in ("studio","deep"):
+            targets=colorizer.board_targets(report)
+            evidence={"completion":report["completion"],"modules":report["modules"],"subjects":report["subjects"],"unresolved":context["unresolved"],
+                      "allowed_workers":allowed,"colorrangelimitor":colorizer.LIMIT,"state_colors":colorizer.STATE_COLORS}
+            palette=engine.request_json(colorizer.DESIGN,json.dumps(evidence,ensure_ascii=False),colorizer.policy_schema(),
+                stage="nested_prompt_colorizer_design",profile=profile,budget=4096,timeout=900,semantic=colorizer.validate_policy)
+            feedback=engine.request_json(colorizer.FEEDBACK,json.dumps({"evidence":evidence,"gradient_policy":palette,
+                "allowed_targets":targets,"prior_outcomes":state["workers"]},ensure_ascii=False),colorizer.feedback_schema(targets),
+                stage="nested_prompt_colorizer_feedback",profile=profile,budget=4096,timeout=900,
+                semantic=lambda value:colorizer.validate_feedback(value,targets))
+            receipt=colorizer.board_receipt(report,palette,feedback)
+            Forge.atomic_json(root/"worlds"/report["world"]/"production-colorizer.json",receipt)
+            state["colorizer"]=receipt
+            context["completion_colorizer"]=receipt
+            context["prompt_feedback"]=[{"stage":p["stage"],"state":p["status"],"percent":p["percent"],"scope":"prompt authoring only","feedback":p["colorizer"].get("feedback")}
+                for p in report.get("prompt_programs",[]) if isinstance(p.get("colorizer"),dict) and p["colorizer"].get("feedback")][:6]
         return engine.request_json(POLICY,json.dumps(context,ensure_ascii=False),schema,
             stage="production_supervisor",profile=profile,budget=4096,timeout=900)
 

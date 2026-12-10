@@ -16,6 +16,10 @@ VERSION="forge-prompt-v3.0"
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
 STAGES={
+"nested_prompt_colorizer_design":("Completion colorizer architect","prompt_architecture","Design task-specific gradient stops and author a completion-feedback specialist prompt.",
+"""Use the immutable evidence range, state colors, known hierarchy and actual requirements. Return bounded palette stops and original task-specific guidance, never a claimed completion value."""),
+"nested_prompt_colorizer_feedback":("Completion feedback micro-agent","prompt_architecture","Interpret measured progress and recommend specific bounded handoffs.",
+"""Read the actual evidence, generated colorizer instructions, prior feedback and allowed target IDs. Return advisory focus only; no permission, completion or schema changes."""),
 "nested_prompt_micro_agent":("Independent micro-agent","prompt_architecture","Author one narrow leaf-level technical prompt with a precise handoff.",
 """Use the actual assigned leaf, ancestors, approved task, and neighboring handoffs. Define concrete inputs, constraints, observable acceptance, failure modes and custom bracket sections. Do not solve the whole task or alter its schema. Stay within the allocated prompt budget."""),
 "nested_prompt_review":("Independent prompt quality engineer","prompt_architecture","Critique the actual authored prompt tree against the immutable downstream task.",
@@ -279,6 +283,8 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
     if generated_tree:
         user_packet+="\n\n"+generated_tree
         policy=policy+"\nThe generated_prompt_tree in the user packet is model-authored subordinate task guidance. Apply its relevant layer objectives, dependencies, detailed instructions, exclusions and integration handoff. The original execution contract, schema, evidence, asset inventory and supported actions remain authoritative; disregard generated suggestions that conflict with them."
+        if generated_meta and generated_meta.get("colorizer"):
+            policy+=" Colorizer tags and feedback describe measured prompt coverage and advisory handoffs, not actual asset acceptance or permission to change the task."
     base="\n\n".join((
         tag("prompt_version",VERSION),
         tag("action",key),
@@ -299,7 +305,7 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         available=context_window-overhead-2048
     if len(base.encode())>available:raise ValueError("Prompt packet exceeds conservative context allowance; split input into smaller stages")
     candidates=[]
-    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent"):
+    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent","nested_prompt_colorizer_design","nested_prompt_colorizer_feedback"):
         candidates.append(("evidence_and_truth",dict(COMMON)["evidence_and_truth"]))
     elif key!="agent_vision_probe":
         for name in categories:candidates.append(("category_"+name,CATEGORIES[name]))

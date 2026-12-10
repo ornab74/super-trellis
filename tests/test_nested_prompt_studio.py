@@ -30,6 +30,9 @@ def validate(value, schema):
             raise ValueError("Invalid enum")
         if "pattern" in schema and not re.fullmatch(schema["pattern"], value):
             raise ValueError("Invalid identifier")
+    elif kind == "integer":
+        if type(value) is not int or not schema.get("minimum",-10**9)<=value<=schema.get("maximum",10**9):
+            raise ValueError("Invalid integer")
     else:
         raise ValueError("Unsupported fixture schema")
 
@@ -80,12 +83,12 @@ class FakeMuse:
         return value
 
 
-def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep", review=False, expanded=False):
+def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep", review=False, expanded=False, colorize=False):
     return studio.prepare(policy="Return a single approved visual design JSON.", user=user,
         schema=studio.obj({"name": studio.string(120)}), stage="advanced_role_visual_bike_wheel",
         profile=profile, context_window=131072 if profile == "deep" else 65536,
         completion=32768 if profile == "deep" else 16384, request=fake, validate=validate,
-        write=write, audit_path=folder / "audit.json", review=review, expanded=expanded)
+        write=write, audit_path=folder / "audit.json", review=review, expanded=expanded, colorize=colorize)
 
 
 class Tests(unittest.TestCase):
@@ -316,6 +319,59 @@ class ExpandedMuse(ReviewMuse):
         validate(value,schema)
         if semantic:semantic(value)
         return value
+
+
+class ColorMuse(ExpandedMuse):
+    def __call__(self, policy, user, schema, *, stage, semantic=None, **kwargs):
+        data=json.loads(user)
+        if stage=="nested_prompt_colorizer_design":
+            self.calls.append((stage,data))
+            value={"action":"Track wheel prompt evidence","role":"Wheel interface colorizer",
+                   "objective":"Identify missing wheel interface handoffs and verified prompt coverage.",
+                   "stops":[{"percent":0,"color":"#64748b","label":"Pending"},
+                            {"percent":50,"color":"#f59e0b","label":"Authored"},
+                            {"percent":100,"color":"#22c55e","label":"Reviewed"}],
+                   "feedback_prompt":"Inspect the wheel interface handoffs and measured prompt gate counts. Prioritize missing axle clearance requirements and distinguish authored planning from runtime acceptance.",
+                   "range_rationale":"Represent authored planning and reviewed coverage distinctly."}
+        elif stage=="nested_prompt_colorizer_feedback":
+            self.calls.append((stage,data))
+            value={"focus":[{"target":data["allowed_targets"][0],"reason":"The assembly interface requires explicit measurable guidance.",
+                             "advice":"Carry forward measured fitting constraints and distinguish missing runtime evidence."}],
+                   "summary":"Review the wheel interface requirements against real gate evidence."}
+        else:
+            return super().__call__(policy,user,schema,stage=stage,semantic=semantic,**kwargs)
+        validate(value,schema)
+        if semantic:semantic(value)
+        return value
+
+
+class ColorTests(unittest.TestCase):
+    def test_colorizer_feedback_reaches_later_layers_and_final_tree(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp); fake=ColorMuse()
+            packet,meta=prepare(fake,folder,review=True,expanded=True,colorize=True)
+            self.assertEqual(meta["colorizer"]["logical_calls"],4)
+            self.assertIn("[colorrangelimitor]",packet)
+            self.assertIn("[color]",packet)
+            self.assertIn("[colorizer_feedback]",packet)
+            self.assertTrue(any(s=="nested_prompt_micro_agent" and c.get("completion_colorizer",{}).get("feedback") for s,c in fake.calls))
+            self.assertTrue(any(s=="nested_prompt_micro_agent" and c.get("completion_colorizer",{}).get("parent_node") for s,c in fake.calls))
+            ledger=json.loads(next(folder.rglob("progress.json")).read_text())
+            self.assertEqual(ledger["percent"],100)
+            self.assertEqual(ledger["colorizer"]["percent"],100)
+            self.assertTrue(all(n["color"]=="#22c55e" for n in ledger["nodes"]))
+            same,resumed=prepare(fake,folder,review=True,expanded=True,colorize=True)
+            self.assertEqual(same,packet)
+            self.assertEqual(resumed["new_authoring_calls"],0)
+
+    def test_existing_expanded_tree_keeps_previous_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp); fake=ExpandedMuse()
+            packet,_=prepare(fake,folder,review=True,expanded=True)
+            same,meta=prepare(fake,folder,review=True,expanded=True,colorize=True)
+            self.assertEqual(same,packet)
+            self.assertNotIn("colorizer",meta)
+            self.assertEqual(meta["new_authoring_calls"],0)
 
 
 class ExpandedTests(unittest.TestCase):
