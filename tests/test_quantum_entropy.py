@@ -16,6 +16,11 @@ def spec():
             "phase_probe_delta":0.12,"entropy_target":0.78,"governor_mode":"balanced"}
 
 class Tests(unittest.TestCase):
+    def test_generator_policy_uses_structured_contract(self):
+        for tag in ("action","intent","task","rules","rgb_semantics","validation_protocol","output_contract","execute"):
+            self.assertIn(f"[{tag}]",q.GENERATOR_POLICY)
+            self.assertIn(f"[/{tag}]",q.GENERATOR_POLICY)
+        self.assertIn("{quantum_state}",q.GENERATOR_POLICY)
     def test_spec_validation_and_original_request(self):
         value=spec();self.assertIs(q.validate_spec(value),value)
         self.assertEqual(q.extract_original_request(json.dumps({"asset":{"label":"wheel"},"brief":"Build an articulated bike"})),"Build an articulated bike")
