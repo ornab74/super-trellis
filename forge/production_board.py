@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -334,26 +335,94 @@ def snapshot(home,slug,evidence=None):
     b=Board(slug)
     if (world/"agent/identity.json").is_file():agent_board(ev,world,b)
     else:world_board(ev,world,b,home/"captures"/slug)
-    return b.report()
+    report=b.report()
+    # Prompt progress is separate planning telemetry, not a new runtime gate.
+    # Read only bounded receipts under this world, including unfinished tasks.
+    programs=[]
+    for path in world.glob("**/*.nested/*/progress.json"):
+        if len(programs)>=128:
+            report["notes"].append("Prompt progress display capped at 128 task receipts.")
+            break
+        data=ev.read(path)
+        if (data and data.get("schema")=="forge-prompt-mesh-v1"
+                and isinstance(data.get("nodes"),list) and len(data["nodes"])<=40):
+            programs.append({"path":ev.relative(path),**data})
+    report["prompt_programs"]=sorted(programs,key=lambda x:str(x.get("stage","")))
+    return report
+
+def _color_enabled():
+    return "NO_COLOR" not in os.environ and os.environ.get("TRELLIS_COLOR")!="never" and (os.environ.get("TRELLIS_COLOR")=="always" or sys.stdout.isatty())
+
+def _paint(value,rgb):
+    return f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m{value}\033[0m" if _color_enabled() else value
+
+def _gradient(percent):
+    p=max(0,min(100,float(percent or 0)))/100
+    a,b,t=((239,68,68),(245,158,11),p*2) if p<=.5 else ((245,158,11),(34,197,94),(p-.5)*2)
+    return tuple(round(x+(y-x)*t) for x,y in zip(a,b))
+
+def _bar(percent,width=20):
+    n=int(max(0,min(100,float(percent or 0)))*width/100)
+    return "".join(_paint("#",_gradient(100*(i+1)/width)) if i<n else _paint(".",(100,116,139)) for i in range(width))
+
+def _safe(value,limit=100):
+    return "".join(c if c.isprintable() else "?" for c in str(value))[:limit]
+
+def _status(state):
+    palette={"passed":(34,197,94),"reviewed":(34,197,94),"complete":(34,197,94),
+             "authored":(245,158,11),"needs_review":(245,158,11),"running":(56,189,248),
+             "blocked":(192,132,252),"failed":(239,68,68),"pending":(148,163,184)}
+    return _paint(_safe(state,20),palette.get(state.strip(),(148,163,184)))
+
+def print_prompt_programs(report,scope):
+    programs=report.get("prompt_programs",[])
+    if scope=="prompts" or scope=="all":
+        selected=programs
+    else:
+        selected=[p for p in programs if scope in (p.get("stage"),p.get("identity"))]
+    if not selected:
+        if scope=="prompts":print("No expanded PromptMesh progress receipts found for this world yet.")
+        return
+    print("\nPROMPTMESH | Live specialist and micro-agent completion (planning only)")
+    for p in selected:
+        pct=p.get("percent")
+        if pct is not None and type(pct) not in (int,float):continue
+        status=p.get("status","pending")
+        if not isinstance(status,str):continue
+        print(f"  {_safe(p.get('stage'))} [{_bar(pct)}] {pct if pct is not None else '?'}% "
+              f"{_status(status)} | {_safe(p.get('micro_agents',0))} micro-agents | {_safe(p.get('active'))}")
+        for node in p["nodes"]:
+            if not isinstance(node,dict):continue
+            value,branch,depth=node.get("percent"),node.get("branch_percent"),node.get("depth")
+            state=node.get("state","pending")
+            if type(value) not in (int,float) or type(branch) not in (int,float) or type(depth) is not int or not isinstance(state,str):continue
+            kind="micro" if node.get("kind")=="micro_agent" else "specialist"
+            print(f"    {'  '*max(0,min(depth,8))}{kind:10} {_safe(node.get('label'),50)} "
+                  f"[{_bar(value,10)}] {value:5.1f}% | branch {branch:5.1f}% | {_status(state)}")
+    print("Prompt coverage reflects authored nodes and a whole-tree review; it does not prove mesh, rig or gameplay acceptance.")
 
 def print_report(report,scope="all"):
     completion=report["completion"]
     print("TRELLIS FORGE | PRODUCTION CONTROL | "+report["world"])
+    if scope=="prompts":
+        print_prompt_programs(report,scope)
+        return
     print(f"Verified gate completion: {completion['percent']}% ({completion['passed']}/{completion['total']})")
     for module,row in report["modules"].items():
         percent=row["percent"] or 0
-        bar="#"*round(percent/5)+"."*(20-round(percent/5))
+        bar=_bar(percent)
         print(f"{module:20} [{bar}] {percent:6.1f}%  {row['passed']}/{row['total']}")
     print("\nPer-asset / subject completion:")
     for subject,row in report["subjects"].items():
         if scope=="all" or scope==subject:
-            print(f"  {subject[:36]:36} {row['percent'] or 0:6.1f}% ({row['passed']}/{row['total']})")
+            print(f"  {subject[:36]:36} [{_bar(row['percent'],12)}] {row['percent'] or 0:6.1f}% ({row['passed']}/{row['total']})")
     print("\nTask evidence:")
     for row in report["tasks"]:
         if scope!="all" and scope not in (row["module"],row["subject"]):continue
         label=" ".join(str(row["label"]).split())
         label="".join(c if c.isprintable() else "?" for c in label)
-        print(f"{row['state']:13} {row['subject'][:22]:22} {label[:100]}")
+        print(f"{_status(row['state'].ljust(13))} {row['subject'][:22]:22} {label[:100]}")
+    print_prompt_programs(report,scope)
     print("\nReady tasks: "+(", ".join(report["ready_tasks"]) or "none"))
     for note in report["notes"]:print("NOTE: "+note)
     print("\nProgress is evidence coverage, not visual quality, estimated time, or a guarantee of production readiness.")
@@ -370,7 +439,7 @@ def main():
     try:
         while True:
             report=snapshot(args.home,args.world,ev)
-            if args.watch and not args.json and sys.stdout.isatty():print("\033[2J\033[H",end="")
+            if args.watch and not args.json and _color_enabled():print("\033[2J\033[H",end="")
             if args.json:print(json.dumps(report,indent=2))
             else:print_report(report,args.scope)
             if not args.watch:return 0

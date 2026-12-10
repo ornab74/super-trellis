@@ -80,12 +80,12 @@ class FakeMuse:
         return value
 
 
-def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep", review=False):
+def prepare(fake, folder, user="Create a motorcycle wheel", profile="deep", review=False, expanded=False):
     return studio.prepare(policy="Return a single approved visual design JSON.", user=user,
         schema=studio.obj({"name": studio.string(120)}), stage="advanced_role_visual_bike_wheel",
         profile=profile, context_window=131072 if profile == "deep" else 65536,
         completion=32768 if profile == "deep" else 16384, request=fake, validate=validate,
-        write=write, audit_path=folder / "audit.json", review=review)
+        write=write, audit_path=folder / "audit.json", review=review, expanded=expanded)
 
 
 class Tests(unittest.TestCase):
@@ -277,6 +277,72 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(same, packet)
             self.assertEqual(meta["new_authoring_calls"], 0)
             self.assertNotIn("prompt_review", meta)
+
+
+class ExpandedMuse(ReviewMuse):
+    """Simulate distinct nested specialist and leaf calls, not model quality."""
+    def __call__(self, policy, user, schema, *, stage, semantic=None, **kwargs):
+        data = json.loads(user)
+        if stage == "nested_prompt_plan" and "mesh_version" in data["bounds"]:
+            self.calls.append((stage, data))
+            names = ["tire carcass", "axle interface", "rim and disc", "road contact", "spin validation"]
+            count = data["bounds"]["min_layers"]
+            names += ["interface " + str(i) for i in range(5, count)]
+            nodes = [{"id": "node_" + str(i),
+                      "parent": "" if i % 4 == 0 else "node_" + str(i-1 if i % 4 == 2 else i-i%4),
+                      "action": "Design " + names[i], "model_type": "Wheel",
+                      "role": "Specialist " + names[i],
+                      "objective": "Define the measurable mechanical interface for " + names[i] + " in the supplied task.",
+                      "handoff_goal": "Supply exact constraints for " + names[i] + "."} for i in range(count)]
+            value = {"subject": "Motorcycle wheel", "intent": "Prepare the specific subject for its real production context.", "layers": nodes}
+        elif stage in ("nested_prompt_layer","nested_prompt_micro_agent") and "agent_kind" in data:
+            self.calls.append((stage,data))
+            node=data["assigned_node"]
+            self_kind = data["agent_kind"]
+            assert (stage == "nested_prompt_micro_agent") == (self_kind == "micro_agent")
+            bounds=data["task"]["bounds"]
+            def content(label, n):
+                seed=node["action"] + " " + label + ": verify exact geometry, interfaces and measurable clearance. "
+                return (seed * (n//len(seed)+1))[:n]
+            size=max(150,(bounds["minimum_instruction_chars"]-120+1)//2)
+            value={"id":node["id"],"instructions":content("instruction",120),
+                   "sections":[{"tag":node["action"].lower().replace(" ","_"),"content":content("geometry",size)},
+                               {"tag":"interface_check","content":content("fitting",size)}],
+                   "exclusions":"Do not add objects, invent unsupported backend operations or assert runtime success.",
+                   "acceptance":"Measure actual dimensions and compare against the requested interface before accepting the result.",
+                   "handoff":"Return the assigned interface requirements and the observable evidence still needed."}
+        else:
+            return super().__call__(policy,user,schema,stage=stage,semantic=semantic,**kwargs)
+        validate(value,schema)
+        if semantic:semantic(value)
+        return value
+
+
+class ExpandedTests(unittest.TestCase):
+    def test_expanded_tree_distinct_micro_agents_and_live_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp); fake=ExpandedMuse()
+            packet,meta=prepare(fake,folder,review=True,expanded=True)
+            self.assertGreater(meta["layers"],9)
+            self.assertGreater(meta["micro_agents"],0)
+            self.assertEqual(sum(s=="nested_prompt_micro_agent" for s,_ in fake.calls),meta["micro_agents"])
+            self.assertIn('[agent_kind]\n"micro_agent"',packet)
+            ledger=json.loads(next(folder.rglob("progress.json")).read_text())
+            self.assertEqual(ledger["percent"],100)
+            self.assertEqual(ledger["status"],"complete")
+            self.assertEqual(len(ledger["nodes"]),meta["layers"])
+            same,resumed=prepare(fake,folder,review=True,expanded=True)
+            self.assertEqual(same,packet)
+            self.assertEqual(resumed["new_authoring_calls"],0)
+
+    def test_expanded_runtime_keeps_legacy_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp); fake=ReviewMuse()
+            packet,meta=prepare(fake,folder,review=True)
+            same,resumed=prepare(fake,folder,review=True,expanded=True)
+            self.assertEqual(same,packet)
+            self.assertEqual(resumed["new_authoring_calls"],0)
+            self.assertNotIn("mesh_version",resumed)
 
 
 if __name__ == "__main__":

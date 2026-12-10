@@ -207,3 +207,51 @@ The feature adds 1 to 5 logical model calls per new task (individual
 request retries remain bounded by the existing runtime). It does not prove
 mesh, rig, animation, or game acceptance. Offline tests simulate Muse;
 live GPU validation is required.
+
+
+## PromptMesh v3.2 — expanded specialist and micro-agent trees
+
+For new Studio/Deep tasks the prompt architect receives adaptive capacity
+rather than the previous six/nine-layer ceiling. Studio has a configured
+ceiling of 16 layers and default depth 5; Deep has a configured ceiling of
+40 layers and default depth 7. The effective cap is lower when the full
+input, schema, output reservation, images and authored text consume the
+available context. For example a 36,500-byte tree budget permits 13 layers;
+an 85,000-byte tree budget permits 34 layers. The model chooses the actual
+hierarchy within the supplied bounds (normally at least 8/12 when feasible).
+After architecture selection, the actual count determines the per-node detail allocation, so choosing fewer agents allows longer instructions. Nothing is silently cut from the final tree. The conservative compiler
+still rejects requests that cannot fit. Existing legacy checkpoints are
+reused, including interrupted trees.
+
+A non-root leaf is an independent micro-agent: its own Muse call and
+checkpoint, narrow technical role, original bracket sections, parent and
+ancestor guidance, measurable handoff, and final composition. The rendered
+tree includes [agent_kind] to distinguish micro-agents from specialist
+branches. They are sequential roles on the same local Muse process, not
+extra loaded models or independent execution permissions. The critic may
+request up to two leaf repairs in Studio or four in Deep for new meshes,
+with one final review; structural or excessive blockers stop the job.
+
+Each expanded task writes a live progress.json beside its existing
+checkpoints. The ledger derives node and branch percentages from validated
+authoring receipts and whole-tree review (not subjective AI estimates).
+Before a plan exists the denominator is unknown. In reviewed jobs an
+authored node is 50%, and global review without blockers credits the
+second gate. The complete task also requires a plan, composition and
+publication. Repairs can reduce displayed progress. Runtime acceptance
+is separate. Resume revalidates saved checkpoints and restores progress
+without issuing new model calls for accepted work.
+
+Use Production Control (P), scope prompts, and YES to watch the tree,
+including per-node bars, aggregate branch completion, active step and
+micro-agent counts. Production modules also display a red/amber/green
+gradient; explicit failed, blocked and running states have distinct
+colors. Plain output remains available with NO_COLOR or TRELLIS_COLOR=never
+when running the Python tools directly.
+
+In the TUI, Settings (6), then 7 sets the layer ceiling and 8 sets the depth. The launcher also accepts --prompt-layers and --prompt-depth; both are validated again on the GPU node. For direct GPU-node invocation, TRELLIS_PROMPT_MAX_LAYERS accepts auto or
+3..40 (subject to the active profile and context); TRELLIS_PROMPT_MAX_DEPTH
+accepts auto or 2..8. These are ceilings, not a promise to fit every task.
+A change in bounds changes the new task identity. Keep settings constant
+when resuming an expanded job. Fast remains unchanged. Additional calls
+increase planning time; micro-agents are not parallel GPU jobs.

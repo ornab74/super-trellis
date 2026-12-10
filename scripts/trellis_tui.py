@@ -51,6 +51,8 @@ class Session:
         self.target = ""
         self.vault = None
         self.muse_profile = "fast"
+        self.prompt_layers = "auto"
+        self.prompt_depth = "auto"
         self.quality = "quality"
         self.planner = "muse"
         self.assets = 3
@@ -114,7 +116,7 @@ def draw(screen: curses.window, session: Session) -> None:
             except curses.error: pass
     put(1, "TRELLIS FORGE   |   NEURAL WORLD FOUNDRY", curses.A_BOLD)
     put(2, "Node: " + (session.target if session.target else "NOT SET (runtime only; never saved to GitHub)"))
-    put(3, f"Mode: {session.planner}  |  Muse: {session.muse_profile}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
+    put(3, f"Mode: {session.planner}  |  Muse: {session.muse_profile}  |  Mesh: {session.prompt_layers}/{session.prompt_depth}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
     put(4, "Results: " + str(OUTPUTS) + " | Vault: " + ("unlocked" if session.vault else "locked/off"))
     put(5, "-" * min(max(0, width - 2), 100))
     visible=max(1,height-10)
@@ -138,6 +140,7 @@ def snapshot(session):
 
 
 def restore_settings(session,data):
+    session.prompt_layers = session.prompt_depth = "auto"
     for key,value in history_vault.validate_settings(data).items():
         setattr(session,key,value)
 
@@ -262,6 +265,7 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
             "--mode", mode, "--prompt", prompt,
             "--planner", "muse" if mode in ("agent","review","mechanic","cycle") else ("deterministic" if mode=="assets" else session.planner),
             "--muse-profile",session.muse_profile,
+            "--prompt-layers",session.prompt_layers,"--prompt-depth",session.prompt_depth,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
     if session.skip_setup or mode in ("resume", "advanced", "agent", "review", "inspect", "mechanic", "cycle"):
@@ -275,7 +279,7 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
 def settings(screen: curses.window, session: Session) -> None:
     while True:
         response = prompt_line(screen,
-            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  6=cycle Muse profile  Enter=done")
+            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  6=cycle Muse profile  7=prompt layer ceiling  8=prompt depth  Enter=done")
         if not response:
             return
         if response == "1":
@@ -296,7 +300,15 @@ def settings(screen: curses.window, session: Session) -> None:
         elif response == "6":
             profiles=("fast","studio","deep")
             session.muse_profile=profiles[(profiles.index(session.muse_profile)+1)%len(profiles)]
-        session.note = f"Settings: {session.planner}, {session.quality}, {session.assets} assets, {session.frames} frames; skip={session.skip_setup}."
+        elif response == "7":
+            value=prompt_line(screen,"PromptMesh layer ceiling: auto or 3..40 (context may lower it)",default=session.prompt_layers).lower()
+            if re.fullmatch(r"auto|[3-9]|[1-3][0-9]|40",value):
+                session.prompt_layers=value
+        elif response == "8":
+            value=prompt_line(screen,"PromptMesh depth ceiling: auto or 2..8",default=session.prompt_depth).lower()
+            if re.fullmatch(r"auto|[2-8]",value):
+                session.prompt_depth=value
+        session.note = f"Settings: {session.muse_profile}, {session.quality}, prompt layers={session.prompt_layers}, depth={session.prompt_depth}."
         remember(session)
 
 
@@ -407,12 +419,12 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
             session.note="Select the GPU node first."
             return True
         slug=prompt_line(screen,"World or agent job slug (W lists existing worlds):",default="neon-burnout-midnight-times-square-adv-ultra") or "neon-burnout-midnight-times-square-adv-ultra"
-        scope=prompt_line(screen,"Scope: all, or an exact module/asset ID (default all):",default="all") or "all"
+        scope=prompt_line(screen,"Scope: all / prompts / exact module or asset ID (default all):",default="all") or "all"
         if not re.fullmatch(r"[a-z0-9-]{1,64}",slug) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}",scope):
             session.note="Invalid world or scope."
             return True
         watch=prompt_line(screen,"Watch live progress? Enter YES, otherwise take one snapshot:")=="YES"
-        command="python3 - --world "+slug+" --scope "+scope+(" --watch" if watch else "")
+        command="TRELLIS_COLOR=always python3 - --world "+slug+" --scope "+scope+(" --watch" if watch else "")
         execute(screen,remote_cmd(session,command),label="Read-only production board",stdin_path=BASE/"forge"/"production_board.py")
     elif key in ("m","c"):
         slug=prompt_line(screen,"Original completed advanced world slug:",default="neon-burnout-midnight-times-square-adv-ultra") or "neon-burnout-midnight-times-square-adv-ultra"

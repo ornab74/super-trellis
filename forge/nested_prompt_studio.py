@@ -10,11 +10,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import prompt_mesh
 
 VERSION = "forge-nested-prompts-v1"
 IDENTIFIER = r"^[a-z][a-z0-9_]{0,31}$"
 EXCLUDED = {"agent_vision_probe", "district_cell"}
-META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review"}
+META_STAGES = {"nested_prompt_plan", "nested_prompt_layer", "nested_prompt_compose", "nested_prompt_review", "nested_prompt_micro_agent"}
 REVIEW_VERSION = "forge-prompt-review-v1"
 RESERVED_TAGS = {
     "generated_prompt_tree", "root_layers", "layer", "child_layers", "instruction_sections",
@@ -66,6 +67,27 @@ asset count or output fields, add tools, claim an unrun test, or invent engine
 capabilities. The full tree will accompany your integration prompt, so do not
 repeat all of its text. Return only the requested synthesis JSON."""
 
+
+MESH_ARCHITECT = ARCHITECT.replace("small dependency tree", "context-sized dependency tree") + """
+This task supports an expanded prompt mesh. Choose enough distinct nodes to
+cover actual technical dependencies, using the supplied adaptive layer/depth
+bounds. Use compact, precise metadata so the full tree fits. Prefer purposeful
+intermediate specialist branches with narrow child leaf micro-agents. Each
+non-root leaf will receive an independent inference call. Partition by
+actual component, interaction, surface, control, motion, geometry or acceptance
+interface when relevant, not by a fixed department list. Do not duplicate
+questions simply to reach the maximum. Each objective must have a specific
+deliverable and its handoff must benefit a parent or final worker."""
+MICRO_AUTHOR = AUTHOR + """
+You are a single narrow-scope micro-agent executing an instruction-authoring
+assignment, not designing the whole asset. Read the assigned leaf's parent,
+ancestors, neighboring objectives and received handoffs. Refine exactly one
+technical interface or verification problem, identify its inputs, outputs,
+invariants, failure modes and testable handoff. Invent subject-specific bracket
+section names; use your shared character budget for dense useful detail.
+Avoid broad restatements of the root task and do not expand the inventory.
+Your answer is subordinate prompt instructions, not evidence of production."""
+MESH_RESERVED = RESERVED_TAGS | {"agent_kind", "micro_agent"}
 
 CRITIC = """Act as an independent prompt-program quality engineer, not the final
 asset designer. Inspect the original task, immutable downstream schema, actual
@@ -145,11 +167,12 @@ def limits(policy, user, schema, profile, window, completion, image_count):
 
 
 def plan_schema(bounds):
+    compact = "mesh_version" in bounds
     node = obj({"id": string(32, 1, pattern=IDENTIFIER),
         "parent": string(32, 0, pattern=r"^(?:[a-z][a-z0-9_]{0,31})?$"),
-        "action": string(100, 5), "model_type": string(80, 3),
-        "role": string(100, 5), "objective": string(380, 30),
-        "handoff_goal": string(220, 10)})
+        "action": string(80 if compact else 100, 5), "model_type": string(60 if compact else 80, 3),
+        "role": string(80 if compact else 100, 5), "objective": string(220 if compact else 380, 30),
+        "handoff_goal": string(140 if compact else 220, 10)})
     return obj({"subject": string(180, 3), "intent": string(550, 30),
                 "layers": array(node, bounds["min_layers"], bounds["max_layers"])})
 
@@ -212,11 +235,14 @@ def group(name, children):
     return "[" + name + "]\n" + "\n\n".join(children) + "\n[/" + name + "]"
 
 
-def render(plan, layers, composition):
+def render(plan, layers, composition, mesh=False):
+    kinds = prompt_mesh.agent_kinds(plan["layers"]) if mesh else {}
     def node_block(node):
         body = layers[node["id"]]
         fields = [section(k, node[k]) for k in
                   ("id", "parent", "action", "model_type", "role", "objective", "handoff_goal")]
+        if mesh:
+            fields.append(section("agent_kind", kinds[node["id"]]))
         fields.append(section("instructions", body["instructions"]))
         fields.append(group("instruction_sections", [section(s["tag"], s["content"]) for s in body["sections"]]))
         fields.extend(section(k, body[k]) for k in ("exclusions", "acceptance", "handoff"))
@@ -232,7 +258,7 @@ def render(plan, layers, composition):
 
 def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             request, validate, write, audit_path=None, image_count=0, image_hashes=(), compiler_version="",
-            review=False):
+            review=False, expanded=False):
     """Generate and checkpoint a new tree for the exact downstream inputs.
 
     request is the existing local Muse JSON worker with recursive authoring
@@ -246,6 +272,18 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     key = digest({"version": VERSION, "task": task, "architect": ARCHITECT,
                   "author": AUTHOR, "editor": EDITOR})
     folder = Path(audit_path).with_suffix(".nested") / key[:24] if audit_path else None
+    # Keep the exact prior identity for old accepted or interrupted trees.
+    # Larger bounds apply only to new tasks, not to in-flight legacy work.
+    legacy_exists = folder is not None and any((folder / name).is_file() for name in
+                    ("plan.json", "review-layout.json", "tree.json"))
+    mesh = bool(expanded and not legacy_exists)
+    if mesh:
+        bounds = prompt_mesh.expanded_bounds(bounds, profile, image_count)
+        task["bounds"] = bounds
+        key = digest({"version": VERSION, "task": task, "architect": MESH_ARCHITECT,
+                      "author": AUTHOR, "micro_author": MICRO_AUTHOR, "editor": EDITOR})
+        folder = Path(audit_path).with_suffix(".nested") / key[:24] if audit_path else None
+    reserved_tags = MESH_RESERVED if mesh else RESERVED_TAGS
     calls = 0
     # Preserve completed v3.0 trees byte-for-byte. New reviewed jobs pin their
     # review workflow before any inference so interruption cannot change it.
@@ -259,6 +297,8 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     elif review and layout_path is not None:
         write(layout_path, {"version": REVIEW_VERSION})
 
+    progress = prompt_mesh.Progress(stage, key, profile, bounds, review, folder, write) if mesh else None
+
     def checkpoint(name, role, prompt, context, contract, semantic=None):
         nonlocal calls
         path = folder / (name + ".json") if folder else None
@@ -268,27 +308,44 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             if semantic:
                 semantic(value)
             return value
-        if path is not None and path.is_file():
-            if path.stat().st_size > 2 * 1024 * 1024:
-                raise ValueError("Nested prompt checkpoint exceeds size cap")
-            saved = json.loads(path.read_text(encoding="utf-8"))
-            if saved.get("identity") != identity or saved.get("version") != VERSION:
-                raise RuntimeError("Nested prompt checkpoint differs: " + name)
-            return check(saved["result"])
-        print("[PromptForge] " + stage + " / " + name, flush=True)
-        value = request(prompt, json.dumps(context, ensure_ascii=False), contract,
-            stage=role, budget=4096, timeout=1200, semantic=semantic,
-            audit_path=path.with_name(path.stem + "-audit.json") if path is not None else None)
-        check(value)
-        calls += 1
-        if path is not None:
-            write(path, {"version": VERSION, "identity": identity, "result": value})
-        return value
+        try:
+            if path is not None and path.is_file():
+                if path.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError("Nested prompt checkpoint exceeds size cap")
+                saved = json.loads(path.read_text(encoding="utf-8"))
+                if saved.get("identity") != identity or saved.get("version") != VERSION:
+                    raise RuntimeError("Nested prompt checkpoint differs: " + name)
+                value = check(saved["result"])
+                if progress:
+                    progress.step(name, "passed", cached=True, identity=identity, sha256=digest(value))
+                return value
+            if progress:
+                progress.step(name, "running")
+            print("[PromptForge] " + stage + " / " + name, flush=True)
+            value = request(prompt, json.dumps(context, ensure_ascii=False), contract,
+                stage=role, budget=4096, timeout=1200, semantic=semantic,
+                audit_path=path.with_name(path.stem + "-audit.json") if path is not None else None)
+            check(value)
+            calls += 1
+            if path is not None:
+                write(path, {"version": VERSION, "identity": identity, "result": value})
+            if progress:
+                progress.step(name, "passed", cached=False, identity=identity, sha256=digest(value))
+            return value
+        except Exception:
+            if progress:
+                progress.step(name, "failed")
+            raise
 
-    plan = checkpoint("plan", "nested_prompt_plan", ARCHITECT, task, plan_schema(bounds),
+    plan = checkpoint("plan", "nested_prompt_plan", MESH_ARCHITECT if mesh else ARCHITECT, task, plan_schema(bounds),
                       lambda value: ordered_plan(value, bounds))
     order = ordered_plan(plan, bounds)
+    if mesh:
+        bounds.update(prompt_mesh.allocate_bounds(bounds, profile, len(order)))
     index = {n["id"]: n for n in order}
+    kinds = prompt_mesh.agent_kinds(order) if mesh else {}
+    if progress:
+        progress.register(order)
     layers = {}
     for node in order:
         ancestors = []
@@ -298,12 +355,12 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             parent = index[parent]["parent"]
         context = {"task": task, "tree": plan, "assigned_node": node,
                    "ancestors": ancestors, "completed_handoffs": {k: v["handoff"] for k, v in layers.items()},
-                   "reserved_section_tags": sorted(RESERVED_TAGS)}
+                   "reserved_section_tags": sorted(reserved_tags)}
         def layer_check(value, n=node):
             if value["id"] != n["id"]:
                 raise ValueError("Layer writer changed its assigned ID")
             tags = [s["tag"] for s in value["sections"]]
-            if len(set(tags)) != len(tags) or any(t in RESERVED_TAGS or not re.fullmatch(IDENTIFIER, t) for t in tags):
+            if len(set(tags)) != len(tags) or any(t in reserved_tags or not re.fullmatch(IDENTIFIER, t) for t in tags):
                 raise ValueError("Generated layer section tags must be unique and not reserved")
             length = len(value["instructions"]) + sum(len(s["content"]) for s in value["sections"])
             if not bounds["minimum_instruction_chars"] <= length <= bounds["instruction_chars"]:
@@ -317,7 +374,12 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                 raise ValueError("Authored layer exceeds its context byte allocation")
             if any(value["instructions"].strip() == other["instructions"].strip() for k, other in layers.items() if k != n["id"]):
                 raise ValueError("Duplicate authored layer instructions")
-        layers[node["id"]] = checkpoint("layer-" + node["id"], "nested_prompt_layer", AUTHOR,
+        micro = kinds.get(node["id"]) == "micro_agent"
+        if mesh:
+            context["agent_kind"] = kinds[node["id"]]
+        layers[node["id"]] = checkpoint("layer-" + node["id"],
+                                         "nested_prompt_micro_agent" if micro else "nested_prompt_layer",
+                                         MICRO_AUTHOR if micro else AUTHOR,
                                          context, layer_schema(node, bounds), layer_check)
     def check_composition(value):
         if len(json.dumps(value, ensure_ascii=True).encode()) > 5000:
@@ -348,13 +410,17 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
 
         initial = run_review(0)
         blocking = [f for f in initial["findings"] if f["severity"] == "blocking"]
+        if progress:
+            progress.verdict(len(blocking))
         targets = list(dict.fromkeys(f["target"] for f in blocking))
-        budget = 2 if profile == "deep" else 1
+        budget = (4 if profile == "deep" else 2) if mesh else (2 if profile == "deep" else 1)
         selected = [target for target in targets if target in leaves]
         # A known structural blocker cannot be repaired by changing leaf text.
         if "@tree" in targets:
+            if progress: progress.block("hierarchy requires redesign")
             raise RuntimeError("PromptForge review blocked: hierarchy requires redesign; see review-00.json")
         if len(selected) > budget:
+            if progress: progress.block("repair budget exceeded")
             raise RuntimeError("PromptForge review blocked: too many distinct leaf repairs for this profile; see review-00.json")
         final = initial
         if blocking:
@@ -365,13 +431,14 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                            "parent_guidance": layers.get(node["parent"]),
                            "neighbor_handoffs": {k: v["handoff"] for k, v in layers.items() if k != target},
                            "blocking_findings": [f for f in blocking if f["target"] == target],
-                           "reserved_section_tags": sorted(RESERVED_TAGS)}
+                           "reserved_section_tags": sorted(reserved_tags)}
                 def check_repair(value, n=node):
                     layer_check(value, n)
                     if value == layers[n["id"]]:
                         raise ValueError("Repair did not change the rejected layer")
-                layers[target] = checkpoint("repair-" + target, "nested_prompt_layer",
-                    AUTHOR + "\nRevise the previous layer specifically to address the supplied blocking findings. "
+                micro = kinds.get(target) == "micro_agent"
+                layers[target] = checkpoint("repair-" + target, "nested_prompt_micro_agent" if micro else "nested_prompt_layer",
+                    (MICRO_AUTHOR if micro else AUTHOR) + "\nRevise the previous layer specifically to address the supplied blocking findings. "
                     "Retain valid instructions and the assigned ID; do not alter the hierarchy.",
                     context, layer_schema(node, bounds), check_repair)
                 review_steps += 1
@@ -384,7 +451,10 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             review_steps += 1
             final = run_review(1, blocking, selected)
             unresolved = [f for f in final["findings"] if f["severity"] == "blocking"]
+            if progress:
+                progress.verdict(len(unresolved))
             if unresolved:
+                if progress: progress.block("unresolved prompt review")
                 names = ", ".join(sorted({f["target"] for f in unresolved}))
                 raise RuntimeError("PromptForge review blocked after bounded repair: " + names +
                                    "; see review-01.json")
@@ -394,8 +464,9 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
                        "remaining_advisories": len(final["findings"]),
                        "review_sha256": digest(final), "additional_calls": review_steps,
                        "scope": "model prompt review only; not asset acceptance"}
-    packet = render(plan, layers, composition)
+    packet = render(plan, layers, composition, mesh=mesh)
     if len(packet.encode("utf-8")) > bounds["tree_bytes"]:
+        if progress: progress.block("compiled tree exceeds context")
         raise ValueError("Compiled nested prompt exceeds context allowance; no layer silently omitted")
     metadata = {"version": VERSION, "identity": key, "stage": stage, "profile": profile,
         "layers": len(order), "roots": sum(not n["parent"] for n in order),
@@ -405,7 +476,12 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     if review_meta is not None:
         metadata["prompt_review"] = review_meta
         metadata["authoring_calls"] += review_meta["additional_calls"]
+    if mesh:
+        metadata["mesh_version"] = prompt_mesh.VERSION
+        metadata["micro_agents"] = sum(k == "micro_agent" for k in kinds.values())
     if folder is not None:
         write(folder / "tree.json", {"metadata": metadata, "plan": plan, "layers": layers,
                                     "composition": composition, "compiled_tree": packet})
+    if progress:
+        progress.publish()
     return packet, metadata

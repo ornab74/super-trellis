@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Uploaded to the GPU via stdin by run-everything.sh; does not require a remote agent.
 set -Eeuo pipefail
-if (($#<9 || $#>11)); then echo 'Expected 9 to 11 vetted launcher parameters' >&2; exit 2; fi
+if (($#<9 || $#>13)); then echo 'Expected 9 to 13 vetted launcher parameters' >&2; exit 2; fi
 SOURCE_COMMIT="$1"; RUN_ID="$2"; PROMPT64="$3"; PLANNER="$4"
-QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"; MUSE_PROFILE="${11:-fast}"
+QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"; MUSE_PROFILE="${11:-fast}"; PROMPT_LAYERS="${12:-auto}"; PROMPT_DEPTH="${13:-auto}"
 [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || "$SOURCE_COMMIT" =~ ^[0-9a-f]{64}$ ]] || exit 2
 [[ "$RUN_ID" =~ ^tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$ ]] || exit 2
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || exit 2
@@ -14,7 +14,10 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
 [[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] || exit 2
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || exit 2
+[[ "$PROMPT_LAYERS" =~ ^(auto|[3-9]|[1-3][0-9]|40)$ ]] || exit 2
+[[ "$PROMPT_DEPTH" =~ ^(auto|[2-8])$ ]] || exit 2
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
+export TRELLIS_PROMPT_MAX_LAYERS="$PROMPT_LAYERS" TRELLIS_PROMPT_MAX_DEPTH="$PROMPT_DEPTH"
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
 MAX_PROMPT=3000
 [[ "$MODE" != agent && "$MODE" != world ]] || MAX_PROMPT=12000

@@ -12,6 +12,8 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --mode demo|world|assets|resume|advanced|agent|review|inspect|mechanic|cycle
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --muse-profile fast|studio|deep  Default fast; agent defaults deep
+  --prompt-layers auto|3..40  Adaptive prompt-tree layer ceiling
+  --prompt-depth auto|2..8    Adaptive prompt-tree depth ceiling
   --quality draft|quality|ultra  Default: quality
   --assets N            1..18; agent uses this as initial unique visual-part budget
   --frames N            Render N actual frames, 1..900 (default: 180)
@@ -29,11 +31,11 @@ HELP
 
 SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
 PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
-PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"; MUSE_PROFILE=""
+PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"; MUSE_PROFILE=""; PROMPT_LAYERS=auto; PROMPT_DEPTH=auto
 ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0; HF_LOGIN=0
 while (($#)); do
   case "$1" in
-    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode|--muse-profile)
+    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode|--muse-profile|--prompt-layers|--prompt-depth)
       if (($# < 2)); then echo "Option $1 needs a value" >&2; exit 2; fi
       flag="$1"; val="$2"; shift 2
       case "$flag" in
@@ -41,6 +43,7 @@ while (($#)); do
         --prompt) PROMPT="$val";; --planner) PLANNER="$val";;
         --quality) QUALITY="$val";; --assets) ASSETS="$val";; --frames) FRAMES="$val";;
         --mode) MODE="$val";; --muse-profile) MUSE_PROFILE="$val";;
+        --prompt-layers) PROMPT_LAYERS="$val";; --prompt-depth) PROMPT_DEPTH="$val";;
       esac;;
     --all-frames) ALL_FRAMES=1; shift;;
     --skip-setup) SKIP_SETUP=1; shift;;
@@ -64,6 +67,8 @@ if [[ -z "$MUSE_PROFILE" ]]; then
   [[ "$MODE" != agent && "$MODE" != cycle ]] || MUSE_PROFILE=deep
 fi
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || { echo 'Invalid Muse profile' >&2; exit 2; }
+[[ "$PROMPT_LAYERS" =~ ^(auto|[3-9]|[1-3][0-9]|40)$ ]] || { echo 'Invalid --prompt-layers (auto or 3..40)' >&2; exit 2; }
+[[ "$PROMPT_DEPTH" =~ ^(auto|[2-8])$ ]] || { echo 'Invalid --prompt-depth (auto or 2..8)' >&2; exit 2; }
 if [[ "$MODE" == agent || "$MODE" == review || "$MODE" == mechanic || "$MODE" == cycle ]]; then
   PLANNER=muse
   SKIP_SETUP=1
@@ -111,7 +116,7 @@ LOCAL="$OUT/$RUN_ID"
 if (( DRY_RUN )); then
   printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s hf-login=%s\n' \
     "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES" "$HF_LOGIN"
-  printf 'Muse profile: %s\n' "$MUSE_PROFILE"
+  printf 'Muse profile: %s\nPromptMesh layers: %s | depth: %s\n' "$MUSE_PROFILE" "$PROMPT_LAYERS" "$PROMPT_DEPTH"
   exit 0
 fi
 for command in ssh tar python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
@@ -138,7 +143,8 @@ printf 'Launch: %s | target: %s | revision: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMM
 
 # No private key or password crosses the connection. The remote side clones the
 # exact commit whose launcher was reviewed locally; no untrusted model-output shell.
-remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE' '$MUSE_PROFILE'"
+remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE' '$MUSE_PROFILE' '$PROMPT_LAYERS' '$PROMPT_DEPTH'"
+if [[ -t 1 && -z "${NO_COLOR+x}" ]]; then remote_cmd="TRELLIS_COLOR=always $remote_cmd"; fi
 set +e
 ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_cmd" \
   < "$PROJECT/scripts/node-pipeline.sh" 2>&1 | tee "$LOCAL/launch.log"

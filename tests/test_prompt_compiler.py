@@ -15,7 +15,7 @@ import muse_engine as me
 import agent_contract as contract
 import agent_studio as studio
 from test_agent_studio import ASSET,graph
-from test_nested_prompt_studio import ReviewMuse
+from test_nested_prompt_studio import ExpandedMuse
 
 class FakeForge:
     @staticmethod
@@ -55,7 +55,7 @@ class CompilerTests(unittest.TestCase):
             "mechanic_component_selection","mechanic_visual_review","world_visual_review",
             "production_supervisor","godot_repair","specialist_requirements","specialist_assembly",
             "specialist_motion","specialist_material","specialist_acceptance","world_entity_visual","world_menu_visual",
-            "advanced_role_visual","advanced_surface_visual","nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review"}
+            "advanced_role_visual","advanced_surface_visual","nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent"}
         self.assertEqual(set(pc.STAGES),expected)
         self.assertEqual(set(pc.CATEGORIES),set(contract.CATEGORIES))
         self.assertEqual(pc.canonical_stage("agent_technical_motorcycle"),"agent_technical")
@@ -165,7 +165,7 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(graphs,resumed)
 
     def test_generated_prompt_tree_is_delivered_to_final_muse_request(self):
-        fake=ReviewMuse()
+        fake=ExpandedMuse()
         delivered=[]
         schema=me.obj({"name":me.string(120,1)})
         def transport(payload):
@@ -192,11 +192,12 @@ class CompilerTests(unittest.TestCase):
             result=me.request_json("Return a single visual design JSON.","Create a motorcycle wheel",schema,
                 stage="advanced_role_visual_bike_wheel",profile="deep",audit_path=path,transport=transport)
             self.assertEqual(result,{"name":"A coherent wheel"})
-            self.assertEqual(len(fake.calls),8)
+            self.assertGreater(len(fake.calls),12)
             self.assertEqual(fake.calls[-1][0],"nested_prompt_review")
             self.assertEqual(len(delivered),1)
             packet=json.loads(path.with_suffix(".prompt.json").read_text())
-            self.assertEqual(packet["metadata"]["generated_prompt_tree"]["layers"],5)
+            self.assertGreater(packet["metadata"]["generated_prompt_tree"]["layers"],9)
+            self.assertGreater(packet["metadata"]["generated_prompt_tree"]["micro_agents"],0)
             self.assertEqual(packet["metadata"]["generated_prompt_tree"]["prompt_review"]["status"],"reviewed")
             self.assertIn(packet["generated_tree"],delivered[0])
             self.assertIn("[design_axle_interface]",packet["generated_tree"])

@@ -16,6 +16,8 @@ VERSION="forge-prompt-v3.0"
 # Each stage has its own ordered production priorities. The original reviewed
 # policy and the actual caller's schema remain authoritative for execution.
 STAGES={
+"nested_prompt_micro_agent":("Independent micro-agent","prompt_architecture","Author one narrow leaf-level technical prompt with a precise handoff.",
+"""Use the actual assigned leaf, ancestors, approved task, and neighboring handoffs. Define concrete inputs, constraints, observable acceptance, failure modes and custom bracket sections. Do not solve the whole task or alter its schema. Stay within the allocated prompt budget."""),
 "nested_prompt_review":("Independent prompt quality engineer","prompt_architecture","Critique the actual authored prompt tree against the immutable downstream task.",
 """Identify concrete blocking contradictions and useful advisory improvements. Select only the supplied existing repair targets, distinguish prompt quality from real production evidence, and return findings rather than executing the task. Do not require defects when the tree is adequate."""),
 "nested_prompt_plan":("Recursive prompt-program architect","prompt_architecture","Author a task-specific hierarchy of specialist prompts before the downstream request.",
@@ -297,7 +299,7 @@ def compile_request(policy,user,schema,*,stage,profile,context_window,requested_
         available=context_window-overhead-2048
     if len(base.encode())>available:raise ValueError("Prompt packet exceeds conservative context allowance; split input into smaller stages")
     candidates=[]
-    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review"):
+    if key in ("nested_prompt_plan","nested_prompt_layer","nested_prompt_compose","nested_prompt_review","nested_prompt_micro_agent"):
         candidates.append(("evidence_and_truth",dict(COMMON)["evidence_and_truth"]))
     elif key!="agent_vision_probe":
         for name in categories:candidates.append(("category_"+name,CATEGORIES[name]))
