@@ -358,3 +358,5 @@ remote launcher for Studio and Deep and is disabled for Fast. Set
 TRELLIS_QUANTUM_PROMPTS=0 to disable it explicitly in a direct node session.
 
 The audit-only rendered PennyLane script now mirrors every trusted rotation, phase-probe term and whitelisted entangler from the accepted circuit specification, so the receipt can be replayed or inspected directly. Cached quantum receipts are revalidated against both the original-request digest and circuit-spec digest before reuse.
+
+Quantum-state JSON is delimiter-escaped before it enters the bracket protocol. Cached receipts are replayed on default.qubit and must reproduce exactly on the pinned PennyLane runtime before reuse, so a locally modified receipt cannot silently steer later agents.

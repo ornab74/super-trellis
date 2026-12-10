@@ -28,6 +28,10 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):q.validate_spec(bad)
         bad=spec();bad["depth"]=2
         with self.assertRaises(ValueError):q.validate_spec(bad)
+        bad=spec();bad["layers"][0]["red"]["rx"]=float("nan")
+        with self.assertRaises(ValueError):q.validate_spec(bad)
+        bad=spec();bad["circuit_name"]="BAD NAME"
+        with self.assertRaises(ValueError):q.validate_spec(bad)
     def test_sampling_governor_is_bounded(self):
         state={"entropy":{"normalized":0.9},"counterfactual":{"jensen_shannon_bits":0.01},"governor":{"mode":"explore"}}
         creative=q.sampling("advanced_art_direction",0,state)

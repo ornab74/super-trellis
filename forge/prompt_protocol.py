@@ -74,6 +74,8 @@ def tag(name,value):
         raise ValueError("Invalid protocol tag")
     if not isinstance(value,str):
         value=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False)
+        # Model-authored JSON remains literal data even if a string contains delimiter-looking text.
+        value=re.sub(r"\[/?[A-Za-z][A-Za-z0-9_ -]*\]",lambda m:m.group().replace("[",r"\u005b").replace("]",r"\u005d"),value)
     return f"[{name}]\n{value}\n[/{name}]"
 
 def frame(*,stage,role,model_type,action,specialty,execution_contract,profile,quantum_state=None,extended=True):

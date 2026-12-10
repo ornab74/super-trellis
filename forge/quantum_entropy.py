@@ -103,9 +103,27 @@ def digest(value):
     return hashlib.sha256(payload).hexdigest()
 
 def validate_spec(value):
+    if not isinstance(value,dict) or set(value)!={"circuit_name","intent","depth","channels","layers","phase_probe_delta","entropy_target","governor_mode"}:
+        raise ValueError("Quantum circuit has missing or unexpected fields")
+    if not isinstance(value["circuit_name"],str) or not re.fullmatch(IDENT,value["circuit_name"]):
+        raise ValueError("Invalid quantum circuit name")
+    if not isinstance(value["intent"],str) or not 40<=len(value["intent"])<=420:
+        raise ValueError("Invalid quantum circuit intent")
+    if type(value["depth"]) is not int or not 2<=value["depth"]<=6:
+        raise ValueError("Invalid quantum circuit depth")
+    if value["governor_mode"] not in ("explore","balanced","precise"):
+        raise ValueError("Invalid entropy governor mode")
+    if type(value["phase_probe_delta"]) not in (int,float) or not math.isfinite(value["phase_probe_delta"]) or not 0.03<=value["phase_probe_delta"]<=0.35:
+        raise ValueError("Invalid quantum phase probe")
+    if type(value["entropy_target"]) not in (int,float) or not math.isfinite(value["entropy_target"]) or not 0.45<=value["entropy_target"]<=0.98:
+        raise ValueError("Invalid quantum entropy target")
     if value["depth"]!=len(value["layers"]):
         raise ValueError("Quantum circuit depth must equal layer count")
     channels=value["channels"]
+    if not isinstance(channels,list) or len(channels)!=3 or any(not isinstance(x,dict) or set(x)!={"channel","focus","weight"} for x in channels):
+        raise ValueError("Invalid RGB channel specification")
+    if any(not isinstance(x["focus"],str) or not 15<=len(x["focus"])<=160 or type(x["weight"]) not in (int,float) or not math.isfinite(x["weight"]) or not 0.05<=x["weight"]<=0.90 for x in channels):
+        raise ValueError("Invalid RGB channel focus or weight")
     if {x["channel"] for x in channels}!=set(CHANNELS):
         raise ValueError("Quantum circuit must define red, green and blue exactly once")
     if len({x["channel"] for x in channels})!=3:
@@ -113,6 +131,19 @@ def validate_spec(value):
     total=sum(float(x["weight"]) for x in channels)
     if not 0.97<=total<=1.03:
         raise ValueError("RGB semantic weights must sum to approximately 1")
+    if not isinstance(value["layers"],list) or not 2<=len(value["layers"])<=6:
+        raise ValueError("Invalid quantum layer array")
+    for layer in value["layers"]:
+        if not isinstance(layer,dict) or set(layer)!={"red","green","blue","entangler","coupling"} or layer["entangler"] not in ENTANGLERS:
+            raise ValueError("Invalid quantum layer")
+        if type(layer["coupling"]) not in (int,float) or not math.isfinite(layer["coupling"]) or not -math.pi<=layer["coupling"]<=math.pi:
+            raise ValueError("Invalid quantum coupling")
+        for ch in CHANNELS:
+            rot=layer[ch]
+            if not isinstance(rot,dict) or set(rot)!={"rx","ry","rz"}:
+                raise ValueError("Invalid RGB rotation object")
+            if any(type(rot[a]) not in (int,float) or not math.isfinite(rot[a]) or not -math.pi<=rot[a]<=math.pi for a in ("rx","ry","rz")):
+                raise ValueError("Quantum rotation outside supported bounds")
     if not any(layer["entangler"]!="none" for layer in value["layers"]):
         raise ValueError("Quantum circuit requires at least one entangling layer")
     magnitude=sum(abs(float(layer[ch][axis])) for layer in value["layers"] for ch in CHANNELS for axis in ("rx","ry","rz"))
@@ -267,6 +298,9 @@ def prepare(*,user,stage,profile,request,write,audit_path=None):
             raise RuntimeError("Quantum prompt receipt prompt digest mismatch")
         if saved.get("state",{}).get("circuit_sha256")!=digest(saved.get("spec")):
             raise RuntimeError("Quantum prompt receipt circuit digest mismatch")
+        replay=execute(saved["spec"],original)
+        if digest(replay)!=digest(saved["state"]):
+            raise RuntimeError("Quantum prompt receipt does not reproduce on the pinned PennyLane runtime")
         return saved["state"]
     spec=request(GENERATOR_POLICY,json.dumps(context,ensure_ascii=False),schema,
                  stage="quantum_state_generator",budget=8192 if profile=="deep" else 4096,
