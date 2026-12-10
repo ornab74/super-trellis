@@ -107,9 +107,12 @@ class CompilerTests(unittest.TestCase):
 
     def test_retry_uses_specific_failure(self):
         packet=pc.retry_packet("[input]\n{}\n[/input]","$.nodes[0].pivot: invalid")
-        self.assertIn("[repair]",packet)
-        self.assertIn("previous_validation_error",packet)
-        self.assertIn("invalid",packet)
+        self.assertIn("[action]\nrepair_invalid_json\n[/action]",packet)
+        self.assertIn("[task]",packet)
+        self.assertIn("[rules]",packet)
+        self.assertIn("[validation_error]",packet)
+        self.assertIn("$.nodes[0].pivot: invalid",packet)
+        self.assertIn("JSON ONLY",packet)
 
     def test_image_briefs_are_compact_and_menu_is_world_aware(self):
         one=pc.image_brief("A red motorcycle",variation=1)
