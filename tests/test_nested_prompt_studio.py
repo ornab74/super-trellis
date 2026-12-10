@@ -312,7 +312,7 @@ class ExpandedMuse(ReviewMuse):
                    "sections":[{"tag":node["action"].lower().replace(" ","_"),"content":content("geometry",size)},
                                {"tag":"interface_check","content":content("fitting",size)}],
                    "exclusions":"Do not add objects, invent unsupported backend operations or assert runtime success.",
-                   "acceptance":"Measure actual dimensions and compare against the requested interface before accepting the result.",
+                   "acceptance":"Measure actual dimensions and compare against the requested interface before accepting the result, and record the required evidence.",
                    "handoff":"Return the assigned interface requirements and the observable evidence still needed."}
         else:
             return super().__call__(policy,user,schema,stage=stage,semantic=semantic,**kwargs)

@@ -41,7 +41,10 @@ class Tests(unittest.TestCase):
         for mutation in (lambda p:p.update(code=p["code"].replace("import json","import os")),
                          lambda p:p.update(code=p["code"].replace('REQUEST_SIG = "0123456789abcdef"','REQUEST_SIG = "wrong"')),
                          lambda p:p.update(code=p["code"].replace('qml.CZ(wires=[1, 2])','open("/tmp/x","w")')),
-                         lambda p:p.update(code=p["code"].replace('qml.device("default.qubit"','qml.device("braket.aws.qubit"'))):
+                         lambda p:p.update(code=p["code"].replace('qml.device("default.qubit"','qml.device("braket.aws.qubit"')),
+                         lambda p:p.update(code=p["code"].replace('dev = qml.device("default.qubit", wires=WIRES, shots=None)',
+                            'dev = qml.device("default.qubit", wires=WIRES, shots=None)\nrogue = qml.device("lightning.qubit", wires=WIRES, shots=None)')),
+                         lambda p:p.update(code=p["code"].replace('shots=None','shots=100'))):
             p=program();mutation(p)
             with self.assertRaises(ValueError):q.validate_program(p,SIG)
     def test_entropy_rgb_phase_and_sampling(self):

@@ -202,21 +202,28 @@ def validate_program(value,signature=None):
     funcs=[n for n in tree.body if isinstance(n,ast.FunctionDef)]
     if len(funcs)!=1 or funcs[0].name!="circuit" or [a.arg for a in funcs[0].args.args]!=["phase"]:raise ValueError("Quantum program must define exactly circuit(phase)")
     if len(funcs[0].decorator_list)!=1:raise ValueError("Quantum circuit requires exactly one qnode decorator")
-    gate_count=0;device_ok=False;qnode=False;probs=False;circuit_calls=0;print_calls=0
+    gate_count=0;device_ok=False;device_calls=0;qnode=False;probs=False;circuit_calls=0;print_calls=0
     for node in ast.walk(tree):
         if not isinstance(node,ast.Call):continue
         if isinstance(node.func,ast.Attribute):
             root=_root_name(node.func);attr=node.func.attr
             if root=="qml":
                 gate_count+=attr in GATES;qnode|=attr=="qnode";probs|=attr=="probs"
-                if attr=="device" and node.args and isinstance(node.args[0],ast.Constant) and node.args[0].value=="default.qubit":device_ok=True
+                if attr=="device":
+                    device_calls+=1
+                    if not (node.args and isinstance(node.args[0],ast.Constant) and node.args[0].value=="default.qubit"):
+                        raise ValueError("Every quantum device must be default.qubit")
+                    shots=[kw.value for kw in node.keywords if kw.arg=="shots"]
+                    if len(shots)!=1 or not isinstance(shots[0],ast.Constant) or shots[0].value is not None:
+                        raise ValueError("Quantum device must explicitly use shots=None")
+                    device_ok=True
             elif root is None and attr!="tolist":raise ValueError("Quantum program calls an unsupported chained object")
             elif root not in ("np","json","math",None):raise ValueError("Quantum program calls an unsupported object")
         elif isinstance(node.func,ast.Name):
             if node.func.id=="circuit":circuit_calls+=1
             elif node.func.id=="print":print_calls+=1
             elif node.func.id not in ALLOWED_BUILTIN_CALLS|{"circuit"}:raise ValueError("Quantum program calls unsupported function: "+node.func.id)
-    if not device_ok or not qnode or not probs:raise ValueError("Quantum program must use default.qubit, qnode and probs")
+    if not device_ok or device_calls!=1 or not qnode or not probs:raise ValueError("Quantum program must use exactly one analytic default.qubit device, qnode and probs")
     if not 6<=gate_count<=72:raise ValueError("Quantum circuit gate count must be 6..72")
     if circuit_calls<2:raise ValueError("Quantum program must execute base and counterfactual circuit")
     if print_calls!=1:raise ValueError("Quantum program must print exactly one JSON object")
