@@ -209,9 +209,6 @@ AUDIT -> TARGET DEFECTS -> CLASSIFY -> JSON ONLY
 
 
 
-def review_schema
-
-
 def review_schema(leaves):
     return obj({"findings": array(obj({
         "target": enum(list(leaves) + ["@integration", "@tree"]),
