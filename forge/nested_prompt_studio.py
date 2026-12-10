@@ -140,24 +140,31 @@ ORDER -> RECONCILE -> RESOLVE CONFLICTS -> DEFINE ACCEPTANCE -> JSON ONLY
 [/execute]"""
 
 
-MESH_ARCHITECT =
-
-MESH_ARCHITECT = ARCHITECT + r"""[expanded_mesh_rules]\nThis task supports an expanded prompt mesh. Choose enough distinct nodes to
+MESH_ARCHITECT = ARCHITECT + r"""
+[expanded_mesh_rules]
+This task supports an expanded prompt mesh. Choose enough distinct nodes to
 cover actual technical dependencies, using the supplied adaptive layer/depth
 bounds. Use compact, precise metadata so the full tree fits. Prefer purposeful
 intermediate specialist branches with narrow child leaf micro-agents. Each
-non-root leaf will receive an independent inference call. Partition by
-actual component, interaction, surface, control, motion, geometry or acceptance
+non-root leaf will receive an independent inference call. Partition by actual
+component, interaction, surface, control, motion, geometry or acceptance
 interface when relevant, not by a fixed department list. Do not duplicate
-questions simply to reach the maximum. Each objective must have a specific\ndeliverable and its handoff must benefit a parent or final worker.\n[/expanded_mesh_rules]"""
-MICRO_AUTHOR = AUTHOR + r"""[micro_agent_rules]\nYou are a single narrow-scope micro-agent executing an instruction-authoring
+questions simply to reach the maximum. Each objective must have a specific
+deliverable and its handoff must benefit a parent or final worker.
+[/expanded_mesh_rules]
+"""
+MICRO_AUTHOR = AUTHOR + r"""
+[micro_agent_rules]
+You are a single narrow-scope micro-agent executing an instruction-authoring
 assignment, not designing the whole asset. Read the assigned leaf's parent,
 ancestors, neighboring objectives and received handoffs. Refine exactly one
 technical interface or verification problem, identify its inputs, outputs,
 invariants, failure modes and testable handoff. Invent subject-specific bracket
 section names; use your shared character budget for dense useful detail.
 Avoid broad restatements of the root task and do not expand the inventory.
-Your answer is subordinate prompt instructions, not evidence of production.\n[/micro_agent_rules]"""
+Your answer is subordinate prompt instructions, not evidence of production.
+[/micro_agent_rules]
+"""
 MESH_RESERVED = RESERVED_TAGS | {"agent_kind", "micro_agent"}
 COLOR_RESERVED = MESH_RESERVED | {"color", "colorrangelimitor", "completion", "colorizer_feedback", "completion_gradient", "completion_colorizer", "gradient_stop", "branch_color", "state", "range_rationale", "summary", "focus", "feedback_item", "target", "reason", "advice"}
 

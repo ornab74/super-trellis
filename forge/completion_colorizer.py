@@ -86,7 +86,7 @@ Return only the specified feedback JSON.
 [execute]
 READ -> DIAGNOSE -> TARGET -> ADVISE -> JSON ONLY
 [/execute]"""
-SURFACE_GUIDANCE = """SURFACE_GUIDANCE = """Read the attached completion_colorizer context before
+SURFACE_GUIDANCE = """Read the attached completion_colorizer context before
 writing your own subject-specific instructions. Its range limits, measured
 gate counts and state labels are read-only. Use assigned-node, parent and
 latest focus feedback to sharpen technical requirements, handoff dependencies

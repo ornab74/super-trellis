@@ -195,7 +195,7 @@ def validate_program(value,signature=None):
             for alias in node.names:
                 if alias.name not in ("json","math","numpy","pennylane"):raise ValueError("Quantum program imports an unsupported module")
                 imports[alias.name]=alias.asname
-    if imports.get("json") not in (None,"json") or imports.get("numpy")!="np" or imports.get("pennylane")!="qml" or ("math" in imports and imports.get("math") not in (None,"math")):
+    if "json" not in imports or imports.get("json") not in (None,"json") or imports.get("numpy")!="np" or imports.get("pennylane")!="qml" or ("math" in imports and imports.get("math") not in (None,"math")):
         raise ValueError("Quantum program must import json, numpy as np, and pennylane as qml")
     if _assignment(tree,"REQUEST_SIG")!=signature:raise ValueError("Quantum program REQUEST_SIG does not match request")
     if _assignment(tree,"WIRES")!=wires:raise ValueError("Quantum program WIRES does not match schema")
