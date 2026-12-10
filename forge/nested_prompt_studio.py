@@ -278,7 +278,7 @@ def render(plan, layers, composition, mesh=False, color_packet=None):
 
 def prepare(*, policy, user, schema, stage, profile, context_window, completion,
             request, validate, write, audit_path=None, image_count=0, image_hashes=(), compiler_version="",
-            review=False, expanded=False, colorize=False):
+            review=False, expanded=False, colorize=False, quantum_state=None):
     """Generate and checkpoint a new tree for the exact downstream inputs.
 
     request is the existing local Muse JSON worker with recursive authoring
@@ -288,6 +288,7 @@ def prepare(*, policy, user, schema, stage, profile, context_window, completion,
     task = {"stage": stage, "policy": policy, "input": user, "schema": schema,
             "profile": profile, "bounds": bounds, "image_count": image_count,
             "image_hashes": list(image_hashes), "compiler_version": compiler_version,
+            "quantum_state": quantum_state,
             "vision_note": "Prompt authors receive text only; the downstream reviewer receives actual images."}
     key = digest({"version": VERSION, "task": task, "architect": ARCHITECT,
                   "author": AUTHOR, "editor": EDITOR})

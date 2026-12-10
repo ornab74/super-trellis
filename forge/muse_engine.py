@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 import prompt_compiler
 import nested_prompt_studio
+import quantum_entropy
 
 CUDA_ARCHIVE = "cudart-llama-b12821-bin-ubuntu-cuda-12.8-x64.tar.gz"
 CUDA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b12821/" + CUDA_ARCHIVE
@@ -457,7 +458,7 @@ def strict_plan_json(content):
     return json.loads(content, parse_float=finite_float, parse_constant=invalid_constant, object_pairs_hook=unique_pairs)
 
 
-def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile=None, images=(), _nested=True):
+def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout=300, semantic=None, transport=None, repair=None, audit_path=None, profile=None, images=(), _nested=True, _quantum=True, quantum_state=None):
     """Bounded JSON generation; never parse the separate reasoning channel as a plan."""
     original_transport=transport
     if transport is None:
@@ -471,6 +472,15 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             return json.loads(raw)
     profile=profile or os.environ.get("TRELLIS_MUSE_PROFILE","fast")
     selected=PROFILES[profile]
+    if quantum_state is None and _quantum and quantum_entropy.enabled(prompt_compiler.canonical_stage(stage),profile):
+        def quantum_request(policy_text,user_text,contract,**kwargs):
+            return request_json(policy_text,user_text,contract,port=port,profile=profile,
+                transport=original_transport,_nested=False,_quantum=False,**kwargs)
+        quantum_state=quantum_entropy.prepare(original_user=user,stage=prompt_compiler.canonical_stage(stage),profile=profile,
+            request=quantum_request,validate=check_schema,write=write_prompt_packet,audit_path=audit_path)
+        print(f"[Quantum] {stage}: H={quantum_state['shannon_entropy']['normalized']:.3f} "
+              f"RGB=({quantum_state['rgb']['r']['weight']:.3f},{quantum_state['rgb']['g']['weight']:.3f},{quantum_state['rgb']['b']['weight']:.3f}) "
+              f"JS={quantum_state['phase_probe']['jensen_shannon_divergence']:.3f} sig={quantum_state['quantum_state_sig'][:12]}",flush=True)
     tree="";tree_meta=None
     if _nested and nested_prompt_studio.enabled(prompt_compiler.canonical_stage(stage),profile,prompt_compiler.STAGES):
         if len(images)>4:raise ValueError("At most four local review images")
@@ -482,12 +492,12 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
             image_hashes.append(digest(path))
         def author(policy_text,user_text,contract,**kwargs):
             return request_json(policy_text,user_text,contract,port=port,profile=profile,
-                transport=original_transport,_nested=False,**kwargs)
+                transport=original_transport,_nested=False,_quantum=False,quantum_state=quantum_state,**kwargs)
         tree,tree_meta=nested_prompt_studio.prepare(policy=policy,user=user,schema=schema,stage=stage,
             profile=profile,context_window=selected["context"],completion=max(budget,selected["initial"]),
             request=author,validate=check_schema,write=write_prompt_packet,audit_path=audit_path,
             image_count=len(images),image_hashes=image_hashes,compiler_version=prompt_compiler.VERSION,
-            review=True, expanded=True, colorize=True)
+            review=True, expanded=True, colorize=True, quantum_state=quantum_state)
         print(f"[PromptForge] {stage}: {tree_meta['layers']} authored layers, {tree_meta['characters']} characters, {tree_meta['new_authoring_calls']} new authoring passes",flush=True)
         if "micro_agents" in tree_meta:
             print(f"[PromptMesh] {tree_meta['micro_agents']} independent leaf micro-agents; adaptive capacity {tree_meta['bounds']['max_layers']} layers / depth {tree_meta['bounds']['max_depth']}",flush=True)
@@ -499,7 +509,7 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
     policy,user,prompt_meta=prompt_compiler.compile_request(policy,user,schema,
         stage=stage,profile=profile,context_window=selected["context"],
         requested_completion=max(budget,selected["initial"]),image_count=len(images),
-        generated_tree=tree,generated_meta=tree_meta)
+        generated_tree=tree,generated_meta=tree_meta,quantum_state=quantum_state)
     if audit_path is not None:
         # Keep the exact compiled instructions and input digest. Raw user/log
         # context is deliberately not duplicated by default.
@@ -518,16 +528,18 @@ def request_json(policy, user, schema, *, stage, port=8000, budget=4096, timeout
     audit = []
     for attempt in range(3):
         limit = min(ceiling,max(budget,selected["initial"]) * (attempt + 1))
+        sampling=quantum_entropy.sampling_params(quantum_state,prompt_compiler.canonical_stage(stage),attempt)
         record = {"attempt": attempt + 1, "completion_budget": limit,"profile":profile,
                   "context":selected["context"],"thinking_budget":selected["thinking"],"image_count":len(images),
-                  "prompt":prompt_meta}
+                  "prompt":prompt_meta,"quantum_state_sig":quantum_state.get("quantum_state_sig") if quantum_state else None,
+                  "sampling":sampling}
         content_text=prompt_compiler.retry_packet(user,failure) if failure else user
         # If the server rejects constrained decoding, the full trusted schema
         # remains in the textual request; local validation is unchanged.
         request_policy=policy if use_schema else policy+"\n\n"+prompt_compiler.tag("output_schema",prompt_compiler.json_data(schema))
         record["schema_mode"]="constrained" if use_schema else "json_object_with_explicit_schema"
         content=image_content(content_text,images) if images else content_text
-        payload = {"model": MODEL_ALIAS, "temperature": .2 if not attempt else .1, "top_p": .95, "top_k": 64,
+        payload = {"model": MODEL_ALIAS, "temperature": sampling["temperature"], "top_p": sampling["top_p"], "top_k": sampling["top_k"],
             "max_tokens": limit, "stream": False,
             "chat_template_kwargs": {"reasoning_strength": ("low" if attempt else "medium") if profile=="fast" else selected["strength"]},
             "response_format": {"type": "json_schema", "schema": schema} if use_schema else {"type": "json_object"},
