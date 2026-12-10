@@ -1,0 +1,32 @@
+name: validate-promptforge-v4
+on:
+  push:
+    branches: [validate-promptforge-v4]
+permissions:
+  contents: read
+jobs:
+  cpu-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download SHA-256 repository archive through REST
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          curl -fL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN"             -H "X-GitHub-Api-Version: 2026-03-10"             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/270163770a7d8a1d84d06a6b09a46d735bb6e3851933f78c8aa49d45570698c3" -o repo.tar.gz
+          tar -xzf repo.tar.gz -C source --strip-components=1
+      - name: Compile Python
+        run: cd source && python3 -m py_compile forge/*.py scripts/*.py
+      - name: Focused prompt and quantum tests
+        run: |
+          cd source
+          python3 tests/test_quantum_entropy.py
+          python3 tests/test_completion_colorizer.py
+          python3 tests/test_prompt_mesh.py
+          python3 tests/test_nested_prompt_studio.py
+          python3 tests/test_prompt_compiler.py
+          python3 tests/test_muse_engine.py
+      - name: Shell syntax
+        run: cd source && bash -n scripts/node-pipeline.sh && bash -n scripts/run-everything.sh
