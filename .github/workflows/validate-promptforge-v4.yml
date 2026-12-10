@@ -7,7 +7,7 @@ permissions:
 jobs:
   cpu-validation:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - name: Download SHA-256 repository archive through REST
         env:
@@ -17,16 +17,35 @@ jobs:
           mkdir -p source
           curl -fL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer $GH_TOKEN"             -H "X-GitHub-Api-Version: 2026-03-10"             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/270163770a7d8a1d84d06a6b09a46d735bb6e3851933f78c8aa49d45570698c3" -o repo.tar.gz
           tar -xzf repo.tar.gz -C source --strip-components=1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Compile Python
-        run: cd source && python3 -m py_compile forge/*.py scripts/*.py
+        run: cd source && python -m py_compile forge/*.py scripts/*.py
       - name: Focused prompt and quantum tests
         run: |
           cd source
-          python3 tests/test_quantum_entropy.py
-          python3 tests/test_completion_colorizer.py
-          python3 tests/test_prompt_mesh.py
-          python3 tests/test_nested_prompt_studio.py
-          python3 tests/test_prompt_compiler.py
-          python3 tests/test_muse_engine.py
+          python tests/test_quantum_entropy.py
+          python tests/test_completion_colorizer.py
+          python tests/test_prompt_mesh.py
+          python tests/test_nested_prompt_studio.py
+          python tests/test_prompt_compiler.py
+          python tests/test_muse_engine.py
+      - name: Execute real PennyLane model-program fixture
+        run: |
+          python -m pip install 'pennylane==0.45.1'
+          cd source
+          TRELLIS_QUANTUM_PYTHON="$(command -v python)" python - <<'PY'
+          import sys
+          sys.path.insert(0,"forge")
+          sys.path.insert(0,"tests")
+          import quantum_entropy as q
+          import test_quantum_entropy as fixture
+          raw=q.execute_program(fixture.CODE,3)
+          assert len(raw["base_probabilities"])==8
+          assert len(raw["probe_probabilities"])==8
+          assert abs(sum(raw["base_probabilities"])-1)<1e-9
+          print("REAL PENNYLANE EXECUTION PASS", q.shannon(raw["base_probabilities"]))
+          PY
       - name: Shell syntax
         run: cd source && bash -n scripts/node-pipeline.sh && bash -n scripts/run-everything.sh
