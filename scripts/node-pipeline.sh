@@ -12,7 +12,7 @@ QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] || exit 2
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || exit 2
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 PROMPT="$(printf '%s' "$PROMPT64" | base64 -d)"
@@ -198,6 +198,54 @@ PY_AUDIT
   fi
   echo "ALL STAGES PASSED: $RUN_ID ($WORLD_SLUG)."
 }
+
+# Source-preserving mechanic and bounded production supervisor.
+if [[ "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]]; then
+  STAGE='production_mechanic'
+  [[ "$SKIP_SETUP" == 1 && "$PROMPT" =~ ^[a-z0-9-]{1,59}$ && "$PROMPT" != *-mech && "$PROMPT" != *-qa ]] && (( FRAMES >= 30 && FRAMES <= 180 )) || exit 2
+  if [[ "$MODE" == cycle ]]; then
+    [[ "$PROMPT" =~ ^[a-z0-9-]{1,56}$ && "$PLANNER" == muse ]] || exit 2
+    WORLD_SLUG="$PROMPT"
+    STAGE='production_cycle'
+  else
+    WORLD_SLUG="$PROMPT-mech"
+  fi
+  WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+  export HF_HOME="$WORK/huggingface-cache"
+  export PATH="$HOME/miniforge3/bin:$PATH"
+  [[ -f "$HOME/miniforge3/etc/profile.d/conda.sh" && -x "$HOME/miniforge3/envs/trellis2/bin/python" ]] || { echo 'Existing trellis2 setup required' >&2; exit 4; }
+  set +u
+  source "$HOME/miniforge3/etc/profile.d/conda.sh"
+  conda activate trellis2
+  set -u
+  if [[ "$MODE" == cycle ]]; then
+    python -u "$FORGE" --home "$WORK" production-cycle --world-slug "$PROMPT" --frames "$FRAMES" --profile "$MUSE_PROFILE" --receipt "$EXPORT/production-cycle.json" --approve
+    WORLD_SLUG="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["selected"])' "$EXPORT/production-cycle.json")"
+    [[ "$WORLD_SLUG" =~ ^[a-z0-9-]{1,64}$ ]] || exit 5
+    WORLD_DIR="$WORK/worlds/$WORLD_SLUG"
+    python3 - "$EXPORT/production-cycle.json" <<'PY_CYCLE'
+import json,sys
+r=json.load(open(sys.argv[1]))
+print('Production cycle outcome:',r.get('status'),'selected:',r.get('selected'))
+if r.get('status')!='cycle_finished':raise SystemExit(7)
+PY_CYCLE
+  else
+    flags=()
+    if [[ "$MODE" == inspect ]]; then flags+=(--inspect-only); fi
+    python -u "$FORGE" --home "$WORK" mechanic-build --world-slug "$PROMPT" --frames "$FRAMES" "${flags[@]}" --approve
+    python3 - "$WORLD_DIR/mechanic/summary.json" "$MODE" <<'PY_MECHANIC'
+import json,sys
+r=json.load(open(sys.argv[1]))
+print('Mechanic outcome:',r.get('status'))
+if sys.argv[2]=='inspect':
+    if r.get('status') not in ('inspected','needs_segmentation','accepted','needs_review'):raise SystemExit(7)
+elif r.get('status')!='accepted':raise SystemExit(7)
+PY_MECHANIC
+  fi
+  STAGE='complete'
+  echo "SELECTED PRODUCTION WORKFLOW FINISHED: $RUN_ID ($WORLD_SLUG)"
+  exit 0
+fi
 
 # Screenshot-guided review of a separate copy of a generated advanced world.
 if [[ "$MODE" == review ]]; then

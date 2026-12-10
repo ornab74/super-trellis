@@ -65,3 +65,7 @@ The code and assets are an **engineering prototype**. Historical offline tests a
 No pretrained weights or credentials are committed. Operator-approved downloads use content hashes; keep tokens private and review third-party installers before running them.
 
 The existing repository-root GPL-3.0 license remains intact. The standalone Forge source and related artifacts also include [their original MIT license](forge/LICENSE).
+
+## Production control and mesh mechanic
+
+The TUI now includes **P** (read-only evidence board), **M** (source topology inspection and bounded reconstruction), and **C** (Muse-supervised production refinement). G adds per-driver and per-light evidence and generated-surface UV/emission animation. See [Production control](docs/PRODUCTION_CONTROL.md) for supported mesh formats, explicit approval, workflow commands, limits and regression fixtures. The original generated world and source hero remain unchanged by mechanic/refinement derivatives.

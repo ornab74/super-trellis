@@ -37,6 +37,9 @@ MENU = (
     ("a", "Advanced neural demo", "New neural city variant + modular animated bike (GPU generation)"),
     ("g", "Muse Agent Studio", "Autonomous asset planning, component rigs, visual QA + repairs"),
     ("v", "Visual world review", "Review and tune a separate copy of an advanced city"),
+    ("p", "Production control board", "Evidence-based progress by module, asset, rig, control and animation"),
+    ("m", "Mesh mechanic", "Inspect or reconstruct a separate copy from source mesh components"),
+    ("c", "Muse production cycle", "Supervised mechanic and presentation loops with evidence gates"),
     ("w", "List remote worlds", "Find exact existing world names before resume"),
     ("h", "Encrypted history", "Unlock local vault; recall prompts, nodes and settings"),
     ("u", "Update from GitHub", "Review and fast-forward local main"),
@@ -57,13 +60,17 @@ class Session:
         self.selected = 0
 
 
-def execute(screen: curses.window, cmd: list[str], *, label: str) -> int:
+def execute(screen: curses.window, cmd: list[str], *, label: str, stdin_path: Path | None = None) -> int:
     """Suspend curses for subprocess and reconnect the terminal on return."""
     curses.def_prog_mode()
     curses.endwin()
     print("\n=== " + label + " ===", flush=True)
     try:
-        rc = subprocess.run(cmd, check=False).returncode
+        if stdin_path is None:
+            rc = subprocess.run(cmd, check=False).returncode
+        else:
+            with stdin_path.open("rb") as stream:
+                rc = subprocess.run(cmd, stdin=stream, check=False).returncode
         print("\nReturn code:", rc, flush=True)
     except KeyboardInterrupt:
         rc = 130
@@ -253,13 +260,13 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
         return
     args = ["bash", str(LAUNCHER), "--ssh", session.target,
             "--mode", mode, "--prompt", prompt,
-            "--planner", "muse" if mode in ("agent","review") else ("deterministic" if mode=="assets" else session.planner),
+            "--planner", "muse" if mode in ("agent","review","mechanic","cycle") else ("deterministic" if mode=="assets" else session.planner),
             "--muse-profile",session.muse_profile,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
-    if session.skip_setup or mode in ("resume", "advanced", "agent", "review"):
+    if session.skip_setup or mode in ("resume", "advanced", "agent", "review", "inspect", "mechanic", "cycle"):
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio", "review": "Muse visual world refinement"}[mode])
+    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio", "review": "Muse visual world refinement", "inspect": "source geometry inspection", "mechanic": "source-preserving wheel reconstruction", "cycle": "bounded Muse production supervisor"}[mode])
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
     remember(session,{"mode":mode,"prompt":prompt,"target":session.target,"settings":snapshot(session),
         "timestamp":dt.datetime.now(dt.timezone.utc).isoformat(),"return_code":result})
@@ -388,6 +395,43 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
                 launch(screen,session,"review",slug)
             finally:
                 session.frames=before
+                remember(session)
+    elif key=="p":
+        if not session.target:
+            session.note="Select the GPU node first."
+            return True
+        slug=prompt_line(screen,"World or agent job slug (W lists existing worlds):",default="neon-burnout-midnight-times-square-adv-ultra") or "neon-burnout-midnight-times-square-adv-ultra"
+        scope=prompt_line(screen,"Scope: all, or an exact module/asset ID (default all):",default="all") or "all"
+        if not re.fullmatch(r"[a-z0-9-]{1,64}",slug) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}",scope):
+            session.note="Invalid world or scope."
+            return True
+        watch=prompt_line(screen,"Watch live progress? Enter YES, otherwise take one snapshot:")=="YES"
+        command="python3 - --world "+slug+" --scope "+scope+(" --watch" if watch else "")
+        execute(screen,remote_cmd(session,command),label="Read-only production board",stdin_path=BASE/"forge"/"production_board.py")
+    elif key in ("m","c"):
+        slug=prompt_line(screen,"Original completed advanced world slug:",default="neon-burnout-midnight-times-square-adv-ultra") or "neon-burnout-midnight-times-square-adv-ultra"
+        limit=56 if key=="c" else 59
+        if not re.fullmatch(r"[a-z0-9-]{1,64}",slug) or len(slug)>limit or slug.endswith(("-mech","-qa")):
+            session.note="Choose the original advanced world, not an existing derivative."
+            return True
+        mode="cycle"
+        if key=="m":
+            choice=prompt_line(screen,"I = inspect source topology only; R = reconstruct + render + Muse vision QA:",default="I").upper() or "I"
+            if choice not in ("I","R"):
+                session.note="Invalid mechanic action."
+                return True
+            mode="inspect" if choice=="I" else "mechanic"
+        question=("Type YES to create a separate inspection copy; no model inference:"
+                  if mode=="inspect" else "Type YES to authorize bounded GPU captures and Muse vision review on separate copies; original remains unchanged:")
+        if prompt_line(screen,question)=="YES":
+            before=snapshot(session)
+            try:
+                session.frames=min(180,max(30,session.frames))
+                if mode=="cycle":
+                    session.muse_profile="deep"
+                launch(screen,session,mode,slug)
+            finally:
+                restore_settings(session,before)
                 remember(session)
     elif key=="w":
         if not session.target:session.note="Select the GPU node first."

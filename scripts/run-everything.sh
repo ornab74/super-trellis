@@ -9,7 +9,7 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --ssh-key PATH        Optional SSH private key (never uploaded)
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
-  --mode demo|world|assets|resume|advanced|agent|review   Generate, resume, or build neural variant/asset lab
+  --mode demo|world|assets|resume|advanced|agent|review|inspect|mechanic|cycle
   --planner muse|deterministic   Default: muse (requires verified Glimmer download)
   --muse-profile fast|studio|deep  Default fast; agent defaults deep
   --quality draft|quality|ultra  Default: quality
@@ -54,22 +54,26 @@ if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
 [[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review ]] || { echo 'Invalid --mode' >&2; exit 2; }
-if [[ "$MODE" == resume || "$MODE" == advanced || "$MODE" == review ]]; then
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] || { echo 'Invalid --mode' >&2; exit 2; }
+if [[ "$MODE" == resume || "$MODE" == advanced || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume/advanced requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
   SKIP_SETUP=1
 fi
 if [[ -z "$MUSE_PROFILE" ]]; then
   MUSE_PROFILE=fast
-  [[ "$MODE" != agent ]] || MUSE_PROFILE=deep
+  [[ "$MODE" != agent && "$MODE" != cycle ]] || MUSE_PROFILE=deep
 fi
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || { echo 'Invalid Muse profile' >&2; exit 2; }
-if [[ "$MODE" == agent || "$MODE" == review ]]; then
+if [[ "$MODE" == agent || "$MODE" == review || "$MODE" == mechanic || "$MODE" == cycle ]]; then
   PLANNER=muse
   SKIP_SETUP=1
 fi
 if [[ "$MODE" == review ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,60}$ && "$PROMPT" != *-qa ]] || { echo "Select the original completed advanced world" >&2; exit 2; }
+fi
+if [[ "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]]; then
+  [[ "$PROMPT" =~ ^[a-z0-9-]{1,59}$ && "$PROMPT" != *-mech && "$PROMPT" != *-qa ]] || { echo 'Select an original completed advanced world' >&2; exit 2; }
+  if [[ "$MODE" == cycle && ! "$PROMPT" =~ ^[a-z0-9-]{1,56}$ ]]; then echo 'Source slug too long for production cycle' >&2; exit 2; fi
 fi
 if [[ "$MODE" == advanced ]]; then
   VARIANT="$PROMPT-adv-$QUALITY"
@@ -79,7 +83,7 @@ fi
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
 if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
-if [[ "$MODE" == agent || "$MODE" == review ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent/review mode requires --frames 30..180" >&2; exit 2; fi
+if [[ "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] && (( 10#$FRAMES < 30 || 10#$FRAMES > 180 )); then echo "Agent/review mode requires --frames 30..180" >&2; exit 2; fi
 MAX_PROMPT=3000
 [[ "$MODE" != agent ]] || MAX_PROMPT=12000
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || { echo "Prompt must be 1..$MAX_PROMPT chars" >&2; exit 2; }
@@ -200,6 +204,17 @@ if [[ "$MODE" == agent ]]; then
   slug="$(cat "$LOCAL/WORLD_SLUG")"
   [[ "$slug" =~ ^agent-[0-9a-f]{16}$ && -s "$LOCAL/worlds/$slug/agent/summary.json" && -s "$LOCAL/worlds/$slug.zip" ]] || { echo 'Agent receipts or verified project archive absent' >&2; exit 5; }
   printf '\nSUCCESS: Agent library, component rigs, actual preview samples, review receipts and project: %s\n' "$LOCAL"
+  exit 0
+fi
+if [[ "$MODE" == inspect || "$MODE" == mechanic ]]; then
+  slug="$(cat "$LOCAL/WORLD_SLUG")"
+  [[ "$slug" =~ ^[a-z0-9-]{1,64}$ && -s "$LOCAL/worlds/$slug/mechanic/summary.json" && -s "$LOCAL/worlds/$slug/mechanic/components.json" && -s "$LOCAL/worlds/$slug.zip" ]] || { echo 'Mechanic receipts or project archive absent' >&2; exit 5; }
+  printf '\nMechanic workflow receipts and project: %s\n' "$LOCAL"
+  exit 0
+fi
+if [[ "$MODE" == cycle ]]; then
+  [[ -s "$LOCAL/production-cycle.json" ]] || { echo 'Production cycle receipt absent' >&2; exit 5; }
+  printf '\nSelected production cycle finished; consult remaining gates in %s/production-cycle.json\n' "$LOCAL"
   exit 0
 fi
 if [[ "$MODE" == assets ]]; then

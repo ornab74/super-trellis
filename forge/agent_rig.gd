@@ -3,6 +3,7 @@ extends Node3D
 const FIT = preload("res://scripts/asset_fit.gd")
 var parts: Dictionary = {}
 var front_chain: Dictionary = {}
+var surface_materials: Dictionary = {}
 var pivots: Dictionary = {"":Vector3.ZERO}
 var moving: Array[Dictionary] = []
 var emitters: Array[Dictionary] = []
@@ -69,6 +70,7 @@ func _attach_surface(pivot: Node3D,path: String,dims: Vector3,center: Vector3,la
     visual.material_override = material
     visual.position = center
     pivot.add_child(visual)
+    surface_materials[str(pivot.name)] = material
     return true
 
 func _add_light(spec: Dictionary) -> void:
@@ -110,7 +112,7 @@ func _add_light(spec: Dictionary) -> void:
     mat.emission_energy_multiplier = 2.5
     lens.material_override = mat
     light.add_child(lens)
-    emitters.append({"light":light,"mode":str(spec["mode"]),"on_seen":false,"off_seen":false})
+    emitters.append({"id":str(spec["id"]),"light":light,"mode":str(spec["mode"]),"on_seen":false,"off_seen":false})
 
 func configure(asset_id: String, graph: Dictionary) -> bool:
     size_m = _vec(graph["size_m"])
@@ -147,7 +149,7 @@ func configure(asset_id: String, graph: Dictionary) -> bool:
                 radius=float(info["radius"])
             visual_count += 1
         if spec["driver"]!="fixed":
-            moving.append({"node":pivot,"base":pivot.transform,"driver":str(spec["driver"]),
+            moving.append({"id":id,"node":pivot,"base":pivot.transform,"driver":str(spec["driver"]),"peak_delta":0.0,
                 "axis":_axis(str(spec["axis"])),"radius":radius,"spin":0.0,"changed":false,"steered":bool(front_chain[id]),"wheel":str(spec["orientation"])=="wheel_x"})
     for light_spec in graph["lights"]:
         _add_light(light_spec)
@@ -188,9 +190,27 @@ func advance(delta: float,elapsed: float,distance: float,steer: float,throttle: 
             "sway": angle=0.15*sin(elapsed*1.7)
             "flap": angle=0.38*sin(elapsed*3.2)
             "bob": offset=size_m.length()*0.035*sin(elapsed*2.0)
-        part.basis=base.basis*Basis(axis,angle)
-        part.position=base.origin+axis*offset
-        row["changed"]=bool(row["changed"]) or not part.transform.is_equal_approx(base)
+        var observed: float = maxf(absf(angle),absf(offset))
+        if row["driver"]=="surface_scroll" or row["driver"]=="emission_pulse":
+            var material: StandardMaterial3D = surface_materials.get(str(row["id"]))
+            if material == null:
+                push_error("FORGE_ASSET_ERROR: animated surface missing material")
+                continue
+            if row["driver"]=="surface_scroll":
+                material.uv1_offset = Vector3(fposmod(elapsed*0.22,1.0),0,0)
+                observed=absf(material.uv1_offset.x)
+            else:
+                material.emission_enabled=true
+                material.emission_texture=material.albedo_texture
+                material.emission=Color.WHITE
+                material.emission_energy_multiplier=0.3+0.7*(0.5+0.5*sin(elapsed*3.0))
+                observed=absf(material.emission_energy_multiplier-0.65)
+            row["changed"]=bool(row["changed"]) or observed>0.001
+        else:
+            part.basis=base.basis*Basis(axis,angle)
+            part.position=base.origin+axis*offset
+            row["changed"]=bool(row["changed"]) or not part.transform.is_equal_approx(base)
+        row["peak_delta"]=maxf(float(row["peak_delta"]),observed)
         moving[i]=row
     for i in range(emitters.size()):
         var row: Dictionary = emitters[i]
@@ -211,16 +231,21 @@ func statistics() -> Dictionary:
     var switched: int = 0
     var active: int = 0
     var lit: int = 0
+    var joint_details: Array = []
+    var light_details: Array = []
     for row in moving:
+        joint_details.append({"id":row["id"],"driver":row["driver"],"changed":row["changed"],
+            "peak_delta":row["peak_delta"],"spin_rad":row["spin"]})
         if row["changed"]:
             changed+=1
     for row in emitters:
         var light: Light3D = row["light"]
         if light.visible:active+=1
         if row["on_seen"]:lit+=1
+        light_details.append({"id":row["id"],"mode":row["mode"],"on_seen":row["on_seen"],"off_seen":row["off_seen"]})
         if row["mode"]!="always":
             dynamic+=1
             if row["on_seen"] and row["off_seen"]:switched+=1
     return {"visual_instances":visual_count,"moving_joints":moving.size(),"joints_exercised":changed,
         "light_emitters":emitters.size(),"lights_ever_on":lit,"dynamic_lights":dynamic,"lights_switched":switched,
-        "simulated_travel_input_m":travel_input}
+        "simulated_travel_input_m":travel_input,"joint_details":joint_details,"light_details":light_details}

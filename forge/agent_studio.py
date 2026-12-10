@@ -293,6 +293,14 @@ def render_lab(Forge,root,world,asset,graph,folder,frames):
     gates={"visual_instances":last["visual_instances"]==visuals,
            "joint_motion":last["moving_joints"]==joints and last["joints_exercised"]==joints,
            "light_states":last["light_emitters"]==len(graph["lights"]) and last["lights_ever_on"]==len(graph["lights"]) and last["dynamic_lights"]==dynamic and last["lights_switched"]==dynamic}
+    details={row["id"]:row for row in last.get("joint_details",[])}
+    light_details={row["id"]:row for row in last.get("light_details",[])}
+    gates["per_driver"]=set(details)=={n["id"] for n in graph["nodes"] if n["driver"]!="fixed"} and all(
+        details[n["id"]].get("changed") is True and details[n["id"]].get("driver")==n["driver"] and details[n["id"]].get("peak_delta",0)>0
+        for n in graph["nodes"] if n["driver"]!="fixed")
+    gates["per_light"]=set(light_details)=={l["id"] for l in graph["lights"]} and all(
+        light_details[l["id"]].get("on_seen") is True and (l["mode"]=="always" or light_details[l["id"]].get("off_seen") is True)
+        for l in graph["lights"])
     receipts=[]
     for path in images:
         with Image.open(path) as opened:
