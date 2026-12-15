@@ -1,12 +1,13 @@
 """Offline fixtures for pinned ONNX files, alpha conversion and pipeline adapter."""
 import hashlib
+import builtins
 import json
 import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 try:
@@ -20,6 +21,8 @@ import dino_weights as d
 
 
 class FakeSession:
+    def __init__(self, provider="CPUExecutionProvider"): self.provider = provider
+    def get_providers(self): return [self.provider]
     def get_inputs(self): return [SimpleNamespace(name="input_image")]
     def get_outputs(self): return [SimpleNamespace(name="output_image")]
     def run(self, outputs, inputs):
@@ -40,6 +43,8 @@ class TestBackgroundRemoval(unittest.TestCase):
         pin = patch.multiple(b, WEIGHTS_BYTES=len(self.bytes), WEIGHTS_SHA256=hashlib.sha256(self.bytes).hexdigest())
         pin.start(); self.addCleanup(pin.stop)
         self.calls = []
+        profile = patch.dict(os.environ, {"TRELLIS_MEMORY_PROFILE": "standard"})
+        profile.start(); self.addCleanup(profile.stop)
 
     def download(self, **kwargs):
         self.calls.append(kwargs)
@@ -147,6 +152,63 @@ class TestBackgroundRemoval(unittest.TestCase):
             os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
             b.reexec_with_cuda_libraries()
             execve.assert_not_called()
+
+    def test_16gb_skips_cuda_library_setup(self):
+        with patch.dict(os.environ, {"TRELLIS_MEMORY_PROFILE": "16gb"}), \
+                patch.object(b, "cuda_library_dirs") as discover, \
+                patch.object(b.os, "execve") as execve:
+            b.reexec_with_cuda_libraries()
+        discover.assert_not_called()
+        execve.assert_not_called()
+
+    def test_cpu_runtime_does_not_import_torch(self):
+        folder = self.root / "ort"
+        ort = SimpleNamespace(__version__=b.ORT_VERSION, __file__=str(folder / "__init__.py"))
+        original_import = builtins.__import__
+
+        def checked_import(name, *args, **kwargs):
+            if name == "torch":
+                raise AssertionError("CPU mask worker must not load torch/CUDA")
+            return original_import(name, *args, **kwargs)
+
+        with patch.dict(sys.modules, {"onnxruntime": ort}), \
+                patch.object(b.sys, "path", list(sys.path)), \
+                patch("builtins.__import__", side_effect=checked_import):
+            self.assertIs(b.load_runtime(folder, cuda=False), ort)
+
+    @unittest.skipUnless(np is not None and Image is not None, "requires numpy and Pillow")
+    def test_16gb_masks_on_cpu_even_when_cuda_is_available(self):
+        source = self.root / "reference.png"
+        output = self.root / "masked.png"
+        Image.new("RGB", (16, 16), (120, 130, 140)).save(source)
+        ort = SimpleNamespace(get_available_providers=Mock(
+            side_effect=AssertionError("16 GB mode must not probe or attempt CUDA masking")))
+        with patch.dict(os.environ, {"TRELLIS_MEMORY_PROFILE": "16gb"}), \
+                patch.object(b, "prepare", return_value=self.root / "model.onnx"), \
+                patch.object(b, "prepare_runtime", return_value=self.root / "ort"), \
+                patch.object(b, "load_runtime", return_value=ort) as runtime, \
+                patch.object(b, "new_session", return_value=FakeSession()) as session:
+            receipt = b.prepare_reference(self.root, source, output, approve=True)
+        runtime.assert_called_once_with(self.root / "ort", cuda=False)
+        session.assert_called_once_with(ort, self.root / "model.onnx", False)
+        self.assertEqual(receipt["provider"], "CPUExecutionProvider")
+        self.assertEqual(receipt["memory_profile"], "16gb")
+        self.assertEqual(receipt["output_sha256"], b.digest(output))
+
+    @unittest.skipUnless(np is not None and Image is not None, "requires numpy and Pillow")
+    def test_standard_profile_keeps_cuda_masking(self):
+        source = self.root / "reference.png"
+        Image.new("RGB", (16, 16), (120, 130, 140)).save(source)
+        ort = SimpleNamespace(get_available_providers=lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"])
+        with patch.object(b, "prepare", return_value=self.root / "model.onnx"), \
+                patch.object(b, "prepare_runtime", return_value=self.root / "ort"), \
+                patch.object(b, "load_runtime", return_value=ort) as runtime, \
+                patch.object(b, "new_session", return_value=FakeSession("CUDAExecutionProvider")) as session:
+            receipt = b.prepare_reference(self.root, source, self.root / "masked.png", approve=True)
+        runtime.assert_called_once_with(self.root / "ort", cuda=True)
+        session.assert_called_once_with(ort, self.root / "model.onnx", True)
+        self.assertEqual(receipt["provider"], "CUDAExecutionProvider")
+        self.assertEqual(receipt["memory_profile"], "standard")
 
 
 if __name__ == "__main__": unittest.main()

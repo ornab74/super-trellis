@@ -32,6 +32,7 @@ import time
 import urllib.request
 import zipfile
 import prompt_compiler
+import memory_profile
 
 VERSION = "18.0.0"
 # Verified publicly on 2026-12-09. Changing the source pin requires a new reviewed release.
@@ -301,6 +302,7 @@ def gpu_report():
 
 def doctor(root:Path):
     return {"version":VERSION,"python":sys.version.split()[0],"platform":platform.platform(),
+        "memory_profile":memory_profile.selected_profile(),
         "gpu":gpu_report(),"godot":godot_bin(root),"ffmpeg":shutil.which("ffmpeg"),
         "conda":shutil.which("conda"),"git":shutil.which("git"),"llama_server":shutil.which("llama-server") or shutil.which("llama"),
         "trellis_source":(root/"source/TRELLIS.2/setup.sh").exists(),
@@ -318,15 +320,18 @@ def make_reference(root:Path, supplied:Path|None):
 
 def image_from_prompt(root:Path, prompt:str, *, approve:bool=False,seed:int=42,output:Path|None=None,surface:bool=False) -> Path:
     if not approve:raise PermissionError("GPU image generation requires --approve")
+    profile=memory_profile.selected_profile()
     model=root/"models"/FLUX_ID.replace("/","--")
     if not (root/"models"/(FLUX_ID.replace("/","--")+".lock.json")).exists():
         raise RuntimeError("first download and verify the FLUX image model")
     if not verify_download(root,FLUX_ID)["ok"]:raise RuntimeError("FLUX weights failed hash check")
+    if profile=="16gb" and (root/"jobs/muse.pid.json").exists():muse_stop(root)
     # Isolated subprocess ensures VRAM is released before TRELLIS is loaded.
     runner=root/"jobs/run_flux_image.py"
     runner.write_text(FLUX_RUNNER)
     output=validate_work_path(root,output) if output is not None else root/"assets/prompt_reference.png"
-    cmd=[sys.executable,str(runner),"--model",str(model),"--prompt",prompt,"--out",str(output),"--seed",str(seed)]
+    cmd=[sys.executable,str(runner),"--model",str(model),"--prompt",prompt,"--out",str(output),"--seed",str(seed),
+         "--forge-dir",str(Path(__file__).resolve().parent),"--memory-profile",profile]
     if surface:cmd.append("--surface")
     run(cmd,timeout=3600,log=root/"logs/flux-image.log")
     if not output.is_file():raise RuntimeError("image generator did not produce the reference")
@@ -335,8 +340,11 @@ def image_from_prompt(root:Path, prompt:str, *, approve:bool=False,seed:int=42,o
 def infer_trellis(root:Path, image:Path, *, resolution:int=1024,texture:int=2048,
                   decimation:int=300000,seed:int=42,approve:bool=False,python_bin:str|None=None,output:Path|None=None) -> Path:
     if not approve:raise PermissionError("GPU generation requires --approve")
-    if resolution not in (512,1024,1536) or texture not in (1024,2048,4096):raise ValueError("bad quality preset")
-    if not 50000<=decimation<=1000000:raise ValueError("target triangles outside safety range")
+    profile=memory_profile.selected_profile()
+    settings=memory_profile.generation_settings(resolution,texture,decimation,profile)
+    if settings!=(resolution,texture,decimation):
+        print(f"[memory] 16gb profile: geometry={settings[0]}, texture={settings[1]}, target triangles={settings[2]}",file=sys.stderr,flush=True)
+    resolution,texture,decimation=settings
     if not image.is_file():raise FileNotFoundError(image)
     if not verify_download(root,TRELLIS_ID)["ok"]:raise RuntimeError("TRELLIS weights failed SHA256 lock")
     gpu=gpu_report()
@@ -345,6 +353,7 @@ def infer_trellis(root:Path, image:Path, *, resolution:int=1024,texture:int=2048
         if read_json(root/"source/trellis_checkout.json")["commit"]!=TRELLIS_COMMIT:
             raise RuntimeError("TRELLIS source pin differs")
     else:raise RuntimeError("official pinned repository checkout required")
+    if profile=="16gb" and (root/"jobs/muse.pid.json").exists():muse_stop(root)
     runner=root/"jobs/trellis_infer.py"
     runner.write_text(TRELLIS_RUNNER)
     target=validate_work_path(root,output) if output is not None else root/"assets/neural_motorcycle.glb"
@@ -353,7 +362,7 @@ def infer_trellis(root:Path, image:Path, *, resolution:int=1024,texture:int=2048
     cmd += [str(runner),"--image",str(image),"--model",str(model),"--output",str(target),
             "--resolution",str(resolution),"--texture",str(texture),"--decimation",str(decimation),
             "--seed",str(seed),"--source",str(root/"source/TRELLIS.2"),
-            "--forge-dir",str(Path(__file__).resolve().parent)]
+            "--forge-dir",str(Path(__file__).resolve().parent),"--memory-profile",profile]
     run(cmd,timeout=3*3600,log=root/"logs/trellis-generate.log")
     report=audit_glb(target)
     if not report["ok"]:raise RuntimeError("generated GLB failed validation: "+str(report["gates"]))
@@ -392,6 +401,7 @@ def audit_glb(path:Path) -> dict:
 # --------- Muse Glimmer local planner ---------
 def muse_serve(root:Path,*,approve:bool=False,port:int=8000) -> dict:
     if not approve:raise PermissionError("Starting GPU service requires --approve")
+    memory_profile.require_muse()
     if not 1024<=port<=65535:raise ValueError("invalid local port")
     if not verify_download(root,MUSE_ID)["ok"]:raise RuntimeError("Muse GGUF weights failed hash check")
     bin=shutil.which("llama-server")
@@ -442,6 +452,7 @@ def muse_stop(root:Path):
     return {"stopped_pid":pid}
 
 def _muse_engine():
+    memory_profile.require_muse()
     import importlib.util
     spec=importlib.util.spec_from_file_location("trellis_muse_engine",Path(__file__).with_name("muse_engine.py"))
     if spec is None or spec.loader is None:raise RuntimeError("Muse engine module missing")
@@ -454,6 +465,12 @@ def muse_plan(prompt:str,*,port:int=8000,timeout:int=300,audit_path:Path|None=No
     engine=_muse_engine()
     proposal=engine.request_json(engine.PLAN_POLICY,prompt,engine.PLAN_SCHEMA,
                                  stage="world_layout",port=port,budget=4096,timeout=max(timeout,300),audit_path=audit_path)
+    return validate_plan(proposal,prompt)
+
+def openai_plan(prompt:str,*,audit_path:Path|None=None)->dict:
+    import openai_planner as hosted
+    proposal=hosted.request_json(hosted.contracts.PLAN_POLICY,prompt,hosted.contracts.PLAN_SCHEMA,
+        stage="world_layout",budget=4096,audit_path=audit_path)
     return validate_plan(proposal,prompt)
 
 def validate_plan(d:dict,prompt:str) -> dict:
@@ -483,13 +500,16 @@ def fallback_plan(prompt:str,seed:int=42) -> dict:
          "mission":"Burnout through the night, race to the illuminated checkpoint", "seed":seed},prompt)
 
 def create_world(root:Path,prompt:str,*,planner:str="deterministic",port:int=8000,seed:int=42) -> Path:
+    planner=memory_profile.effective_planner(planner)
     if not prompt.strip() or len(prompt)>12000:raise ValueError("provide a prompt between 1 and 12000 characters")
-    audit_path=root/"logs"/("muse-world-layout-"+hashlib.sha256(prompt.encode()).hexdigest()[:16]+".json")
-    plan=muse_plan(prompt,port=port,audit_path=audit_path) if planner=="muse" else fallback_plan(prompt,seed)
+    audit_path=root/"logs"/(planner+"-world-layout-"+hashlib.sha256(prompt.encode()).hexdigest()[:16]+".json")
+    if planner=="muse":plan=muse_plan(prompt,port=port,audit_path=audit_path)
+    elif planner=="openai":plan=openai_plan(prompt,audit_path=audit_path)
+    else:plan=fallback_plan(prompt,seed)
     wname=safe_slug(plan["game_title"])
     base=root/"worlds"/wname
     base.mkdir(parents=True,exist_ok=True)
-    if planner=="muse":
+    if planner in ("muse","openai"):
         for path in (audit_path,audit_path.with_suffix(".prompt.json")):
             if path.is_file():shutil.copy2(path,base/path.name)
     size=plan["cell_size_m"]; radius=plan["blocks_radius"]
@@ -506,7 +526,7 @@ def create_world(root:Path,prompt:str,*,planner:str="deterministic",port:int=800
                      "color_id":rng.randrange(5),"neon":rng.random()>.56})
             cells.append({"id":f"{x},{z}","x":x,"z":z,"buildings":buildings,
                           "props_seed":rng.randrange(2**31),"revision_sha256":hashlib.sha256(f"{seed}|{x}|{z}|{plan['world_style']}".encode()).hexdigest()})
-    world={"schema":"trellis-forge-world-v17","created":stamp(),"plan":plan,"cells":cells,
+    world={"schema":"trellis-forge-world-v17","created":stamp(),"plan":plan,"cells":cells,"planner":planner,
            "cell_count":len(cells),"continuity":{"street_grid":"orthogonal per-cell roads in constant local coordinates","road_width_m":15},
            "licensing":"Synthetic blocks: no claim of Times Square street/building fidelity"}
     atomic_json(base/"world.json",world)
@@ -682,6 +702,17 @@ def muse_blueprint(prompt:str,plan:dict,*,port:int=8000,timeout:int=300,audit_pa
     result["source"]="muse_glimmer_gpu_dflash_structured_local_endpoint"
     return result
 
+def openai_blueprint(prompt:str,plan:dict,*,audit_path:Path|None=None)->dict:
+    import openai_planner as hosted
+    engine=hosted.contracts
+    proposal=hosted.request_json(engine.BLUEPRINT_POLICY,
+        json.dumps({"brief":prompt[:12000],"plan":plan},ensure_ascii=False),
+        engine.blueprint_schema(IMPLEMENTED_CAPS,CONTROLLERS),stage="gameplay_blueprint",
+        budget=8192,semantic=engine.blueprint_semantics,audit_path=audit_path)
+    result=validate_blueprint(proposal,prompt,plan)
+    result["source"]="openai_responses:"+hosted.model_name()
+    return result
+
 def generate_godot(root: Path, world_dir: Path) -> Path:
     world=read_json(world_dir/"world.json", ceiling=8*1024*1024)
     project=world_dir/"godot"
@@ -736,18 +767,21 @@ script = ExtResource("1_main")
 
 def build_game(root:Path,prompt:str,*,planner:str="deterministic",seed:int=42,port:int=8000, live_cells:bool=False,
                max_entities:int=14) -> Path:
-    if planner not in {"deterministic","muse"}:raise ValueError("planner must be deterministic or muse")
+    planner=memory_profile.effective_planner(planner)
     world_dir=create_world(root,prompt,planner=planner,port=port,seed=seed)
     world=read_json(world_dir/"world.json",ceiling=8*1024*1024)
     plan=world["plan"]
-    blueprint=(muse_blueprint(prompt,plan,port=port,audit_path=world_dir/"muse_blueprint_audit.json")
-               if planner=="muse" else default_blueprint(prompt,plan))
+    if planner=="muse":
+        blueprint=muse_blueprint(prompt,plan,port=port,audit_path=world_dir/"muse_blueprint_audit.json")
+    elif planner=="openai":
+        blueprint=openai_blueprint(prompt,plan,audit_path=world_dir/"openai_blueprint_audit.json")
+    else:blueprint=default_blueprint(prompt,plan)
     blueprint=validate_blueprint(blueprint,prompt,plan)
     if len(blueprint["entities"])>max_entities:blueprint["entities"]=blueprint["entities"][:max_entities]
     world["blueprint"]=blueprint
     world["use_live_cell_service"]=live_cells
     world["cell_service_port"]=8877
-    world["generated_by"]="Trellis Forge: deterministic city compiler + validated Muse proposals (when enabled)"
+    world["generated_by"]="Trellis Forge: deterministic city compiler + validated "+planner+" planning"
     world["provenance"]="Procedural first pass. Any TRELLIS-generated GLB imported independently with sha256 proof."
     atomic_json(world_dir/"world.json",world)
     generate_godot(root,world_dir)
@@ -863,6 +897,8 @@ def muse_cell_override(base:dict,world:dict,port:int=8000)->dict:
 
 
 def materialize_cell(world_dir:Path,x:int,z:int,*,planner:str="deterministic",port:int=8000) -> dict:
+    planner=memory_profile.effective_planner(planner)
+    if planner=="openai":raise ValueError("OpenAI plans the initial world and blueprint; use deterministic streaming cells")
     world=read_json(world_dir/"world.json",ceiling=8*1024*1024)
     cell_file=world_dir/"godot/world/cells"/(f"{x}_{z}.json")
     if cell_file.exists():
@@ -876,6 +912,8 @@ def materialize_cell(world_dir:Path,x:int,z:int,*,planner:str="deterministic",po
 
 
 def serve_cells(world_dir:Path,*,planner:str="deterministic",port:int=8877,muse_port:int=8000):
+    planner=memory_profile.effective_planner(planner)
+    if planner=="openai":raise ValueError("OpenAI plans the initial world and blueprint; use deterministic streaming cells")
     from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
     from urllib.parse import urlsplit,parse_qs
     import threading
@@ -1188,31 +1226,85 @@ def model_muse_verify_pinned(root:Path)->dict:
 
 # --------- self-contained inference and image runners ---------
 FLUX_RUNNER = r'''#!/usr/bin/env python3
-import argparse
+import argparse,gc,hashlib,json,os,sys,time
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument("--model",required=True)
 p.add_argument("--prompt",required=True)
 p.add_argument("--out",required=True)
+p.add_argument("--forge-dir",required=True)
+p.add_argument("--memory-profile",choices=["standard","16gb"])
 p.add_argument("--seed",type=int,default=42)
 p.add_argument("--surface",action="store_true")
 a=p.parse_args()
+sys.path.insert(0,str(Path(a.forge_dir).resolve()))
+import memory_profile
+profile=memory_profile.selected_profile(a.memory_profile)
+os.environ[memory_profile.ENVIRONMENT_KEY]=profile
+small=profile=="16gb"
 import torch
-if not torch.cuda.is_available():raise SystemExit("GPU required for local FLUX reference generation")
+mem=memory_profile.cuda_preflight(torch,profile)
+hardware=memory_profile.cuda_hardware(torch)
+turing=not hardware["native_bfloat16"]
+start=time.monotonic()
 from diffusers import FluxPipeline
+# Loading BF16 weights on CPU preserves the text encoders' dynamic range;
+# Turing converts the denoiser/VAE below, before either is sent to CUDA.
 pipeline=FluxPipeline.from_pretrained(a.model,torch_dtype=torch.bfloat16)
-pipeline.enable_model_cpu_offload()
 prompt=a.prompt[:1400] if a.surface else a.prompt[:1400]+", isolated full subject, photoreal studio reference, 3/4 view, coherent shape, plain white background, no text"
-result=pipeline(prompt=prompt,width=1024,height=1024,num_inference_steps=4,guidance_scale=0.0,generator=torch.Generator(device="cpu").manual_seed(a.seed))
+prompt_args={"prompt":prompt}
+if turing:
+    pipeline.transformer.to(dtype=torch.float16)
+    pipeline.vae.to(dtype=torch.float16)
+    # FP16 T5 activations can overflow. Encode once in FP32 on CPU, then free
+    # both text encoders before staging the FP16 transformer onto the T4.
+    pipeline.text_encoder.to(device="cpu",dtype=torch.float32)
+    pipeline.text_encoder_2.to(device="cpu",dtype=torch.float32)
+    print("[FLUX] T4: encoding the prompt on CPU in FP32",flush=True)
+    with torch.no_grad():
+        embeds,pooled,_=pipeline.encode_prompt(prompt=prompt,device="cpu",max_sequence_length=256)
+    pipeline.text_encoder=None
+    pipeline.text_encoder_2=None
+    gc.collect()
+    prompt_args={"prompt_embeds":embeds.to(device="cuda",dtype=torch.float16),
+                 "pooled_prompt_embeds":pooled.to(device="cuda",dtype=torch.float16)}
+    for name,value in prompt_args.items():
+        if not torch.isfinite(value).all().item():raise RuntimeError("Non-finite T4 FLUX conditioning: "+name)
+    del embeds,pooled
+if small:
+    # A whole BF16 FLUX transformer is too large for this card. Install leaf
+    # offload hooks while the weights are still on CPU, before any CUDA move.
+    pipeline.enable_sequential_cpu_offload()
+    pipeline.vae.enable_tiling()
+    pipeline.vae.enable_slicing()
+else:
+    pipeline.enable_model_cpu_offload()
+size=512 if small else 1024
+with torch.no_grad():
+    result=pipeline(**prompt_args,width=size,height=size,num_inference_steps=4,guidance_scale=0.0,
+        max_sequence_length=256,generator=torch.Generator(device="cpu").manual_seed(a.seed))
 path=Path(a.out);path.parent.mkdir(parents=True,exist_ok=True)
 result.images[0].save(str(path))
+record={"model_id":"black-forest-labs/FLUX.1-schnell","memory_profile":profile,
+    "width":size,"height":size,"num_inference_steps":4,"max_sequence_length":256,
+    "cpu_offload":"sequential" if small else "model","vae_tiling":small,"seed":a.seed,
+    "hardware":hardware,"diffusion_dtype":"float16" if turing else "bfloat16",
+    "text_encoder_dtype":"float32" if turing else "bfloat16",
+    "text_encoder_device":"cpu" if turing else "cuda_with_offload",
+    "gpu":torch.cuda.get_device_name(0),"gpu_gib":round(mem,2),
+    "torch_memory":memory_profile.torch_memory_stats(torch),
+    "elapsed_seconds":round(time.monotonic()-start,2),
+    "result_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+    "memory_validation":"Allocator measurements for this run; not a total-device VRAM guarantee"}
+path.with_suffix(".image-generation.json").write_text(json.dumps(record,indent=2)+"\n")
+print(json.dumps(record,indent=2))
 print("REFERENCE_OUTPUT",path)
 '''
 
 TRELLIS_RUNNER = r'''#!/usr/bin/env python3
 """Official Microsoft TRELLIS.2 runner; only writes certified outputs after GPU execution."""
 from __future__ import annotations
-import argparse,datetime,hashlib,json,sys,subprocess,time
+import argparse,datetime,gc,hashlib,json,os,sys,subprocess,time
 from pathlib import Path
 
 def digest(path):
@@ -1226,17 +1318,23 @@ p.add_argument("--image",required=True)
 p.add_argument("--model",required=True)
 p.add_argument("--source",required=True)
 p.add_argument("--forge-dir",required=True)
+p.add_argument("--memory-profile",choices=["standard","16gb"])
 p.add_argument("--output",required=True)
 p.add_argument("--resolution",type=int,choices=[512,1024,1536],default=1024)
 p.add_argument("--texture",type=int,choices=[1024,2048,4096],default=2048)
 p.add_argument("--decimation",type=int,default=300000)
 p.add_argument("--seed",type=int,default=42)
 a=p.parse_args()
-if not 50000<=a.decimation<=1000000:raise SystemExit("Invalid triangle target")
+forge_dir=Path(a.forge_dir).resolve()
+sys.path.insert(0,str(forge_dir))
+import memory_profile
+profile=memory_profile.selected_profile(a.memory_profile)
+os.environ[memory_profile.ENVIRONMENT_KEY]=profile
+small=profile=="16gb"
+a.resolution,a.texture,a.decimation=memory_profile.generation_settings(a.resolution,a.texture,a.decimation,profile)
 import torch
-if not torch.cuda.is_available():raise SystemExit("No CUDA GPU detected; cannot infer TRELLIS model")
-mem=torch.cuda.get_device_properties(0).total_memory/(1024**3)
-if mem<23.5:raise SystemExit(f"GPU memory {mem:.1f} GiB below official minimum")
+mem=memory_profile.cuda_preflight(torch,profile,trellis=True)
+hardware=memory_profile.configure_trellis_hardware(torch,profile)
 source=Path(a.source).resolve()
 commit=subprocess.check_output(["git","-C",str(source),"rev-parse","HEAD"],text=True).strip()
 if commit!='75fbf0183001ed9876c8dbb35de6b68552ee08bd':
@@ -1248,13 +1346,12 @@ try:
     import o_voxel
 except ImportError as e:
     raise SystemExit("Official TRELLIS.2 and CUDA extensions are not installed in this interpreter") from e
+memory_profile.configure_flex_gemm(hardware)
 
 model=Path(a.model).resolve()
 if not model.is_dir():raise SystemExit("Model snapshot directory missing")
 start=time.monotonic()
 # The published TRELLIS snapshot and upstream checkout stay unmodified.
-forge_dir=Path(a.forge_dir).resolve()
-sys.path.insert(0,str(forge_dir))
 import dino_weights,background_removal,dino_compat,tempfile
 from trellis2.pipelines import rembg
 from trellis2.modules import image_feature_extractor
@@ -1275,20 +1372,40 @@ with tempfile.TemporaryDirectory(prefix="trellis-alpha-") as tmp:
     lo,hi=image.getchannel("A").getextrema()
     if lo==255 or hi<=204:raise RuntimeError("Reference lacks usable alpha")
 rembg.ForgePreMasked=background_removal.PreMaskedOnly
+pipeline_class=Trellis2ImageTo3DPipeline
+if small:
+    # The pinned upstream loader filters on this class attribute. The 512
+    # pipeline never calls the 1024 flow models, so keep their weights on disk.
+    class Trellis512Pipeline(Trellis2ImageTo3DPipeline):
+        model_names_to_load=[name for name in Trellis2ImageTo3DPipeline.model_names_to_load
+                             if not name.endswith("_1024")]
+    pipeline_class=Trellis512Pipeline
 with dino_weights.local_pipeline_config(model,dino,pre_masked=True) as config_file:
     print("[TRELLIS] Loading original geometry/texture models with verified DINOv3 and pre-masked reference",flush=True)
-    pipeline=Trellis2ImageTo3DPipeline.from_pretrained(str(model),config_file=config_file)
+    pipeline=pipeline_class.from_pretrained(str(model),config_file=config_file)
+if small:pipeline.low_vram=True
+hardware["converted_flow_models"]=memory_profile.apply_trellis_precision(pipeline,torch,hardware)
 pipeline.cuda()
 kind={512:"512",1024:"1024_cascade",1536:"1536_cascade"}[a.resolution]
 with torch.no_grad():
-    results=pipeline.run(image,seed=a.seed,pipeline_type=kind)
+    results=pipeline.run(image,seed=a.seed,pipeline_type=kind,num_samples=1)
     if not results:raise RuntimeError("Official model returned no mesh")
     mesh=results[0]
+    if not hardware["native_bfloat16"]:
+        for name in ("vertices","attrs"):
+            if not torch.isfinite(getattr(mesh,name)).all().item():
+                raise RuntimeError("T4 FP16 inference returned non-finite mesh "+name)
+    if small:
+        # Keep only the generated mesh while the CUDA exporter builds its BVH
+        # and texture buffers. This also frees the CPU model staging memory.
+        del results,pipeline
+        gc.collect()
+        torch.cuda.empty_cache()
     glb=o_voxel.postprocess.to_glb(
        vertices=mesh.vertices,faces=mesh.faces,attr_volume=mesh.attrs,coords=mesh.coords,
        attr_layout=mesh.layout,voxel_size=mesh.voxel_size,
        aabb=[[-.5,-.5,-.5],[.5,.5,.5]],decimation_target=a.decimation,
-       texture_size=a.texture,remesh=True,remesh_band=1,remesh_project=0,verbose=True)
+       texture_size=a.texture,remesh=not small,remesh_band=1,remesh_project=0,verbose=True)
     dest=Path(a.output);dest.parent.mkdir(parents=True,exist_ok=True)
     glb.export(str(dest),extension_webp=True)
 if not dest.is_file() or dest.stat().st_size<1024:
@@ -1304,6 +1421,10 @@ record={"status":"generated_by_official_model","kind":"official_trellis2_inferen
         "provenance":"fixed digest corroborated by independent public reports; gated original not directly inspected"},
     "result_sha256":digest(dest),"result_bytes":dest.stat().st_size,
     "pipeline":kind,"requested_resolution":a.resolution,"texture_size":a.texture,
+    "memory_profile":profile,"num_samples":1,"remesh":not small,
+    "hardware":hardware,
+    "torch_memory":memory_profile.torch_memory_stats(torch),
+    "memory_validation":"Allocator measurements for this run; not a total-device VRAM guarantee",
     "target_triangles":a.decimation,"seed":a.seed,"gpu":torch.cuda.get_device_name(0),
     "gpu_gib":round(mem,2),"elapsed_seconds":round(time.monotonic()-start,2),
     "timestamp":datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -1358,6 +1479,9 @@ def create_and_bake(root:Path,prompt:str,*,planner:str="deterministic",seed:int=
                     approve:bool=False,quality:str="quality",capture:int=0,
                     live_cells:bool=False,render_width:int=1600,render_height:int=900,
                     plan_menu_assets:bool=False) -> dict:
+    planner=memory_profile.effective_planner(planner)
+    quality=memory_profile.effective_quality(quality)
+    if planner=="openai" and not approve:raise PermissionError("OpenAI API planning requires --approve")
     directories(root)
     profile={"draft":(512,1024,100000),"quality":(1024,2048,300000),"ultra":(1536,4096,500000)}
     if quality not in profile:raise ValueError("quality must be draft quality ultra")
@@ -1368,6 +1492,7 @@ def create_and_bake(root:Path,prompt:str,*,planner:str="deterministic",seed:int=
     planned=read_json(result_dir/"blueprint.json")
     outcome={"world":str(result_dir),"project":str(result_dir/"godot"),"assets":[],
         "source":"true_model_only_when_generation_receipt_present","quality_preset":quality,
+        "memory_profile":memory_profile.selected_profile(),
         "planner":planner,"generation_status":"placeholder_assets_until_neural_generation_completes"}
     entities=sorted(planned["entities"],key=lambda item:(not item["controllable"],item["id"]))[:asset_count] if run_assets else []
     entity_prompts={}
@@ -1423,7 +1548,8 @@ def create_and_bake(root:Path,prompt:str,*,planner:str="deterministic",seed:int=
 def config_dir(root:Path)->Path:
     path=root/"config.json"
     if not path.exists():
-        atomic_json(path,{"schema":1,"quality":"quality","planner":"deterministic","model":"TRELLIS.2-4B",
+        atomic_json(path,{"schema":1,"quality":memory_profile.effective_quality("quality"),
+            "memory_profile":memory_profile.selected_profile(),"planner":"deterministic","model":"TRELLIS.2-4B",
             "world_seed":42,"muse_port":8000,"godot_capture_frames":120,
             "gpu_sequence":"Muse plan -> terminate Muse -> FLUX reference -> terminate FLUX -> TRELLIS -> Godot"})
         path.chmod(0o600)
@@ -1433,6 +1559,9 @@ def config_dir(root:Path)->Path:
 def create_parser() -> argparse.ArgumentParser:
     p=argparse.ArgumentParser(description="Trellis Forge: one Python file for secure model acquisition, world/asset planning, Godot runtime and capture")
     p.add_argument("--home",help="Private workspace root; defaults to ~/trellis-forge")
+    p.add_argument("--memory-profile",choices=memory_profile.PROFILES,
+        default=os.environ.get(memory_profile.ENVIRONMENT_KEY,"standard"),
+        help="GPU memory profile (or TRELLIS_MEMORY_PROFILE); 16gb uses experimental 512 generation and CPU offload")
     sub=p.add_subparsers(dest="command")
     sub.add_parser("tui",help="Interactive terminal UI")
     sub.add_parser("doctor",help="Inspect GPU, Godot and model installations")
@@ -1456,14 +1585,20 @@ def create_parser() -> argparse.ArgumentParser:
     serve.add_argument("--approve",action="store_true")
     serve.add_argument("--port",type=int,default=8000)
     sub.add_parser("muse-stop",help="Stop own recorded Muse process")
+    sub.add_parser("openai-check",help="Check configured OpenAI model metadata access without generation")
+    hosted=sub.add_parser("openai-asset-brief",help="Plan one asset with hosted GPT-6.3 Astra; no local LLM")
+    hosted.add_argument("--prompt",required=True)
+    hosted.add_argument("--output",type=Path,help="Save the asset brief within --home (default: assets/openai-asset-brief.json)")
+    hosted.add_argument("--approve",action="store_true",help="Run one billed OpenAI API planning request")
     plan=sub.add_parser("world",help="Generate complete Godot project with generic interactable assets")
     plan.add_argument("--prompt",required=True)
-    plan.add_argument("--planner",choices=["muse","deterministic"],default="deterministic")
+    plan.add_argument("--planner",choices=["muse","deterministic","openai"],default="deterministic")
+    plan.add_argument("--approve",action="store_true",help="Authorize billed requests when --planner openai is selected")
     plan.add_argument("--seed",type=int,default=42)
     plan.add_argument("--live-cells",action="store_true")
     one=sub.add_parser("one-shot",help="Plan + generate assets (optional GPU) + Godot + capture (optional)")
     one.add_argument("--prompt",required=True)
-    one.add_argument("--planner",choices=["muse","deterministic"],default="deterministic")
+    one.add_argument("--planner",choices=["muse","deterministic","openai"],default="deterministic")
     one.add_argument("--seed",type=int,default=42)
     one.add_argument("--image",type=Path,help="Reference image for the first generated asset")
     one.add_argument("--generate-assets",action="store_true",help="Actually run pretrained TRELLIS.2 on the GPU")
@@ -1539,7 +1674,18 @@ def dispatch(args) -> dict|None:
     if cmd=="llama-download":return download_llama(root,approve=args.approve)
     if cmd=="muse-serve":return muse_serve(root,approve=args.approve,port=args.port,profile=args.profile,vision=args.vision)
     if cmd=="muse-stop":return muse_stop(root)
+    if cmd=="openai-check":
+        import openai_planner
+        return openai_planner.verify_model()
+    if cmd=="openai-asset-brief":
+        if not args.approve:raise PermissionError("OpenAI API planning requires --approve")
+        import openai_planner
+        target=validate_work_path(root,args.output) if args.output else root/"assets/openai-asset-brief.json"
+        result=openai_planner.asset_brief(args.prompt,audit_path=target.with_suffix(".audit.json"))
+        atomic_json(target,result)
+        return result
     if cmd=="world":
+        if args.planner=="openai" and not args.approve:raise PermissionError("OpenAI API planning requires --approve")
         name=build_game(root,args.prompt,planner=args.planner,seed=args.seed,live_cells=args.live_cells)
         return {"world":str(name),"project":str(name/"godot"),"validation":audit_world(name)}
     if cmd=="one-shot":return create_and_bake(root,args.prompt,planner=args.planner,seed=args.seed,
@@ -2195,6 +2341,7 @@ def generate_menu_models(root:Path, world_dir:Path, *, quality:str='quality',cou
                          approve:bool=False, image_overrides:dict[str,Path]|None=None,seed:int=42,
                          prompt_overrides:dict[str,str]|None=None) -> dict:
     if not approve:raise PermissionError('Neural UI model generation requires explicit approval')
+    quality=memory_profile.effective_quality(quality)
     if quality not in {'draft','quality','ultra'}:raise ValueError('menu quality unsupported')
     if not 1<=count<=len(NEURAL_MENU_ROLES):raise ValueError('menu model count outside bounds')
     manifest=read_json(world_dir/'menus/neural_interface.json')
@@ -2229,7 +2376,7 @@ def generate_menu_models(root:Path, world_dir:Path, *, quality:str='quality',cou
         record_file=world_dir/'menus'/(role+'.generation.json')
         shutil.copy2(mesh.with_suffix('.generation.json'),record_file)
     return {'status':'actual_model_inference_completed' if len(records)==count else 'incomplete',
-        'count':len(records),'quality':quality,'records':records,
+        'count':len(records),'quality':quality,'records':records,'memory_profile':memory_profile.selected_profile(),
         'important':'3D menu models may require orientation and scale adjustment after inspecting generated geometry.'}
 
 
@@ -2403,6 +2550,17 @@ def create_parser()->argparse.ArgumentParser:
 
 
 def dispatch(args)->dict|None:
+    profile=memory_profile.selected_profile(getattr(args,"memory_profile",None))
+    # Isolated workers and auxiliary preprocessors inherit the same profile.
+    os.environ[memory_profile.ENVIRONMENT_KEY]=profile
+    if args.command=="one-shot" and args.planner=="openai" and not args.approve:
+        raise PermissionError("OpenAI API planning requires --approve")
+    if profile=="16gb":
+        unsupported={"muse-serve","muse-repair-godot","agent-build","advanced-build","production-cycle","world-review"}
+        if args.command in unsupported or (args.command=="mechanic-build" and not args.inspect_only):
+            raise RuntimeError(f"{args.command} is unavailable in the 16gb profile; use basic deterministic world or asset generation")
+        if hasattr(args,"planner"):args.planner=memory_profile.effective_planner(args.planner,profile)
+        if hasattr(args,"quality"):args.quality=memory_profile.effective_quality(args.quality,profile)
     root=directories(find_root(args.home))
     if args.command=='production-cycle':
         import production_director
@@ -2735,6 +2893,7 @@ _OLDER_OFFLINE_TESTS = offline_tests
 
 def muse_serve(root:Path,*,approve:bool=False,port:int=8000,profile:str|None=None,vision:bool=False)->dict:
     if not approve:raise PermissionError('Starting large local model requires --approve')
+    memory_profile.require_muse()
     if not 1024<=port<=65535:raise ValueError('port out of range')
     verification=verify_download(root,MUSE_ID)
     if not verification['ok']:raise RuntimeError('Muse GGUF failed locked SHA256 verification')

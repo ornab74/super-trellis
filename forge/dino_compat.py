@@ -48,7 +48,10 @@ def install(module):
     module.DinoV3FeatureExtractor.extract_features = extract_features
 
 
-def preflight(home, source, image):
+def preflight(home, source, image, sizes=(512, 1024)):
+    sizes = tuple(sizes)
+    if not sizes or any(size not in (512, 1024) for size in sizes):
+        raise ValueError("DINOv3 preflight sizes must be 512 or 1024")
     import torch
     import transformers
     from PIL import Image
@@ -71,7 +74,7 @@ def preflight(home, source, image):
         reference = opened.convert("RGB")
     config = extractor.model.config
     with torch.no_grad():
-        for size in (512, 1024):
+        for size in sizes:
             extractor.image_size = size
             features = extractor([reference])
             expected = (1, (size // config.patch_size) ** 2 + 1 + config.num_register_tokens, config.hidden_size)
@@ -87,5 +90,7 @@ if __name__ == "__main__":
     parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--image", type=Path, required=True)
+    parser.add_argument("--sizes", type=int, nargs="+", choices=(512, 1024), default=(512, 1024),
+                        help="Conditioning sizes to validate; use 512 for the 16gb memory profile")
     args = parser.parse_args()
-    preflight(args.home, args.source, args.image)
+    preflight(args.home, args.source, args.image, args.sizes)

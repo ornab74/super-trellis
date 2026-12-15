@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# Some standalone fixtures load modules by filename; expose the sibling modules
+# that are normally available when the Forge and TUI entry points execute.
+export PYTHONPATH="$ROOT/forge:$ROOT/scripts${PYTHONPATH:+:$PYTHONPATH}"
 TEMP="$(mktemp -d)"; trap 'rm -rf "$TEMP"' EXIT
 REPO="$TEMP/repo"; MOCK="$TEMP/mockbin"; REMOTE="$TEMP/remote-files"
 mkdir -p "$REPO/scripts" "$MOCK" "$REMOTE"
@@ -31,6 +34,7 @@ if [[ "$*" == *"tar -C"* ]]; then
   fi
   exit 0
 fi
+printf '%s\n' "${@: -1}" > "$MOCK_REMOTE/last-remote-command"
 if [[ "${MOCK_ASSET_MODE:-0}" == 1 ]]; then
   mkdir -p "$p/assets" "$p/logs"
   printf 'mesh_1' > "$p/assets/asset-01.glb"
@@ -59,7 +63,15 @@ exit "${MOCK_REMOTE_RC:-0}"
 MOCKSSH
 chmod +x "$MOCK/ssh"
 export MOCK_REMOTE="$REMOTE" PATH="$MOCK:$PATH"
-run() { bash "$REPO/scripts/run-everything.sh" --ssh tester@gpu.example.invalid --out "$TEMP/results" "$@" >/dev/null 2>"$TEMP/err.log"; }
+MOCK_LAUNCH_COUNT=0
+run() {
+  MOCK_LAUNCH_COUNT=$((MOCK_LAUNCH_COUNT+1))
+  # Distinct fixture prompts keep same-second runs separate without sleeps or
+  # changing production run IDs. Explicit prompts in "$@" still take priority.
+  bash "$REPO/scripts/run-everything.sh" --ssh tester@gpu.example.invalid \
+    --out "$TEMP/results" --prompt "Launcher fixture $MOCK_LAUNCH_COUNT" "$@" \
+    >/dev/null 2>"$TEMP/err.log"
+}
 run --dry-run
 run --planner deterministic --quality draft --frames 2
 run --hf-login --planner deterministic --quality draft --frames 6
@@ -75,6 +87,33 @@ export MOCK_NO_SCREENSHOT=1
 if run --frames 5; then echo 'Absent screenshot accepted'; exit 1; else [[ $? == 5 ]] || exit 1; fi
 unset MOCK_NO_SCREENSHOT
 printf 'PASS: dry-run, remote success, partial failure transfer, tamper rejection, missing capture detection\n'
+
+# Low-memory settings must reach the worker even when high-memory options were
+# supplied. The mock SSH executes no network or GPU code.
+run --memory-profile 16gb --planner muse --quality ultra --muse-profile deep --frames 7
+python3 - "$MOCK_REMOTE/last-remote-command" <<'PY_MEMORY_ARGS'
+import pathlib,shlex,sys
+command=shlex.split(pathlib.Path(sys.argv[1]).read_text())
+args=command[command.index('--')+1:]
+assert len(args)==14,args
+assert (args[3],args[4],args[10],args[13])==('deterministic','draft','fast','16gb'),args
+PY_MEMORY_ARGS
+run --memory-profile 16gb --planner openai --quality ultra --frames 8
+python3 - "$MOCK_REMOTE/last-remote-command" <<'PY_OPENAI_ARGS'
+import pathlib,shlex,sys
+command=shlex.split(pathlib.Path(sys.argv[1]).read_text())
+args=command[command.index('--')+1:]
+assert (args[3],args[4],args[13])==('openai','draft','16gb'),args
+PY_OPENAI_ARGS
+for mode in advanced agent review mechanic cycle; do
+  if run --memory-profile 16gb --mode "$mode" --prompt existing-world --dry-run; then
+    echo "16gb unexpectedly accepted $mode" >&2; exit 1
+  else [[ $? == 2 ]] || exit 1; fi
+done
+if run --memory-profile invalid --dry-run; then
+  echo 'Unknown memory profile accepted' >&2; exit 1
+else [[ $? == 2 ]] || exit 1; fi
+printf 'PASS: 16gb normalization, SSH propagation and unsupported workflow rejection\n'
 
 # Regression: upstream setup must not use pip's isolated flash-attn build,
 # and a previous failed run must not skip the extensions merely because

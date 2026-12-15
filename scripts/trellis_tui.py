@@ -5,6 +5,7 @@ import argparse
 import curses
 import datetime as dt
 import getpass
+import os
 import sqlite3
 import re
 import history_vault
@@ -28,7 +29,7 @@ MENU = (
     ("3", "Run Hayabusa demo", "Muse/FLUX/TRELLIS -> Godot -> PNG/MP4"),
     ("4", "Create a unique world", "Write any prompt; generate a playable Godot world"),
     ("5", "Create neural asset pack", "FLUX/TRELLIS GLBs with references + receipts"),
-    ("6", "Settings", "Planner, quality, asset count, frames, setup"),
+    ("6", "Settings", "Memory profile, planner, quality, asset count, frames, setup"),
     ("7", "Hugging Face login", "Authorize model access on the node via browser"),
     ("8", "Hugging Face logout", "Remove token from node; revoke online separately"),
     ("9", "Live node logs", "Follow runtime logs over SSH (Ctrl+C exits)"),
@@ -47,7 +48,7 @@ MENU = (
 )
 
 class Session:
-    def __init__(self) -> None:
+    def __init__(self, memory_profile: str = "standard") -> None:
         self.target = ""
         self.vault = None
         self.muse_profile = "fast"
@@ -60,6 +61,18 @@ class Session:
         self.skip_setup = False
         self.note = "Enter a node target, then select a workflow."
         self.selected = 0
+        apply_memory_profile(self, memory_profile)
+
+
+def apply_memory_profile(session: Session, profile: str) -> None:
+    if profile not in ("standard", "16gb"):
+        raise ValueError("Unknown memory profile")
+    session.memory_profile = profile
+    if profile == "16gb":
+        if session.planner == "muse":
+            session.planner = "deterministic"
+        session.quality = "draft"
+        session.muse_profile = "fast"
 
 
 def execute(screen: curses.window, cmd: list[str], *, label: str, stdin_path: Path | None = None) -> int:
@@ -116,7 +129,7 @@ def draw(screen: curses.window, session: Session) -> None:
             except curses.error: pass
     put(1, "TRELLIS FORGE   |   NEURAL WORLD FOUNDRY", curses.A_BOLD)
     put(2, "Node: " + (session.target if session.target else "NOT SET (runtime only; never saved to GitHub)"))
-    put(3, f"Mode: {session.planner}  |  Muse: {session.muse_profile}  |  Mesh: {session.prompt_layers}/{session.prompt_depth}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
+    put(3, f"Memory: {session.memory_profile}  |  Planner: {session.planner}  |  Muse: {session.muse_profile}  |  Quality: {session.quality}  |  Assets: {session.assets}  |  Frames: {session.frames}  |  Skip setup: {'ON' if session.skip_setup else 'OFF'}")
     put(4, "Results: " + str(OUTPUTS) + " | Vault: " + ("unlocked" if session.vault else "locked/off"))
     put(5, "-" * min(max(0, width - 2), 100))
     visible=max(1,height-10)
@@ -143,6 +156,7 @@ def restore_settings(session,data):
     session.prompt_layers = session.prompt_depth = "auto"
     for key,value in history_vault.validate_settings(data).items():
         setattr(session,key,value)
+    apply_memory_profile(session, session.memory_profile)
 
 
 def remember(session,run=None):
@@ -251,6 +265,10 @@ def update_menu(screen,session):
 
 
 def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> None:
+    apply_memory_profile(session, session.memory_profile)
+    if session.memory_profile == "16gb" and mode in ("advanced", "agent", "review", "mechanic", "cycle"):
+        session.note = "16gb mode supports demo, world, assets, resume and inspect. This workflow requires the standard profile."
+        return
     if not session.target:
         session.note = "Set your SSH node first using option 1."
         return
@@ -261,16 +279,19 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
     if not 1 <= len(prompt) <= limit:
         session.note = f"Prompt must contain 1 to {limit} characters."
         return
+    planner = "muse" if mode in ("agent", "review", "mechanic", "cycle") else ("deterministic" if mode == "assets" and session.planner == "muse" else session.planner)
     args = ["bash", str(LAUNCHER), "--ssh", session.target,
             "--mode", mode, "--prompt", prompt,
-            "--planner", "muse" if mode in ("agent","review","mechanic","cycle") else ("deterministic" if mode=="assets" else session.planner),
+            "--memory-profile", session.memory_profile,
+            "--planner", planner,
             "--muse-profile",session.muse_profile,
             "--prompt-layers",session.prompt_layers,"--prompt-depth",session.prompt_depth,
             "--quality", session.quality, "--assets", str(session.assets),
             "--frames", str(session.frames), "--out", str(OUTPUTS)]
     if session.skip_setup or mode in ("resume", "advanced", "agent", "review", "inspect", "mechanic", "cycle"):
         args.append("--skip-setup")
-    result = execute(screen, args, label="Running " + {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio", "review": "Muse visual world refinement", "inspect": "source geometry inspection", "mechanic": "source-preserving wheel reconstruction", "cycle": "bounded Muse production supervisor"}[mode])
+    workflow = {"demo": "Hayabusa demo", "world": "custom world", "assets": "neural asset pack", "resume": "render-only recovery", "advanced": "advanced neural world production", "agent": "Muse Agent Studio", "review": "Muse visual world refinement", "inspect": "source geometry inspection", "mechanic": "source-preserving wheel reconstruction", "cycle": "bounded Muse production supervisor"}[mode]
+    result = execute(screen, args, label=f"Running {workflow} | memory: {session.memory_profile}, quality: {session.quality}, planner: {planner}")
     session.note = f"Workflow exited {result}. See {OUTPUTS} for results or failure reports."
     remember(session,{"mode":mode,"prompt":prompt,"target":session.target,"settings":snapshot(session),
         "timestamp":dt.datetime.now(dt.timezone.utc).isoformat(),"return_code":result})
@@ -279,11 +300,15 @@ def launch(screen: curses.window, session: Session, mode: str, prompt: str) -> N
 def settings(screen: curses.window, session: Session) -> None:
     while True:
         response = prompt_line(screen,
-            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  6=cycle Muse profile  7=prompt layer ceiling  8=prompt depth  Enter=done")
+            "SETTINGS: 1=toggle planner  2=cycle quality  3=asset count  4=frames  5=toggle skip setup  6=cycle Muse profile  7=prompt layer ceiling  8=prompt depth  9=toggle standard/16gb memory  Enter=done")
         if not response:
             return
+        if session.memory_profile == "16gb" and response in ("2", "6"):
+            session.note = "16gb keeps draft quality and Fast prompts; planner 1 selects deterministic/OpenAI. Use setting 9 for standard."
+            continue
         if response == "1":
-            session.planner = "deterministic" if session.planner == "muse" else "muse"
+            planners = ("deterministic", "openai") if session.memory_profile == "16gb" else ("muse", "deterministic", "openai")
+            session.planner = planners[(planners.index(session.planner) + 1) % len(planners)]
         elif response == "2":
             levels = ("draft", "quality", "ultra")
             session.quality = levels[(levels.index(session.quality) + 1) % len(levels)]
@@ -308,7 +333,9 @@ def settings(screen: curses.window, session: Session) -> None:
             value=prompt_line(screen,"PromptMesh depth ceiling: auto or 2..8",default=session.prompt_depth).lower()
             if re.fullmatch(r"auto|[2-8]",value):
                 session.prompt_depth=value
-        session.note = f"Settings: {session.muse_profile}, {session.quality}, prompt layers={session.prompt_layers}, depth={session.prompt_depth}."
+        elif response == "9":
+            apply_memory_profile(session, "16gb" if session.memory_profile == "standard" else "standard")
+        session.note = f"Settings: {session.memory_profile}, {session.muse_profile}, {session.quality}, prompt layers={session.prompt_layers}, depth={session.prompt_depth}."
         remember(session)
 
 
@@ -317,6 +344,9 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
         if session.vault:session.vault.close()
         return False
     if key=="h":history_menu(screen,session);return True
+    if session.memory_profile == "16gb" and key in ("a", "g", "v", "c"):
+        session.note = "This workflow requires the standard memory profile. Use 3/4/5 for 16gb generation or M for inspection."
+        return True
     if key=="u":
         running=update_menu(screen,session)
         if not running and session.vault:session.vault.close()
@@ -439,6 +469,9 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
                 session.note="Invalid mechanic action."
                 return True
             mode="inspect" if choice=="I" else "mechanic"
+            if mode == "mechanic" and session.memory_profile == "16gb":
+                session.note = "Muse reconstruction requires the standard memory profile; source inspection is available in 16gb."
+                return True
         question=("Type YES to create a separate inspection copy; no model inference:"
                   if mode=="inspect" else "Type YES to authorize bounded GPU captures and Muse vision review on separate copies; original remains unchanged:")
         if prompt_line(screen,question)=="YES":
@@ -495,13 +528,13 @@ def action(screen: curses.window, session: Session, key: str) -> bool:
     return True
 
 
-def main(screen: curses.window) -> None:
+def main(screen: curses.window, memory_profile: str = "standard") -> None:
     try:
         curses.curs_set(0)
     except curses.error:
         pass
     screen.keypad(True)
-    session = Session()
+    session = Session(memory_profile)
     while True:
         draw(screen, session)
         c = screen.getch()
@@ -519,7 +552,12 @@ def main(screen: curses.window) -> None:
 if __name__ == '__main__':
     argp = argparse.ArgumentParser(description="Interactive, local-only SSH front end for Trellis Forge")
     argp.add_argument('--check', action='store_true', help='Validate TUI entry point without needing a terminal')
+    argp.add_argument('--memory-profile', choices=('standard', '16gb'),
+                      default=os.environ.get('TRELLIS_MEMORY_PROFILE', 'standard'),
+                      help='16gb selects draft quality and CPU offload; supports deterministic or OpenAI planning')
     args = argp.parse_args()
+    if args.memory_profile not in ('standard', '16gb'):
+        argp.error('TRELLIS_MEMORY_PROFILE must be standard or 16gb')
     if args.check:
         assert LAUNCHER.exists(), LAUNCHER
         assert TARGET_PATTERN.fullmatch('worker@gpu.example.invalid')
@@ -529,4 +567,4 @@ if __name__ == '__main__':
     else:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise SystemExit('The TUI needs an interactive terminal; run bash start.sh inside penguin or SSH.')
-        curses.wrapper(main)
+        curses.wrapper(main, args.memory_profile)

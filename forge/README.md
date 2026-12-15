@@ -6,6 +6,15 @@ This is an **open-source experimental game-creation compiler**, not a pretrained
 
 ## Quickstart (DigitalOcean Ubuntu NVIDIA)
 
+For a 16 GB NVIDIA card, use the experimental `--memory-profile 16gb` option
+before the Forge subcommand, or choose it in the SSH launcher/TUI. It reduces
+inference to 512 geometry and 1K textures, uses FLUX sequential CPU offloading,
+and supports hosted OpenAI or deterministic planning. Start with the
+[Colab T4 + GPT-6.3 Astra notebook](../docs/COLAB_T4.md), or see
+[the 16 GB guide](../docs/16GB_VRAM.md) for other entry points.
+The profile is implemented and covered by offline tests; a successful full
+generation and export on an actual 16 GB GPU remains to be measured.
+
 Choose a compatible 48 GB NVIDIA RTX 6000 Ada / L40S node for a mix of inference and graphics, or H100 80 GB if prioritizing inference and able to arrange separate GPU rendering. 48 GB can still OOM at ultra resolution—begin at draft or quality. Verify NVIDIA driver/CUDA, disk space, and system RAM. GPU use and downloads are paid for by the cloud provider.
 
 ```bash
