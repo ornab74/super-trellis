@@ -12,6 +12,8 @@ import sys
 import sysconfig
 import tempfile
 
+from memory_profile import selected_profile
+
 REPO = "onnx-community/BiRefNet-ONNX"
 REVISION = "8a33de56c04d57fa8411d9b3760682797dd4568c"
 WEIGHTS = "onnx/model.onnx"
@@ -69,7 +71,7 @@ def cuda_loader_env(environ, library_dirs):
 
 def reexec_with_cuda_libraries():
     """Set the ELF loader path before Python starts, only in the mask CLI."""
-    if sys.platform != "linux":
+    if selected_profile() == "16gb" or sys.platform != "linux":
         return
     dirs = cuda_library_dirs()
     env = cuda_loader_env(os.environ, dirs)
@@ -154,9 +156,11 @@ def prepare_runtime(root, *, approve=False):
     return target.resolve()
 
 
-def load_runtime(folder):
-    # Import torch first so its compatible CUDA/cuDNN libraries are loaded.
-    import torch
+def load_runtime(folder, *, cuda=True):
+    # CPU masking in the 16 GB profile must not initialize a CUDA runtime.
+    # Standard mode imports torch to load its compatible CUDA/cuDNN libraries.
+    if cuda:
+        import torch
     sys.path.insert(0, str(folder))
     import onnxruntime as ort
     if ort.__version__ != ORT_VERSION or not Path(ort.__file__).resolve().is_relative_to(Path(folder).resolve()):
@@ -199,6 +203,8 @@ def apply_mask(image, session):
 
 def prepare_reference(root, source, output, *, approve=False, force_mask=False):
     from PIL import Image
+    profile = selected_profile()
+    use_cuda = profile != "16gb"
     source, output = Path(source), Path(output)
     if source.resolve() == output.resolve():
         raise ValueError("Mask output must not overwrite the original reference")
@@ -210,9 +216,9 @@ def prepare_reference(root, source, output, *, approve=False, force_mask=False):
         result = image
     else:
         path = prepare(root, approve=approve)
-        ort = load_runtime(prepare_runtime(root, approve=approve))
+        ort = load_runtime(prepare_runtime(root, approve=approve), cuda=use_cuda)
         session = None
-        if "CUDAExecutionProvider" in ort.get_available_providers():
+        if use_cuda and "CUDAExecutionProvider" in ort.get_available_providers():
             try:
                 session = new_session(ort, path, True)
                 if session.get_providers()[0] != "CUDAExecutionProvider":
@@ -224,7 +230,10 @@ def prepare_reference(root, source, output, *, approve=False, force_mask=False):
                 session = None
                 print("[RMBG] CUDA mask attempt failed (" + type(exc).__name__ + "); retrying mask on CPU only", flush=True)
         if session is None:
-            print("[RMBG] CPU mask inference; TRELLIS and Muse remain GPU-only", flush=True)
+            if not use_cuda:
+                print("[RMBG] 16 GB profile: CPU mask inference to preserve GPU memory", flush=True)
+            else:
+                print("[RMBG] CPU mask inference; TRELLIS and Muse remain GPU-only", flush=True)
             session = new_session(ort, path, False)
             result = apply_mask(image, session)
         provider = session.get_providers()[0]
@@ -232,6 +241,7 @@ def prepare_reference(root, source, output, *, approve=False, force_mask=False):
     output.parent.mkdir(parents=True, exist_ok=True)
     result.save(output, format="PNG")
     report = {"source_sha256": digest(source), "output_sha256": digest(output), "provider": provider,
+              "memory_profile": profile,
               "model": REPO if provider != "source_alpha" else None,
               "revision": REVISION if provider != "source_alpha" else None,
               "weights_sha256": WEIGHTS_SHA256 if provider != "source_alpha" else None,

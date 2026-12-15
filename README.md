@@ -36,6 +36,24 @@ The server remains headless and does not install a system boot daemon.
 See [GPU TUI and private node setup](docs/REMOTE_ONE_COMMAND.md) and
 [terminal menu code](scripts/trellis_tui.py).
 
+### 16 GB NVIDIA GPUs
+
+**Colab + NVIDIA T4 + GPT-6.3 Astra + GPT Image:**
+[Open the notebook](https://colab.research.google.com/github/ornab74/super-trellis/blob/codex/16gb-vram-profile/notebooks/super_trellis_colab_t4.ipynb)
+or read the [Colab guide](docs/COLAB_T4.md). OpenAI handles planning through
+`gpt-6.3-astra` and reference-image generation through `gpt-image-2.6-flare`;
+the T4 runs the reduced TRELLIS pipeline. Image upload is also available. The
+default workflow loads neither local FLUX nor Glimmer weights. Hosted images
+remove FLUX's memory load; TRELLIS's own GPU and host-RAM needs still apply.
+
+Select the experimental smaller profile with `bash start.sh --memory-profile 16gb`
+or add `--memory-profile 16gb` to `scripts/run-everything.sh`. It uses 512 geometry,
+1K textures, sequential CPU offloading for FLUX, CPU background removal, and
+hosted OpenAI or deterministic planning without the large Muse model. Start with one asset;
+64 GB system RAM is recommended for FLUX offloading. This profile has offline
+regression coverage but still needs an actual 16 GB GPU generation/export run.
+See [the 16 GB guide](docs/16GB_VRAM.md) for commands, tradeoffs, and measurement.
+
 ## Muse Agent Studio (experimental)
 
 Choose **G** for a separate, checkpointed interactive asset laboratory. Muse allocates the visual-part budget, designs category-specific component graphs, generates neural meshes and diffuse surfaces, and reviews actual Godot frames using the pinned perception encoder. Reviewed rigid joints and real light emitters are supported; skeletal skinning, deformable creatures and full-world integration remain future work. Fast / Studio / Deep planning profiles are configurable, up to 131,072 context tokens. This workflow requires live GPU/vision/renderer validation. [Agent guide](docs/MUSE_AGENT_STUDIO.md).
