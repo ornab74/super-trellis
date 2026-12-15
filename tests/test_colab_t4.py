@@ -1,5 +1,5 @@
 """Offline notebook/installer checks; these never run CUDA or contact an API."""
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 import io
 import json
 import os
@@ -32,16 +32,21 @@ class ColabNotebookTests(unittest.TestCase):
                 self.assertEqual(cell["outputs"], [])
                 compile("".join(cell["source"]), cell["id"], "exec")
 
-    def test_default_image_workflow_downloads_no_flux(self):
+    def test_cloud_and_uploaded_images_download_no_flux(self):
         namespace = {}
         exec(notebook_cell("settings"), namespace)
-        self.assertEqual(namespace["REFERENCE_MODE"], "upload")
+        self.assertEqual(namespace["REFERENCE_MODE"], "openai")
         self.assertEqual(namespace["OPENAI_MODEL"], "gpt-6.3-astra")
-        forge = Mock()
-        namespace.update(forge_command=forge, FORGE_PYTHON="isolated-python", runtime_env={})
-        exec(notebook_cell("models"), namespace)
-        self.assertEqual([call.args[:2] for call in forge.call_args_list],
-                         [("download", "trellis"), ("verify", "trellis")])
+        self.assertEqual(namespace["OPENAI_IMAGE_MODEL"], "gpt-image-2.6-flare")
+        self.assertEqual(namespace["OPENAI_IMAGE_QUALITY"], "medium")
+        for mode in ("openai", "upload"):
+            with self.subTest(mode=mode):
+                forge = Mock()
+                namespace.update(REFERENCE_MODE=mode, forge_command=forge,
+                                 FORGE_PYTHON="isolated-python", runtime_env={})
+                exec(notebook_cell("models"), namespace)
+                self.assertEqual([call.args[:2] for call in forge.call_args_list],
+                                 [("download", "trellis"), ("verify", "trellis")])
 
     def test_api_key_is_environment_only_and_errors_redact_it(self):
         secret = "fixture-api-key-not-a-real-credential"
@@ -50,7 +55,8 @@ class ColabNotebookTests(unittest.TestCase):
         google = ModuleType("google")
         google.colab = colab
         namespace = dict(os=os, subprocess=subprocess, sys=sys, json=json,
-                         REPO_DIR=ROOT, WORK_DIR=Path("/fixture/work"), OPENAI_MODEL="gpt-6.3-astra")
+                         REPO_DIR=ROOT, WORK_DIR=Path("/fixture/work"), OPENAI_MODEL="gpt-6.3-astra",
+                         OPENAI_IMAGE_MODEL="gpt-image-2.6-flare", REFERENCE_MODE="openai")
         result = SimpleNamespace(returncode=0, stdout='{"model":"gpt-6.3-astra"}', stderr="")
         output = io.StringIO()
         with patch.dict(sys.modules, {"google": google, "google.colab": colab}), \
@@ -61,6 +67,9 @@ class ColabNotebookTests(unittest.TestCase):
         self.assertNotIn(secret, repr(arguments))
         self.assertNotIn(secret, output.getvalue())
         self.assertEqual(run.call_args.kwargs["env"]["OPENAI_API_KEY"], secret)
+        self.assertEqual(run.call_args.kwargs["env"]["OPENAI_IMAGE_MODEL"], "gpt-image-2.6-flare")
+        self.assertEqual([call.args[0][-1] for call in run.call_args_list],
+                         ["openai-check", "openai-image-check"])
         failed = SimpleNamespace(returncode=1, stdout="", stderr="failure containing " + secret)
         with patch.object(subprocess, "run", return_value=failed):
             with self.assertRaises(RuntimeError) as failure:
@@ -71,6 +80,77 @@ class ColabNotebookTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             exec(notebook_cell("cleanup"), namespace)
         self.assertNotIn("OPENAI_API_KEY", namespace["child_env"])
+
+    def test_image_model_access_is_not_checked_for_other_reference_modes(self):
+        colab = ModuleType("google.colab")
+        colab.userdata = SimpleNamespace(get=lambda name: "fixture-key" if name == "OPENAI_API_KEY" else "")
+        google = ModuleType("google")
+        google.colab = colab
+        result = SimpleNamespace(returncode=0, stdout='{"model":"gpt-6.3-astra"}', stderr="")
+        for mode in ("upload", "flux"):
+            with self.subTest(mode=mode):
+                namespace = dict(os=os, subprocess=subprocess, sys=sys, json=json,
+                                 REPO_DIR=ROOT, WORK_DIR=Path("/fixture/work"),
+                                 OPENAI_MODEL="gpt-6.3-astra", OPENAI_IMAGE_MODEL="gpt-image-2.6-flare",
+                                 REFERENCE_MODE=mode)
+                with patch.dict(sys.modules, {"google": google, "google.colab": colab}), \
+                        patch.dict(os.environ, {}, clear=True), \
+                        patch.object(subprocess, "run", return_value=result) as run, redirect_stdout(io.StringIO()):
+                    exec(notebook_cell("secrets"), namespace)
+                self.assertEqual([call.args[0][-1] for call in run.call_args_list], ["openai-check"])
+
+    def test_cloud_reference_uses_one_billed_image_command_and_preserves_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            assets = work / "assets"
+            assets.mkdir()
+            reference = assets / "openai_reference.png"
+            receipt = reference.with_suffix(".image-generation.json")
+            reference.write_bytes(b"fixture-png")
+            receipt.write_text('{"provider":"openai"}')
+            forge = Mock(return_value=json.dumps({"image": str(reference), "receipt": str(receipt)}))
+            colab = ModuleType("google.colab")
+            colab.files = Mock()
+            google = ModuleType("google")
+            google.colab = colab
+            pil = ModuleType("PIL")
+            image = SimpleNamespace(verify=Mock(), copy=Mock(return_value="image-preview"))
+            pil.Image = SimpleNamespace(open=lambda _: nullcontext(image))
+            namespace = dict(Path=Path, json=json, WORK_DIR=work, REFERENCE_MODE="openai",
+                             OPENAI_IMAGE_QUALITY="medium", brief={"reference_prompt": "A single chest"},
+                             forge_command=forge, display=Mock(), child_env={})
+            with patch.dict(sys.modules, {"google": google, "google.colab": colab, "PIL": pil}), \
+                    redirect_stdout(io.StringIO()):
+                exec(notebook_cell("reference"), namespace)
+            forge.assert_called_once_with(
+                "openai-image", "--prompt", "A single chest", "--quality", "medium",
+                "--background", "transparent", "--approve", capture=True,
+            )
+            colab.files.upload.assert_not_called()
+            self.assertEqual(namespace["reference_path"], reference)
+            self.assertEqual(namespace["reference_receipt"], receipt)
+            image.verify.assert_called_once()
+            namespace["display"].assert_called_once_with("image-preview")
+
+    def test_cloud_and_uploaded_references_run_no_local_image_generator(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            assets = work / "assets"
+            assets.mkdir()
+            reference = assets / "reference.png"
+            reference.write_bytes(b"fixture-reference")
+            mesh = assets / "neural_motorcycle.glb"
+            mesh.write_bytes(b"fixture-mesh")
+            mesh.with_suffix(".generation.json").write_text('{"fixture":true}')
+            for mode in ("openai", "upload"):
+                with self.subTest(mode=mode):
+                    forge = Mock()
+                    namespace = dict(json=json, WORK_DIR=work, WORKFLOW="asset", REFERENCE_MODE=mode,
+                                     reference_path=reference, reference_receipt=None, SEED=42,
+                                     FORGE_PYTHON="isolated-python", runtime_env={}, forge_command=forge)
+                    with redirect_stdout(io.StringIO()):
+                        exec(notebook_cell("generate"), namespace)
+                    self.assertEqual([call.args[0] for call in forge.call_args_list], ["trellis-generate"])
 
     def test_runtime_can_find_the_isolated_conda_executable(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -94,27 +174,43 @@ class ColabNotebookTests(unittest.TestCase):
             self.assertEqual(namespace["FORGE_PYTHON"], environment / "bin" / "python")
             self.assertNotIn("OPENAI_API_KEY", run.call_args.kwargs["env"])
 
-    def test_world_archive_contains_common_evidence(self):
+    def test_asset_and_world_archives_preserve_the_reference_and_image_receipt(self):
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary)
             for name in ("logs/gpu-compat.json", "assets/openai-asset-brief.json",
                          "assets/openai-asset-brief.audit.json", "source_commit.txt",
-                         "worlds/fixture.zip"):
+                         "worlds/fixture.zip", "assets/openai_reference.png",
+                         "assets/openai_reference.image-generation.json",
+                         "assets/neural_motorcycle.glb", "assets/neural_motorcycle.generation.json"):
                 path = work / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture")
-            files = Mock()
-            namespace = dict(WORK_DIR=work, WORKFLOW="world", files=files,
-                             world_archive=work / "worlds" / "fixture.zip")
-            with redirect_stdout(io.StringIO()):
-                exec(notebook_cell("download"), namespace)
-            with zipfile.ZipFile(namespace["result_archive"]) as archive:
-                self.assertEqual(set(archive.namelist()), {
-                    "logs/gpu-compat.json", "assets/openai-asset-brief.json",
-                    "assets/openai-asset-brief.audit.json", "source_commit.txt",
-                    "worlds/fixture.zip",
-                })
-            files.download.assert_called_once_with(str(namespace["result_archive"]))
+            for workflow in ("asset", "world"):
+                for cloud_receipt in (True, False):
+                    with self.subTest(workflow=workflow, cloud_receipt=cloud_receipt):
+                        files = Mock()
+                        namespace = dict(
+                            WORK_DIR=work, WORKFLOW=workflow, files=files,
+                            world_archive=work / "worlds" / "fixture.zip",
+                            reference_path=work / "assets" / "openai_reference.png",
+                            reference_receipt=work / "assets" / "openai_reference.image-generation.json" if cloud_receipt else None,
+                            output_mesh=work / "assets" / "neural_motorcycle.glb",
+                            generation_receipt=work / "assets" / "neural_motorcycle.generation.json",
+                        )
+                        with redirect_stdout(io.StringIO()):
+                            exec(notebook_cell("download"), namespace)
+                        expected = {"logs/gpu-compat.json", "assets/openai-asset-brief.json",
+                                    "assets/openai-asset-brief.audit.json", "source_commit.txt",
+                                    "assets/openai_reference.png"}
+                        if cloud_receipt:
+                            expected.add("assets/openai_reference.image-generation.json")
+                        if workflow == "asset":
+                            expected.update(("assets/neural_motorcycle.glb", "assets/neural_motorcycle.generation.json"))
+                        else:
+                            expected.add("worlds/fixture.zip")
+                        with zipfile.ZipFile(namespace["result_archive"]) as archive:
+                            self.assertEqual(set(archive.namelist()), expected)
+                        files.download.assert_called_once_with(str(namespace["result_archive"]))
 
 
 class ColabSetupTests(unittest.TestCase):

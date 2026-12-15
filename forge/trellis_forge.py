@@ -1590,6 +1590,14 @@ def create_parser() -> argparse.ArgumentParser:
     hosted.add_argument("--prompt",required=True)
     hosted.add_argument("--output",type=Path,help="Save the asset brief within --home (default: assets/openai-asset-brief.json)")
     hosted.add_argument("--approve",action="store_true",help="Run one billed OpenAI API planning request")
+    sub.add_parser("openai-image-check",help="Check configured GPT Image model access without generating an image")
+    hosted_image=sub.add_parser("openai-image",help="Generate one reference PNG through OpenAI; no local image model or CUDA")
+    hosted_image.add_argument("--prompt",required=True)
+    hosted_image.add_argument("--output",type=Path,help="Save PNG within --home (default: assets/openai_reference.png)")
+    hosted_image.add_argument("--quality",dest="image_quality",choices=["low","medium","high"],default="medium",
+        help="Hosted image rendering quality; independent of TRELLIS geometry quality")
+    hosted_image.add_argument("--background",choices=["transparent","opaque","auto"],default="transparent")
+    hosted_image.add_argument("--approve",action="store_true",help="Run one billed OpenAI image-generation request")
     plan=sub.add_parser("world",help="Generate complete Godot project with generic interactable assets")
     plan.add_argument("--prompt",required=True)
     plan.add_argument("--planner",choices=["muse","deterministic","openai"],default="deterministic")
@@ -1684,6 +1692,15 @@ def dispatch(args) -> dict|None:
         result=openai_planner.asset_brief(args.prompt,audit_path=target.with_suffix(".audit.json"))
         atomic_json(target,result)
         return result
+    if cmd=="openai-image-check":
+        import openai_images
+        return openai_images.verify_model()
+    if cmd=="openai-image":
+        if not args.approve:raise PermissionError("OpenAI image generation requires --approve")
+        import openai_images
+        target=validate_work_path(root,args.output or root/"assets/openai_reference.png")
+        return openai_images.generate_reference(args.prompt,output=target,
+            quality=args.image_quality,background=args.background)
     if cmd=="world":
         if args.planner=="openai" and not args.approve:raise PermissionError("OpenAI API planning requires --approve")
         name=build_game(root,args.prompt,planner=args.planner,seed=args.seed,live_cells=args.live_cells)

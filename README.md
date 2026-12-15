@@ -38,11 +38,13 @@ See [GPU TUI and private node setup](docs/REMOTE_ONE_COMMAND.md) and
 
 ### 16 GB NVIDIA GPUs
 
-**Colab + NVIDIA T4 + GPT-6.3 Astra:**
+**Colab + NVIDIA T4 + GPT-6.3 Astra + GPT Image:**
 [Open the notebook](https://colab.research.google.com/github/ornab74/super-trellis/blob/codex/16gb-vram-profile/notebooks/super_trellis_colab_t4.ipynb)
 or read the [Colab guide](docs/COLAB_T4.md). OpenAI handles planning through
-`gpt-6.3-astra`; the T4 runs the reduced TRELLIS pipeline. The notebook defaults
-to an uploaded image so FLUX and the Glimmer model do not need to be loaded.
+`gpt-6.3-astra` and reference-image generation through `gpt-image-2.6-flare`;
+the T4 runs the reduced TRELLIS pipeline. Image upload is also available. The
+default workflow loads neither local FLUX nor Glimmer weights. Hosted images
+remove FLUX's memory load; TRELLIS's own GPU and host-RAM needs still apply.
 
 Select the experimental smaller profile with `bash start.sh --memory-profile 16gb`
 or add `--memory-profile 16gb` to `scripts/run-everything.sh`. It uses 512 geometry,

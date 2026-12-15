@@ -12,6 +12,7 @@ on:
       - "forge/nested_prompt_studio.py"
       - "forge/memory_profile.py"
       - "forge/openai_planner.py"
+      - "forge/openai_images.py"
       - "forge/gpu_compat_check.py"
       - "forge/trellis_forge.py"
       - "forge/background_removal.py"
@@ -29,6 +30,8 @@ on:
       - "tests/test_quantum_entropy.py"
       - "tests/test_memory_*.py"
       - "tests/test_openai_planner.py"
+      - "tests/test_openai_images.py"
+      - "tests/test_openai_image_cli.py"
       - "tests/test_gpu_compat_check.py"
       - "tests/test_background_removal.py"
       - "tests/test_dino_compat.py"
@@ -76,5 +79,7 @@ jobs:
           python tests/test_background_removal.py
           python tests/test_dino_compat.py
           python tests/test_openai_planner.py
+          python tests/test_openai_images.py
+          python tests/test_openai_image_cli.py
           python tests/test_gpu_compat_check.py
           python tests/test_colab_t4.py

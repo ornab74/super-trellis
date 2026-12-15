@@ -10,7 +10,7 @@ For a 16 GB NVIDIA card, use the experimental `--memory-profile 16gb` option
 before the Forge subcommand, or choose it in the SSH launcher/TUI. It reduces
 inference to 512 geometry and 1K textures, uses FLUX sequential CPU offloading,
 and supports hosted OpenAI or deterministic planning. Start with the
-[Colab T4 + GPT-6.3 Astra notebook](../docs/COLAB_T4.md), or see
+[Colab T4 + GPT-6.3 Astra + GPT Image notebook](../docs/COLAB_T4.md), or see
 [the 16 GB guide](../docs/16GB_VRAM.md) for other entry points.
 The profile is implemented and covered by offline tests; a successful full
 generation and export on an actual 16 GB GPU remains to be measured.

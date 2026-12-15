@@ -20,6 +20,7 @@ import muse_engine as contracts  # Schemas/validators only; no Muse process star
 DEFAULT_MODEL = "gpt-6.3-astra"
 API_ROOT = "https://api.openai.com/v1"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_API_RESPONSE_BYTES = 32 * 1024 * 1024
 
 
 def model_name():
@@ -34,10 +35,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _api_request(path, payload=None, *, timeout=300):
+def _api_request(path, payload=None, *, timeout=300, max_response_bytes=MAX_RESPONSE_BYTES):
+    if type(max_response_bytes) is not int or not 1 <= max_response_bytes <= MAX_API_RESPONSE_BYTES:
+        raise ValueError("OpenAI response limit must be between 1 byte and 32 MiB")
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key or any(char.isspace() for char in key):
-        raise RuntimeError("Set OPENAI_API_KEY in Colab Secrets or the process environment before OpenAI planning")
+        raise RuntimeError("Set OPENAI_API_KEY in Colab Secrets or the process environment before OpenAI requests")
     body = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
     request = urllib.request.Request(
         API_ROOT + path, data=body,
@@ -46,17 +49,18 @@ def _api_request(path, payload=None, *, timeout=300):
     )
     try:
         with urllib.request.build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            raw = response.read(max_response_bytes + 1)
     except urllib.error.HTTPError as exc:
         # Error bodies can echo an invalid key. Never include them in logs.
-        hints = {401: "Check the OPENAI_API_KEY secret", 403: "Check this API project's model permissions",
-                 404: "Check OPENAI_MODEL and the API project's access to that model",
+        hints = {401: "Check the OPENAI_API_KEY secret",
+                 403: "Check this API project's model permissions and organization verification",
+                 404: "Check OPENAI_MODEL or OPENAI_IMAGE_MODEL and this project's access to the selected model",
                  429: "Check API quota/rate limits and billing before retrying"}
         raise RuntimeError("OpenAI API HTTP " + str(exc.code) + ". " + hints.get(exc.code,
                            "Check API availability and the request settings") + ". No automatic retry was sent.") from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise RuntimeError("OpenAI connection failed or timed out. No automatic retry was sent; check the API dashboard before retrying.") from None
-    if len(raw) > MAX_RESPONSE_BYTES:
+    if len(raw) > max_response_bytes:
         raise RuntimeError("OpenAI response exceeded the configured size limit")
     try:
         result = contracts.strict_plan_json(raw.decode("utf-8"))

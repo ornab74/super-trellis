@@ -8,6 +8,9 @@ remains the default.
 
 **For NVIDIA T4 on Google Colab, start with the [Colab notebook guide](COLAB_T4.md).**
 It uses the reviewed Colab installer and T4-specific precision/attention settings.
+The notebook defaults to hosted GPT Image reference generation, so both
+planning and image generation happen through OpenAI APIs. Image upload is also
+available; either route skips local FLUX model downloads and inference.
 
 **Status: experimental, awaiting a real 16 GB GPU run.** These changes reduce
 the actual model-loading and export workloads; they are not a measured memory
@@ -25,6 +28,7 @@ neural inference.
 | Texture size | 1024, 2048, or 4096 | 1024 |
 | Export triangle target | Depends on quality preset | At most 100,000; this is an output target, not an intermediate memory limit |
 | Mesh postprocessing | Remeshing enabled | Remeshing disabled to avoid the extra remesh workload |
+| Hosted reference image | Explicit `openai-image` command | Default Colab reference mode; no local image-model VRAM |
 | FLUX reference image | 1024 × 1024, model CPU offload | 512 × 512, sequential CPU offload and tiled VAE decoding |
 | Background removal | ONNX CUDA preferred, CPU fallback | ONNX CPU |
 | DINO conditioning preflight | 512 and 1024 pixels | 512 pixels |
@@ -51,8 +55,9 @@ model, or introduce an unverified quantized checkpoint.
   profile does not update the toolchain for newer GPU architectures.
 - **64 GB system RAM recommended** when generating references with FLUX. CPU
   offloading trades VRAM use for system RAM use. A 16 GB graphics card does not
-  imply that 16 GB of system RAM is enough. Supplying your own image avoids
-  loading FLUX for that asset; no smaller RAM minimum has been measured here.
+  imply that 16 GB of system RAM is enough. Hosted GPT Image generation or an
+  uploaded image avoids loading FLUX for that asset; TRELLIS still needs host
+  RAM and no smaller RAM minimum has been measured here.
 - Sufficient disk space for the original TRELLIS and FLUX snapshots, caches,
   CUDA build dependencies, and generated results. Lower inference resolution
   does not shrink the model downloads.
@@ -149,7 +154,25 @@ This image-to-3D command does not load FLUX or Muse. A clear image of one object
 is a useful first test. Existing usable alpha is preserved; otherwise the
 pinned background-removal model prepares it on the CPU.
 
-To generate a reference from text in the installed environment:
+To generate a reference from text through OpenAI, provide `OPENAI_API_KEY` in
+the process environment (Colab uses Secrets) and run:
+
+```bash
+python forge/trellis_forge.py \
+  --home "$HOME/trellis-forge" \
+  --memory-profile 16gb \
+  openai-image --prompt "A small ceramic teapot, isolated three-quarter view" --approve
+```
+
+This makes one billed Images API request using `OPENAI_IMAGE_MODEL` (default
+`gpt-image-2.6-flare`), requests a 1024-square transparent PNG at medium quality,
+and saves `~/trellis-forge/assets/openai_reference.png` with an image-generation
+receipt. Use that PNG with `trellis-generate`. No local FLUX weights or CUDA
+work are needed for this reference step. Compared with uploading a reference,
+the later TRELLIS memory requirement is unchanged. Re-running the command makes
+a new billed request; there are no automatic retries or model substitutions.
+
+To generate a reference locally with FLUX in the installed environment:
 
 ```bash
 python forge/trellis_forge.py \
@@ -228,6 +251,8 @@ there is no silent procedural replacement presented as neural output.
 - [Diffusers memory and offloading documentation](https://huggingface.co/docs/diffusers/en/optimization/memory)
 - [FLUX.1-schnell pipeline parameters](https://huggingface.co/docs/diffusers/en/api/pipelines/flux)
 - [GPT-6.3 Astra API model](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- [GPT-Image-2.6 Flare API model](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare)
+- [OpenAI Images API](https://developers.openai.com/api/reference/resources/images/methods/generate)
 
 These upstream capabilities informed the implementation. They do not establish
 a measured 16 GB result for this repository.
