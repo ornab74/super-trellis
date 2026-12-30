@@ -1,0 +1,406 @@
+{
+  "schema": "super-trellis-creation-ideas-v1",
+  "scope": "engineering directions; no novelty or completion claim for proposed/research items",
+  "ideas": [
+    {
+      "id": 1,
+      "title": "A compiler that schedules 3D model residency",
+      "status": "Built",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "CPU offloading can solve a GPU peak while keeping every inactive network in host RAM.",
+      "mechanism": "treat conditioning, sparse sampling, shape/texture sampling and decoding as stages with explicit input/output lifetimes; release one model before loading the next. The new [`model_memory.py`](../forge/model_memory.py) implements this for the 512 path.",
+      "measure": "per-stage resident parameter bytes, process RSS, GPU peak, identical sampler/RNG behavior and successful export on an actual T4.",
+      "hardware": "one GPU; lower host residency costs extra checkpoint reads."
+    },
+    {
+      "id": 2,
+      "title": "Quality that negotiates with the actual machine",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a fixed \u201clow VRAM\u201d preset cannot predict all geometry complexity.",
+      "mechanism": "profile each stage, reserve export headroom, and choose among explicitly supported quality tiers before starting expensive work. Keep a visible quality contract so a requested feature is never silently removed.",
+      "measure": "completed assets per GPU-hour and quality loss at equal budgets, including export peaks.",
+      "hardware": "target T4; empirical calibration is required before making automatic admission decisions."
+    },
+    {
+      "id": 3,
+      "title": "Paid-stage lineage with verified reuse",
+      "status": "Built",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "notebook reruns can create duplicate bills or mix an old image with a new prompt.",
+      "mechanism": "hash public inputs and output artifacts, retain distinct attempts, and reuse only matching completed stages. An interrupted paid request needs explicit retry intent because the service may already have charged it. See [`colab_jobs.py`](../forge/colab_jobs.py).",
+      "measure": "zero paid calls on an unchanged valid rerun; corruption or input changes must be visible.",
+      "hardware": "CPU and small persistent storage."
+    },
+    {
+      "id": 4,
+      "title": "An image-to-memory forecaster",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "two 512 reference images can produce very different sparse 3D workloads.",
+      "mechanism": "collect consented run telemetry and fit a calibrated predictor using silhouette complexity, foreground area, stage token counts and requested output. Report prediction intervals, not one optimistic number.",
+      "measure": "held-out peak-memory error and the rate of underprediction near the card limit.",
+      "hardware": "small CPU predictor after a substantial real GPU measurement dataset exists."
+    },
+    {
+      "id": 5,
+      "title": "Portable scene capsules",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "an asset alone loses the decisions needed to recreate it.",
+      "mechanism": "package the mesh, motion, source hashes, public settings, stage receipts and a runnable small scene together. Current Motion Studio and game ZIPs provide the core; a shared versioned interchange schema is the next step.",
+      "measure": "reproduce the scene in a fresh runtime without hidden paths or credentials.",
+      "hardware": "CPU packaging; caches stay outside the portable capsule."
+    },
+    {
+      "id": 6,
+      "title": "A spatial map of rig uncertainty",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a successful rig export says nothing about whether elbows, shoulders or clothing will deform well.",
+      "mechanism": "attach confidence values to landmark placement and skin weights; show uncertain regions in a deformation preview and request focused corrections.",
+      "measure": "confidence must predict visible deformation failures on held-out meshes.",
+      "hardware": "start with CPU geometry heuristics; a learned estimator is optional future work, not part of the current rig."
+    },
+    {
+      "id": 7,
+      "title": "Guided rigging in a few deliberate clicks",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a bounding-box humanoid rig cannot infer every anatomy or pose.",
+      "mechanism": "let an artist mark hips, shoulders, elbows, knees and feet; fit the canonical skeleton with symmetry and limb-length constraints before computing weights. Current heuristic rigging supplies an initial guess.",
+      "measure": "time to an acceptable deformation on a diverse character set, with expert corrections recorded.",
+      "hardware": "CPU geometry and a small interactive viewer; no additional local generative model."
+    },
+    {
+      "id": 8,
+      "title": "A skeleton compatibility passport",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "\u201cBVH supported\u201d hides missing bones, axis conventions and unit differences.",
+      "mechanism": "publish names, parent hierarchy, rest matrices, units and mapping coverage as a machine-readable contract. Motion Studio already validates/maps the input bones; expand this into a portable passport.",
+      "measure": "explain each unsupported mapping before rendering, then verify known poses after conversion.",
+      "hardware": "CPU metadata and matrix math."
+    },
+    {
+      "id": 9,
+      "title": "A deformation stress test before export",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "bad weights often appear only after an animator starts work.",
+      "mechanism": "pose a character through a bounded set of bends and twists; measure inverted triangles, excessive stretch and changes in local volume. Present the worst frames beside the relevant weight regions.",
+      "measure": "catch known shoulder/knee failures without rejecting intentional stylization.",
+      "hardware": "CPU Blender for small meshes; optional GPU preview."
+    },
+    {
+      "id": 10,
+      "title": "A bone-space debugger that explains retarget errors",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a plausible-looking first frame can conceal a wrong rest-basis conversion.",
+      "mechanism": "compare mapped joint trajectories, overlay source and destination skeletons, and separate scale, root offset and angular error. The current retarget validation establishes a starting point.",
+      "measure": "identity-rig retargeting must match known trajectories within numerical tolerance; changed proportions must be reported separately.",
+      "hardware": "CPU."
+    },
+    {
+      "id": 11,
+      "title": "A searchable laboratory for synthetic mocap",
+      "status": "Built",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a single hand-tuned sine gait has no evidence that it is better than alternatives.",
+      "mechanism": "author a constrained walking family with two-link IK and smooth foot trajectories; evaluate thousands of candidates, then export the best BVH and all scores. See [`motion_search.py`](../forge/motion_search.py).",
+      "measure": "reach residual, stance sliding, contact height, joint limits, speed error and smoothness.",
+      "hardware": "CPU only. It generates synthetic motion, not recorded mocap."
+    },
+    {
+      "id": 12,
+      "title": "Contact-first retarget repair",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "retargeting onto different proportions reintroduces foot sliding.",
+      "mechanism": "preserve a contact timeline from the source, then solve pelvis and limb adjustments on the destination while penalizing deviations from the original motion. Current source-gait IK is a foundation, not this destination repair solver.",
+      "measure": "destination foot sliding and joint-limit violations before/after, including stair contacts.",
+      "hardware": "CPU optimization first."
+    },
+    {
+      "id": 13,
+      "title": "Motion editing through explicit intent constraints",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "\u201cwalk more confidently\u201d is difficult to test or reproduce.",
+      "mechanism": "Astra converts an instruction into a reviewable set of bounded controls\u2014cadence, stride, posture, hand target and contact constraints\u2014then a deterministic solver edits the clip. Keep the original and edited clip side by side.",
+      "measure": "constraint satisfaction plus user preference, tracked separately.",
+      "hardware": "hosted planning and CPU animation editing."
+    },
+    {
+      "id": 14,
+      "title": "A transition compiler for action libraries",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "good individual walk, stop and turn clips can still snap when combined.",
+      "mechanism": "find compatible contact phases and optimize short transition windows under velocity, joint and balance constraints; cache the approved transitions as a graph.",
+      "measure": "seam velocity/acceleration, contact continuity and controller responsiveness.",
+      "hardware": "CPU for small libraries; a learned transition model would need its own evaluation plan."
+    },
+    {
+      "id": 15,
+      "title": "Motion regressions with visible failure frames",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "animation bugs can pass file-format and syntax tests.",
+      "mechanism": "keep canonical clips, mapped poses and numerical contact tests; add a small rendered contact sheet only when a motion-affecting change occurs. Existing IK/BVH tests and actual Blender evidence are the first layer.",
+      "measure": "intentionally introduced axis, unit and root-offset mistakes are detected.",
+      "hardware": "fast CPU math plus a bounded render job."
+    },
+    {
+      "id": 16,
+      "title": "Colliders derived from what an asset does",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "one convex hull is poor for both character locomotion and precise hand interactions.",
+      "mechanism": "generate separate locomotion, interaction and damage proxies from semantic parts and motion envelopes, with a visible budget for each.",
+      "measure": "collision accuracy and frame cost on explicit interaction tasks.",
+      "hardware": "CPU geometry; current game starter has only a capsule proxy and simple static obstacles."
+    },
+    {
+      "id": 17,
+      "title": "Active ragdoll recovery into authored motion",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a character hit by an object often snaps between animation and physics.",
+      "mechanism": "use joint drives and a recovery-state graph to blend from a disturbed physical pose into a compatible get-up clip.",
+      "measure": "recovery rate under a stated perturbation distribution, joint torque limits and animation continuity.",
+      "hardware": "first implement a small CPU physics testbed; the current Bullet prop demo is not an active ragdoll."
+    },
+    {
+      "id": 18,
+      "title": "Physics evidence receipts",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a video of falling props does not show whether physics actually ran or keyframes merely mimicked it.",
+      "mechanism": "save initial conditions, solver settings, sampled body transforms and the simulated displacement alongside the render. Motion Studio already runs and records a bounded Bullet prop scene.",
+      "measure": "repeatability within declared solver tolerances and successful collision/settling checks.",
+      "hardware": "CPU rigid-body simulation."
+    },
+    {
+      "id": 19,
+      "title": "Material behavior fitted from a small physical test",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "visual material generation does not determine friction, bounce or density.",
+      "mechanism": "fit a simple physical parameter range from a user supplied drop/slide recording, retaining uncertainty and scale assumptions. Attach the result to the asset separately from its PBR material.",
+      "measure": "predict a second held-out experiment.",
+      "hardware": "CPU fitting plus a video measurement pipeline that remains to be implemented."
+    },
+    {
+      "id": 20,
+      "title": "A reproducible interaction stress arena",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "one successful scene hides collisions that fail at another speed or angle.",
+      "mechanism": "systematically vary object mass, approach speed, surface angle and timestep, and retain the smallest failing case.",
+      "measure": "tunnelling, penetration, unstable energy and completion rates over the stated parameter range.",
+      "hardware": "headless CPU physics; bounded cases prevent an indefinite unattended simulation workload."
+    },
+    {
+      "id": 21,
+      "title": "Gameplay events compiled into editable shots",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a fixed showcase camera misses the interesting action.",
+      "mechanism": "turn a timeline of game events into an editable shot list with targets, safe framing, cut points and duration. Render the same source scene, so video and gameplay share asset identity.",
+      "measure": "subject visibility, camera collision and human shot-selection preference.",
+      "hardware": "hosted planning if desired; CPU Blender or the game engine renders the frames."
+    },
+    {
+      "id": 22,
+      "title": "Asset identity locked across cinematics",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "independent image/video generations can change a character or prop between shots.",
+      "mechanism": "reuse the same mesh, rig, material and motion hashes across camera changes. The current GLB/Blend/video package provides this core; multi-shot authoring is still future work.",
+      "measure": "all shots resolve to the same declared asset revision.",
+      "hardware": "ordinary 3D rendering, with no local video diffusion model required."
+    },
+    {
+      "id": 23,
+      "title": "Camera repair driven by occlusion evidence",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a technically valid shot can hide a face, hand or interaction.",
+      "mechanism": "sample a bounded set of camera positions, test visibility of declared subject landmarks and choose a smooth collision-free path. Show the coverage score and rejected views.",
+      "measure": "landmark visibility over time, motion smoothness and scene-boundary compliance.",
+      "hardware": "low-resolution CPU render/raycast probes before the final render."
+    },
+    {
+      "id": 24,
+      "title": "A render budget that follows motion importance",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "rendering every frame at the maximum quality wastes time during iteration.",
+      "mechanism": "allocate preview samples and resolution by shot importance, image noise and motion, then rerender selected sections at a fixed final quality.",
+      "measure": "preview latency at equal inspection accuracy and final consistency.",
+      "hardware": "CPU-first previews; optional GPU rendering only after TRELLIS workers have released their memory."
+    },
+    {
+      "id": 25,
+      "title": "A video that retains editable scene evidence",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a flat MP4 is difficult to debug or revise.",
+      "mechanism": "optionally export depth, object IDs, normals, camera matrices and event timestamps alongside the video and source scene. Use these passes to isolate lighting, motion and composition defects.",
+      "measure": "reconstruct the intended composite and locate a deliberate defect from the package alone.",
+      "hardware": "extra render passes and storage; disabled in the small T4 preset."
+    },
+    {
+      "id": 26,
+      "title": "Prompt-to-mechanic contracts",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "\u201cmake a game\u201d can produce a scene without a playable rule.",
+      "mechanism": "express the smallest requested mechanic as inputs, observable state transitions and a bounded success condition. The new game starter implements movement, jumping and collision checks; a general mechanic compiler remains to be built.",
+      "measure": "an actual engine run satisfies the contract.",
+      "hardware": "CPU headless checks and ordinary local game rendering."
+    },
+    {
+      "id": 27,
+      "title": "NPC policies built from validated motion skills",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "free-form AI decisions can request actions that a rig or world cannot execute.",
+      "mechanism": "expose only verified motion/interaction skills with explicit preconditions; plan over that skill graph and fall back when conditions fail.",
+      "measure": "completion, invalid-action and recovery rates in held-out scenes.",
+      "hardware": "hosted reasoning or a lightweight local policy; motion execution remains deterministic and bounded."
+    },
+    {
+      "id": 28,
+      "title": "Semantic interaction sockets",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a generated chair, tool or door has geometry but no interaction contract.",
+      "mechanism": "annotate seat planes, handles, hinge axes and grasp targets with uncertainty; align animation targets to these sockets.",
+      "measure": "sitting, reaching and opening tests across multiple asset variants.",
+      "hardware": "CPU geometry with optional hosted visual proposals, followed by user review."
+    },
+    {
+      "id": 29,
+      "title": "Animation quality that scales with gameplay importance",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "skeletal updates for distant NPCs can consume a game frame budget.",
+      "mechanism": "vary animation update rate, bone detail and contact solving by distance, visibility and interaction relevance, preserving exact state when a character becomes important.",
+      "measure": "frame time versus transition artifacts in a crowded scene.",
+      "hardware": "game-engine runtime; independent of the neural asset-generation VRAM limit."
+    },
+    {
+      "id": 30,
+      "title": "Reversible world edits with dependent rebuilds",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "moving a building can invalidate navigation, cameras and quests.",
+      "mechanism": "represent an edit as a reversible operation with explicit dependents; rebuild only affected navigation/collision/shot data and retain the previous working revision.",
+      "measure": "correctness and rebuild time after controlled edits.",
+      "hardware": "CPU world tooling; current per-job preservation is a foundation, not a complete world dependency graph."
+    },
+    {
+      "id": 31,
+      "title": "A video-to-BVH intake with visible uncertainty",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a monocular recording hides depth, contact and occluded limbs.",
+      "mechanism": "estimate landmarks, solve a temporally consistent skeleton, infer contact candidates and expose uncertain frames for correction before exporting BVH.",
+      "measure": "joint/foot error on consented ground-truth clips and failure reporting for occlusion.",
+      "hardware": "a separate pose model or hosted service would need evaluation. This build imports BVH; it does not recover human mocap from video."
+    },
+    {
+      "id": 32,
+      "title": "Multi-view temporal identity for captured performances",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "frame-by-frame reconstruction can swap limbs or people.",
+      "mechanism": "jointly track identity, camera calibration and anatomical constraints across synchronized views; retain rejected observations rather than filling them with confident guesses.",
+      "measure": "identity switches, reprojection error and recovery after occlusion.",
+      "hardware": "CPU/GPU research pipeline with licensed, consented capture data; outside the current T4 promise."
+    },
+    {
+      "id": 33,
+      "title": "Phone and controller sensors aligned to a rig",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "inexpensive IMUs provide useful orientation but drifting position.",
+      "mechanism": "calibrate sensor frames against a short known pose sequence, combine orientations with foot/contact constraints and retain drift diagnostics.",
+      "measure": "orientation error and positional drift over a defined session.",
+      "hardware": "CPU filtering plus user-supplied sensor streams; no always-on recording or personal data collection is implied."
+    },
+    {
+      "id": 34,
+      "title": "Motion retrieval by constraints instead of tags",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "\u201cwalk\u201d is too broad when a game needs a left-foot lead, a specific speed and a free hand.",
+      "mechanism": "index clips by contact sequences, root velocity, occupied hands, heading change and rig compatibility.",
+      "measure": "retrieval success on explicit animation tasks and the reduction in manual cleanup.",
+      "hardware": "CPU metadata search; only authorized motion libraries."
+    },
+    {
+      "id": 35,
+      "title": "A gesture composer with object-aware hand targets",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "generic gestures pass through nearby objects or miss their target.",
+      "mechanism": "combine a gesture phrase with reachable hand goals, gaze and contact constraints, then solve the upper body while preserving locomotion.",
+      "measure": "endpoint accuracy, collision avoidance and naturalness ratings evaluated separately.",
+      "hardware": "CPU constraint solver first; expressive learned synthesis would be an independent future component."
+    },
+    {
+      "id": 36,
+      "title": "An artifact provenance ledger",
+      "status": "Built core",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a polished preview can be mistaken for a neural output or a captured performance.",
+      "mechanism": "label source type, input hashes, model settings, seeds, stage times and validation scope next to every output. Current image, search, motion and game receipts implement the core.",
+      "measure": "an independent reviewer can distinguish procedural fixtures, synthetic motion, user files and measured execution without reading hidden logs.",
+      "hardware": "CPU."
+    },
+    {
+      "id": 37,
+      "title": "A reproducible failure capsule",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "a Colab disconnect or out-of-memory report lacks enough context to reproduce.",
+      "mechanism": "package public settings, stage status, bounded redacted logs and hardware readings without credentials or weights. Current job manifests and log handling supply a foundation.",
+      "measure": "reproduce a known failure from the capsule and verify secrets are absent.",
+      "hardware": "CPU packaging and small persistent storage."
+    },
+    {
+      "id": 38,
+      "title": "Counterfactual quality boards",
+      "status": "Prototype",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "\u201cimproved\u201d can mean only that parameters changed.",
+      "mechanism": "preserve the baseline and selected output, show the same measurements and camera views, and expose regressions beside gains. The motion search already preserves baseline/winner BVHs and full candidate scores.",
+      "measure": "a reviewer can trace each claimed gain to an unchanged comparison procedure.",
+      "hardware": "CPU metrics; bounded comparison renders as needed."
+    },
+    {
+      "id": 39,
+      "title": "Human preference layered over measurable constraints",
+      "status": "Research",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "low foot sliding does not guarantee appealing animation.",
+      "mechanism": "first reject physically invalid candidates, then learn small preference models from explicit artist comparisons within the remaining set. Keep stylistic preference separate from contact correctness.",
+      "measure": "held-out preference agreement without increasing constraint violations.",
+      "hardware": "a small CPU ranker and a deliberate feedback interface."
+    },
+    {
+      "id": 40,
+      "title": "A public budget/quality benchmark for modest hardware",
+      "status": "Proposed",
+      "document": "CREATION_LAB_ROADMAP.md",
+      "problem": "hardware feasibility claims often omit loading, export and host RAM.",
+      "mechanism": "publish fixed assets, software pins, whole-process memory, stage timings, output quality checks and failure cases across T4/16 GB systems. Include CPU-only motion and render results separately.",
+      "measure": "independent reruns agree within stated tolerances.",
+      "hardware": "actual participating GPUs; the current CPU evidence is useful but cannot substitute for a T4 run."
+    }
+  ]
+}

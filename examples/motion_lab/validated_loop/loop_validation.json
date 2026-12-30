@@ -1,0 +1,18 @@
+{
+  "asset": "/workspace/scratch/2ffda16e1ac0/motion_runs/motion-20261230-031736-djrz2sdo/character.glb",
+  "animations": [
+    {
+      "name": "Scene",
+      "sample_duration_seconds": 4.5,
+      "max_rotation_closure_error_radians": 0.0,
+      "max_nonroot_translation_closure_error_m": 6.638061846828631e-07,
+      "max_scale_closure_error": 0.0,
+      "root_net_displacement_gltf_y_up_m": [
+        0.0,
+        4.172325134277344e-07,
+        3.380202054977417
+      ],
+      "root_vertical_closure_error_m": 4.172325134277344e-07
+    }
+  ]
+}

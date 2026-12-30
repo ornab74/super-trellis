@@ -354,7 +354,7 @@ class IsolatedRunnerTests(unittest.TestCase):
                         calls["loaded"] = cls.model_names_to_load
                         instance = cls()
                         instance.low_vram = False  # Prove the constrained worker overrides the model config.
-                        instance.models = {"flow": Flow()}
+                        instance.models = {"flow": Flow()} if cls.model_names_to_load else {}
                         calls["instance"] = weakref.ref(instance)
                         return instance
 
@@ -364,6 +364,17 @@ class IsolatedRunnerTests(unittest.TestCase):
                     def run(self, image, **kwargs):
                         calls["run"] = kwargs
                         return [NS(vertices=1, faces=2, attrs=3, coords=4, layout=5, voxel_size=6)]
+
+                def staged_run(pipeline, model_dir, image, *, seed, hardware):
+                    self.assertEqual(pipeline.models, {})
+                    self.assertEqual(Path(model_dir), model)
+                    calls["run"] = {"seed": seed, "pipeline_type": "512", "num_samples": 1}
+                    pipeline.models = {"flow": Flow()}
+                    hardware["converted_flow_models"] = memory.apply_trellis_precision(
+                        pipeline, modules["torch"], hardware)
+                    pipeline.models.clear()
+                    return [NS(vertices=1, faces=2, attrs=3, coords=4, layout=5, voxel_size=6)], {
+                        "strategy": "staged_512", "max_resident_generation_models": 1}
 
                 def to_glb(**kwargs):
                     calls["export"] = kwargs
@@ -405,6 +416,7 @@ class IsolatedRunnerTests(unittest.TestCase):
                     "o_voxel": NS(postprocess=NS(to_glb=to_glb)), "dino_weights": weights,
                     "background_removal": NS(PreMaskedOnly=object), "dino_compat": NS(install=lambda _: None),
                     "flex_gemm.kernels.triton.spconv.config": NS(allow_tf32=True),
+                    "model_memory": NS(run_512=staged_run, host_memory_stats=lambda: {"scope": "mock; not a measurement"}),
                 }
                 argv = ["trellis_runner", "--image", str(image), "--model", str(model), "--source", tmp,
                     "--forge-dir", str(FORGE_DIR), "--output", str(out), "--memory-profile", profile,
@@ -426,11 +438,13 @@ class IsolatedRunnerTests(unittest.TestCase):
                 self.assertEqual(calls["low_vram"], small)
                 self.assertEqual(calls["released_before_export"], small)
                 self.assertEqual(any(name.endswith("_1024") for name in calls["loaded"]), not small)
+                if small:self.assertEqual(calls["loaded"], [])
                 self.assertEqual(calls["export"]["remesh"], not small)
                 self.assertEqual(calls["export"]["texture_size"], 1024 if small else 4096)
                 self.assertEqual(calls["export"]["decimation_target"], 100000 if small else 500000)
                 record = json.loads(out.with_suffix(".generation.json").read_text())
                 self.assertEqual(record["memory_profile"], profile)
+                self.assertEqual(record["model_memory"]["strategy"], "staged_512" if small else "upstream")
                 self.assertEqual(record["torch_memory"]["peak_allocated_gib"], 3)
                 self.assertEqual(record["hardware"]["converted_flow_models"], ["flow"] if capability == (7, 5) else [])
                 if capability == (7, 5):

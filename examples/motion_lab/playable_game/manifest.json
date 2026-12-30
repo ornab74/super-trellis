@@ -1,0 +1,103 @@
+{
+  "schema": "super-trellis-game-starter-v1",
+  "input": {
+    "bytes": 390876,
+    "sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+    "mesh_count": 1,
+    "skin_count": 1,
+    "joint_count": 17,
+    "animations": [
+      "Scene"
+    ]
+  },
+  "validation": {
+    "status": "passed",
+    "elapsed_s": 8.509795492999956,
+    "bones": 17,
+    "checks": {
+      "animated_bones_change_pose": true,
+      "animation_selected": true,
+      "finished_above_ground": true,
+      "floor_collision": true,
+      "horizontal_movement": true,
+      "jump_height": true,
+      "root_stays_with_collider": true,
+      "skeleton_loaded": true,
+      "skinned_mesh_loaded": true
+    },
+    "clip": "Scene",
+    "controller_walk_speed_m_s": 0.751156012217204,
+    "displacement_m": 2.20689392089844,
+    "engine": {
+      "build": "official",
+      "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "hex": 263938,
+      "major": 4,
+      "minor": 7,
+      "patch": 2,
+      "status": "stable",
+      "string": "4.7.2-stable (official)",
+      "timestamp": 0
+    },
+    "floor_contact_ticks": 197,
+    "loop_endpoint_compatible": true,
+    "max_bone_rotation_delta_rad": 0.754785597324371,
+    "max_jump_height_m": 1.12092912197113,
+    "max_root_planar_excursion_m": 0.0738202407956123,
+    "meshes": 1,
+    "passed": true,
+    "physics_ticks": 245,
+    "root_cycle_drift_m": 0.0,
+    "root_tracks_neutralized": 1,
+    "scope": "real headless import, animation loading and character physics; no rendered-frame quality claim",
+    "skins": 1,
+    "source_root_speed_m_s": 0.751156012217204
+  },
+  "controls": {
+    "move": "WASD / arrows",
+    "run": "Shift",
+    "jump": "Space",
+    "reset": "R"
+  },
+  "limitations": [
+    "One selected source animation; no automatic missing-clip synthesis.",
+    "Endpoint loop check does not prove velocity continuity for arbitrary imported clips.",
+    "Speed matching reduces sliding but final in-engine foot contact is not validated.",
+    "Capsule collision proxy; no dynamic ragdoll or per-limb contact solver.",
+    "Canonical upright humanoids are the intended input; inspect other proportions."
+  ],
+  "files": {
+    "Main.tscn": {
+      "sha256": "604272f1633efcf196b95c81438ee506997c0a7467ee5842969a3817988deefb",
+      "bytes": 163
+    },
+    "README.md": {
+      "sha256": "e2f4849d30123215599f292ff7b0a22238c8b87fb6fe74ed2571a9c1fb44f088",
+      "bytes": 1101
+    },
+    "assets/character.glb": {
+      "sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+      "bytes": 390876
+    },
+    "character.gd": {
+      "sha256": "f1230f4613ef79440f77d42aeaaf563ac5fa663dd375549ba3c36ee6c933fc34",
+      "bytes": 8606
+    },
+    "character_config.json": {
+      "sha256": "d391ee4393c60431450e29c8d1d9a455374d2f2a58f07ac9e823f0e00e0fb22c",
+      "bytes": 362
+    },
+    "main.gd": {
+      "sha256": "8dc10f2873cb734bc3d31f7f125bd27f89a5933ae2bb32977f23351e33c86c47",
+      "bytes": 6856
+    },
+    "project.godot": {
+      "sha256": "b4f189f1cefa9225ee872243746c2144cdf148df977e3ab69f21b8c553d60ec8",
+      "bytes": 577
+    },
+    "smoke_report.json": {
+      "sha256": "4a62279130b5cebf0f006f0ced11a88f0418a4d1d33f675d0c1950af7d35d417",
+      "bytes": 1187
+    }
+  }
+}

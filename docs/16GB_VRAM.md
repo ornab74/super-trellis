@@ -2,6 +2,8 @@
 
 Use the **`16gb` memory profile** for a reduced, single-GPU asset and world
 workflow. It selects draft geometry, smaller textures, and CPU offloading.
+For TRELLIS, it also loads and releases one generation checkpoint at a time
+instead of retaining every inactive generation model in system RAM.
 Choose `--planner openai` for hosted GPT-6.3 Astra planning; otherwise the smaller
 profile uses deterministic planning in place of Muse. The `standard` profile
 remains the default.
@@ -12,9 +14,11 @@ The notebook defaults to hosted GPT Image reference generation, so both
 planning and image generation happen through OpenAI APIs. Image upload is also
 available; either route skips local FLUX model downloads and inference.
 
-**Status: experimental, awaiting a real 16 GB GPU run.** These changes reduce
-the actual model-loading and export workloads; they are not a measured memory
-guarantee. The pinned upstream TRELLIS.2 release documents a 24 GB minimum.
+**Status: experimental, awaiting a complete neural generation and export on a
+16 GB GPU.** The staged loader has passed lifecycle and equivalence checks with
+real CPU PyTorch modules and small safetensors checkpoints. Those checks establish
+the loading behavior, not a full TRELLIS or T4 memory peak. The pinned upstream
+TRELLIS.2 release documents a 24 GB minimum.
 Sparse geometry, CUDA extensions, and texture export can still exhaust a 16 GB
 card for some inputs. A successful offline test is not evidence of successful
 neural inference.
@@ -33,12 +37,48 @@ neural inference.
 | Background removal | ONNX CUDA preferred, CPU fallback | ONNX CPU |
 | DINO conditioning preflight | 512 and 1024 pixels | 512 pixels |
 | T4 attention/precision | Original newer-GPU defaults | xFormers dense/sparse attention; FP16 flow computation; Triton 3.2.0 |
-| Concurrent generation | Sequential processes | Sequential processes; inactive model weights stay in system RAM |
+| TRELLIS generation weights | Upstream loader retains the loaded models; native low-VRAM mode offloads inactive models to CPU | One of the six required generation models is loaded, used and discarded before the next |
+| DINO lifetime | Retained by the pipeline | Released after image conditioning, before the first generation checkpoint loads |
+| Concurrent assets | Sequential processes | Sequential processes; one asset and one sample at a time |
 
-The official TRELLIS pipeline already supports moving individual models between
-CPU and GPU. The smaller profile keeps that behavior, skips the high-resolution
-cascade, and releases the pipeline before GLB postprocessing. Merely changing
-the old 24 GB hardware check would not make the original workload fit.
+### How staged loading reduces host RAM
+
+The upstream `low_vram` option moves models between CPU and GPU, but retains
+inactive model objects in host RAM. The `16gb` worker instead constructs an
+initially empty generation pipeline and uses
+[`forge/model_memory.py`](../forge/model_memory.py) to control its lifetimes:
+
+1. Compute the 512 image conditioning and release DINO.
+2. Load and run the sparse-structure flow model, then release it before the
+   sparse-structure decoder loads.
+3. Load, run and release the shape and texture flow models in turn.
+4. Load, run and release the shape and texture decoders in turn. Drop
+   conditioning, coordinates and latent tensors after their final use.
+5. Release the pipeline before the separate GLB postprocessing step.
+
+Each stage uses the original upstream constructor and checkpoint loader. The
+samplers, normalization, decoder calls and seeded random-number sequence are
+preserved. The active model goes to the GPU for its work and is discarded
+afterward, avoiding a redundant copy back to CPU just before disposal. The
+`standard` profile keeps its existing upstream execution path. The weights are
+not quantized, retrained or replaced, and the model downloads are not reduced by
+this change.
+
+This removes the requirement to keep all generation models resident together.
+It does **not** eliminate the largest individual checkpoint's construction and
+loading allocations, decoder activations, or native export allocations. The
+shape decoder still uses its existing implementation; this is not a new tiled
+decoder. GLB export can build structures over the full decoded mesh before
+simplification, so the 100,000-triangle output target is not an intermediate
+memory bound.
+
+The [loader tests](../tests/test_model_memory.py) passed using PyTorch
+`2.6.0+cpu` and safetensors `0.8.0`. Small real modules/checkpoints produced the
+same output tensors and final CPU RNG state under eager and staged execution,
+including the tested BF16 and T4 FP16 policies. Weak-reference checks verify
+that previous modules and parameters are released before the next load; failure
+cases verify cleanup. These are CPU lifecycle and orchestration tests, not
+neural quality comparisons or measured T4 inference runs.
 
 FLUX sequential offloading moves smaller model components between RAM and VRAM.
 It is substantially slower than keeping the entire model on the GPU. The
@@ -53,11 +93,14 @@ model, or introduce an unverified quantized checkpoint.
   PyTorch/CUDA stack and an installed attention backend. T4 uses
   xFormers; supported newer GPUs use the existing FlashAttention path. This
   profile does not update the toolchain for newer GPU architectures.
-- **64 GB system RAM recommended** when generating references with FLUX. CPU
-  offloading trades VRAM use for system RAM use. A 16 GB graphics card does not
-  imply that 16 GB of system RAM is enough. Hosted GPT Image generation or an
-  uploaded image avoids loading FLUX for that asset; TRELLIS still needs host
-  RAM and no smaller RAM minimum has been measured here.
+- **High-RAM is recommended; no measured host-RAM minimum is established for
+  staged TRELLIS.** Loading one checkpoint at a time makes a low-RAM Colab
+  attempt more plausible than retaining all models, but successful loading,
+  decoding and export still depend on free RAM and the input. Hosted GPT Image
+  generation or an uploaded image also avoids the local FLUX workload. A 16 GB
+  graphics card does not imply that 16 GB of system RAM is enough. The optional
+  local FLUX path retains its **64 GB system-RAM recommendation**; it is not a
+  measured requirement for the hosted-image or upload path.
 - Sufficient disk space for the original TRELLIS and FLUX snapshots, caches,
   CUDA build dependencies, and generated results. Lower inference resolution
   does not shrink the model downloads.
@@ -131,6 +174,11 @@ credentials from Colab Secrets directly on its runtime.
 Selecting an unsupported Muse-based workflow produces an actionable error
 before launch. See [the full launcher guide](REMOTE_ONE_COMMAND.md) for setup,
 model access, and result recovery.
+
+The [Colab notebook](COLAB_T4.md) has additional project/variation tracking.
+It reuses matching, hash-checked brief, reference and mesh outputs, and can
+mirror project evidence to Drive. Those resume controls belong to the notebook;
+the standalone `openai-image` command below still makes a new request each time.
 
 ## Run directly on the GPU machine
 
@@ -214,12 +262,30 @@ presets. Disabling remeshing can change mesh cleanliness and topology. CPU
 offloading and CPU masking make generation slower. No latency or frames-per-
 second estimate has been measured for this profile.
 
+The notebook also offers an independent **Motion Studio** path: a procedural
+humanoid demo, heuristic rigging of a suitable supplied/generated humanoid,
+synthetic clips or BVH retargeting, CPU Blender rendering and a silent MP4.
+`WORKFLOW = "motion-demo"` skips OpenAI and TRELLIS entirely. An optional game
+export packages the animated character in a Godot controller arena. These are
+separate CPU/engine workflows; they do not establish that neural mesh generation
+fits a T4. See the [Colab controls](COLAB_T4.md#optional-motion-studio-and-playable-game)
+and [Motion Studio guide](MOTION_STUDIO.md).
+
 ## Validate the actual card
 
 Run one complete asset through generation **and GLB export**. Loading a model
 or completing the diffusion stage alone is not sufficient. Inspect the
 generation receipt and logs for the effective `16gb` settings, output hash,
-successful exit, and recorded PyTorch peak allocation/reservation.
+successful exit, and recorded PyTorch peak allocation/reservation. The staged
+receipt also records `model_memory.strategy = "staged_512"`, completed stage
+names, their parameter/buffer byte counts and the maximum number of resident
+generation models. Parameter bytes describe model storage, not the full memory
+used by a stage.
+
+On Linux, `host_memory.peak_rss_gib` is the inference process's measured peak
+resident set through export. The nested `model_memory.host_memory` value is
+captured earlier, after staged inference. Both exclude preprocessing
+subprocesses and other processes; neither is the total Colab host-RAM peak.
 
 For an independent device-wide view, run this in a second terminal on the GPU
 machine while the asset test is running:

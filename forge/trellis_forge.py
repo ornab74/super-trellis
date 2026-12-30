@@ -1374,21 +1374,25 @@ with tempfile.TemporaryDirectory(prefix="trellis-alpha-") as tmp:
 rembg.ForgePreMasked=background_removal.PreMaskedOnly
 pipeline_class=Trellis2ImageTo3DPipeline
 if small:
-    # The pinned upstream loader filters on this class attribute. The 512
-    # pipeline never calls the 1024 flow models, so keep their weights on disk.
+    import model_memory
+    # Initialize only the image encoder and sampler configuration. The 512
+    # stage driver loads and releases generation checkpoints one at a time.
     class Trellis512Pipeline(Trellis2ImageTo3DPipeline):
-        model_names_to_load=[name for name in Trellis2ImageTo3DPipeline.model_names_to_load
-                             if not name.endswith("_1024")]
+        model_names_to_load=[]
     pipeline_class=Trellis512Pipeline
 with dino_weights.local_pipeline_config(model,dino,pre_masked=True) as config_file:
     print("[TRELLIS] Loading original geometry/texture models with verified DINOv3 and pre-masked reference",flush=True)
     pipeline=pipeline_class.from_pretrained(str(model),config_file=config_file)
 if small:pipeline.low_vram=True
-hardware["converted_flow_models"]=memory_profile.apply_trellis_precision(pipeline,torch,hardware)
+if not small:hardware["converted_flow_models"]=memory_profile.apply_trellis_precision(pipeline,torch,hardware)
 pipeline.cuda()
 kind={512:"512",1024:"1024_cascade",1536:"1536_cascade"}[a.resolution]
+staging={"strategy":"upstream"}
 with torch.no_grad():
-    results=pipeline.run(image,seed=a.seed,pipeline_type=kind,num_samples=1)
+    if small:
+        results,staging=model_memory.run_512(pipeline,model,image,seed=a.seed,hardware=hardware)
+    else:
+        results=pipeline.run(image,seed=a.seed,pipeline_type=kind,num_samples=1)
     if not results:raise RuntimeError("Official model returned no mesh")
     mesh=results[0]
     if not hardware["native_bfloat16"]:
@@ -1422,13 +1426,14 @@ record={"status":"generated_by_official_model","kind":"official_trellis2_inferen
     "result_sha256":digest(dest),"result_bytes":dest.stat().st_size,
     "pipeline":kind,"requested_resolution":a.resolution,"texture_size":a.texture,
     "memory_profile":profile,"num_samples":1,"remesh":not small,
-    "hardware":hardware,
+    "hardware":hardware,"model_memory":staging,
     "torch_memory":memory_profile.torch_memory_stats(torch),
     "memory_validation":"Allocator measurements for this run; not a total-device VRAM guarantee",
     "target_triangles":a.decimation,"seed":a.seed,"gpu":torch.cuda.get_device_name(0),
     "gpu_gib":round(mem,2),"elapsed_seconds":round(time.monotonic()-start,2),
     "timestamp":datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "provenance_limitation":"Local execution receipt; not remote cryptographic attestation"}
+if small:record["host_memory"]=model_memory.host_memory_stats()
 path=dest.with_suffix(".generation.json")
 path.write_text(json.dumps(record,indent=2)+"\n")
 print(json.dumps(record,indent=2))

@@ -1,7 +1,46 @@
 # super-trellis
 
 Open-source research and prototype tooling for AI-guided 3D game assets, streamed Godot worlds, and cinematic neural user interfaces.
-<img src="blob:chrome-untrusted://media-app/e8122b86-1e11-4abb-8926-592c318e9ca3" alt="screenshot.png"/><img width="1600" height="900" alt="image" src="https://github.com/user-attachments/assets/3457ae4b-68e2-4467-a59f-430ddcb58c16" />
+
+## Colab Creation Lab — December 29, 2026
+
+**[Open the T4 Colab notebook](https://colab.research.google.com/github/ornab74/super-trellis/blob/codex/16gb-vram-profile/notebooks/super_trellis_colab_t4.ipynb)**
+· [Colab guide](docs/COLAB_T4.md)
+· [40 engineering ideas](docs/CREATION_LAB_ROADMAP.md)
+· [Actual video](examples/motion_lab/validated_walk/preview.mp4)
+· [Playable character ZIP](examples/motion_lab/playable_game/playable_character.zip)
+
+The smaller workflow now has a complete animation and game-export path.
+GPT-6.3 Astra plans the asset and GPT Image creates its reference in the cloud;
+the T4 handles 512-resolution TRELLIS generation. The 16gb worker loads and
+releases **one generation checkpoint at a time**, reducing the inactive models
+kept in host RAM. Project/variation folders preserve stage receipts and verify
+cached artifacts before reusing paid work.
+
+| Capability | Implemented behavior and evidence |
+|---|---|
+| [Staged TRELLIS memory](docs/16GB_VRAM.md) | DINO conditioning, then six model stages with explicit release. Actual CPU Torch lifecycle/equivalence tests pass; a complete T4 generation/export peak is still unmeasured. |
+| [Motion Studio](docs/MOTION_STUDIO.md) | Real 17-bone skinned character, experimental upright-humanoid GLB rigging, BVH mapping/retargeting, synthetic idle/walk/run/jump, and actual Bullet prop simulation. |
+| [Synthetic motion search](docs/MOTION_SEARCH.md) | 2,048 distinct gait candidates, saved baseline and full scores, finite cinematic BVH and a separately validated whole-cycle loop. |
+| [Video export](examples/motion_lab/validated_walk/README.md) | Actual four-second silent Blender render, 640×480, with editable `.blend`, animated GLB, settings and hashes. |
+| [Playable Godot export](docs/GAME_STARTER.md) | Movement, jumping, collisions, camera and skeletal playback. The included package passed actual headless Godot import, bone-motion and controller-physics checks. |
+| [Resumable notebook](docs/COLAB_T4.md) | Optional Drive persistence, hash-checked paid-stage reuse, live logs, resource/download checks, previews and portable exports. |
+
+[![Original procedural character with synthetic motion and simulated props](examples/motion_lab/validated_walk/poster.png)](examples/motion_lab/validated_walk/preview.mp4)
+
+**Try animation before downloading neural weights:** choose
+`WORKFLOW="motion-demo"` in the notebook. Enable `RUN_MOTION_SEARCH` for the
+candidate search and `EXPORT_PLAYABLE_GAME` for the Godot ZIP. This route needs
+Blender/FFmpeg but no paid model call or TRELLIS checkpoint. The original robot
+and its clip are procedural/synthetic fixtures; they are not neural outputs or
+captured human mocap. BVH import is implemented; human video-to-mocap recovery,
+learned auto-rigging and active ragdolls remain research directions.
+
+The 16 GB path remains experimental. Moving reference images to the API removes
+local FLUX weights, but TRELLIS activations and mesh export can still exceed a
+budget. CPU/Blender/Godot evidence does not prove a T4 neural run fits.
+
+<img width="1600" height="900" alt="Earlier project screenshot" src="https://github.com/user-attachments/assets/3457ae4b-68e2-4467-a59f-430ddcb58c16" />
 
 ## First successful end-to-end GPU demo — December 9, 2026
 
@@ -48,7 +87,8 @@ remove FLUX's memory load; TRELLIS's own GPU and host-RAM needs still apply.
 
 Select the experimental smaller profile with `bash start.sh --memory-profile 16gb`
 or add `--memory-profile 16gb` to `scripts/run-everything.sh`. It uses 512 geometry,
-1K textures, sequential CPU offloading for FLUX, CPU background removal, and
+1K textures, one-checkpoint-at-a-time TRELLIS loading, optional sequential CPU
+offloading for FLUX, CPU background removal, and
 hosted OpenAI or deterministic planning without the large Muse model. Start with one asset;
 64 GB system RAM is recommended for FLUX offloading. This profile has offline
 regression coverage but still needs an actual 16 GB GPU generation/export run.
