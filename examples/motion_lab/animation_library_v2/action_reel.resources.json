@@ -1,0 +1,41 @@
+{
+  "schema": "super-trellis-resource-monitor-v1",
+  "started_at": "2026-12-30T04:11:06.142397+00:00",
+  "elapsed_s": 280.625504,
+  "command_status": "completed",
+  "returncode": 0,
+  "sampling_interval_s": 0.2,
+  "root_pid": 6,
+  "host": {
+    "status": "sampled",
+    "samples": 1401,
+    "observed_process_identities": 1,
+    "sampled_peak_tree_rss_bytes": 265973760,
+    "largest_observed_process_hwm_bytes": 266244096,
+    "minimum_system_available_bytes": 9029873664,
+    "scope": "launched root and observed descendants; RSS sums count shared pages per process; not proportional/exclusive memory"
+  },
+  "gpu": {
+    "status": "not_requested",
+    "requested_physical_index": 0,
+    "samples": 0,
+    "device": null,
+    "first_sample_used_mib": null,
+    "sampled_peak_used_mib": null,
+    "minimum_sampled_free_mib": null,
+    "scope": "whole selected device including driver, native CUDA and other processes; not attribution to this command"
+  },
+  "samples": {
+    "file": "action_reel.resources.samples.jsonl",
+    "rows": 1402,
+    "omitted_rows": 0,
+    "sha256": "d019cc57f7932cc8644717c717fc0c7468628ef8dfcc9ea324afd949d8c92db7"
+  },
+  "limitations": [
+    "Sampling can miss short peaks and short-lived child processes; sampled maximum is not a hard memory bound.",
+    "Linux RSS accounting can be approximate; summed RSS double-counts pages shared by multiple processes.",
+    "Whole-device GPU usage includes concurrent work; first sample may occur after allocations have started.",
+    "A CPU-only or unavailable-GPU receipt does not establish that a T4 neural run fits."
+  ],
+  "monitor_errors": []
+}

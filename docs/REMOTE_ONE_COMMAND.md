@@ -1,5 +1,12 @@
 # TRELLIS FORGE — one command from your laptop
 
+**Using a 16 GB NVIDIA card?** Add `--memory-profile 16gb`, or start the terminal
+UI with `bash start.sh --memory-profile 16gb`. The reduced profile uses draft
+512 geometry, 1K textures, CPU offloading, and hosted OpenAI or deterministic planning. Begin
+with `--mode assets --assets 1`. Read the [16 GB guide](16GB_VRAM.md) for system
+RAM needs, unsupported Muse workflows, and the pending GPU validation. The
+larger defaults described below use the `standard` profile.
+
 Run this **on your local Linux machine / Chromebook `penguin` terminal**, **not**
 on the GPU server. Replace `YOUR_WORKING_USERNAME` with the login that worked.
 The IP shown is the server address the operator supplied.
@@ -11,7 +18,7 @@ bash -lc 'set -euo pipefail; R="$HOME/super-trellis"; if [ -d "$R/.git" ]; then 
 This performs an **expensive, authorized setup** on the user's own DigitalOcean GPU
 node. It may download multiple large repositories/model files. It expects an
 Ubuntu 24.04 x86_64 server, the NVIDIA driver and CUDA **toolkit (nvcc)**
-installed, at least 24 GB GPU VRAM (more recommended), sufficient RAM/disk,
+installed, at least 24 GB GPU VRAM for the standard profile (more recommended), sufficient RAM/disk,
 a working passwordless sudo or root account on the node, and SSH key-based
 access from the local terminal. It does not provision or bill a Droplet itself.
 
@@ -297,7 +304,7 @@ Newer Transformers 5.x nests the encoder under model.model.layer. Forge installs
 an in-process compatibility method for either layout (and both rotary embedding
 names), keeping the original pre-affine feature normalization and unchanged
 checkpoint bytes. Every launcher run performs real CUDA feature extraction at
-512 and 1024 pixels and checks the tensor shape and finite values before Muse
+512 and 1024 pixels (512 only in the `16gb` memory profile) and checks the tensor shape and finite values before Muse
 planning. Unsupported model layouts fail early; no Transformers downgrade or
 upstream source edits are necessary. See https://github.com/microsoft/TRELLIS.2/issues/147.
 

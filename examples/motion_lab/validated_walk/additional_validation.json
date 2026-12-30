@@ -1,0 +1,77 @@
+{
+  "frames": 48,
+  "joints": 17,
+  "max_world_joint_error_m": 5.333283593706274e-07,
+  "native_importer": "Blender io_anim_bvh",
+  "fallback": "bounded numerical BVH",
+  "experimental_rig_smoke": {
+    "status": "completed",
+    "input_sha256": "bee38ccf205216e3b816a315fdd7497dbb870e33438fc31e12e7dd942307a788",
+    "glb_validation": {
+      "meshes": 1,
+      "vertices": 6578,
+      "skins": 1,
+      "skinned_primitives": 5,
+      "max_skin_joints": 17,
+      "animations": 1,
+      "animation_channels": 51,
+      "animation_names": [
+        "Scene"
+      ]
+    },
+    "rig": {
+      "method": "experimental_upright_humanoid_distance_weights",
+      "experimental": true,
+      "source_bounds": {
+        "minimum": [
+          -0.5332756042480469,
+          -0.2549999952316284,
+          0.004999931901693344
+        ],
+        "maximum": [
+          0.5332759618759155,
+          0.15450717508792877,
+          2.0013551712036133
+        ]
+      },
+      "normalization_scale": 0.9918074226462833,
+      "normalized_height_m": 1.98,
+      "limitations": [
+        "Assumes an upright humanoid in a roughly T/A pose, facing -Y after import",
+        "No semantic landmark detection or learned auto-rigging",
+        "Original file is preserved; imported poses/rigs are snapshotted before rebinding",
+        "Inspect shoulders, hands and hips; adjust bones and weights in scene.blend"
+      ],
+      "bone_names": [
+        "hips",
+        "spine",
+        "chest",
+        "neck",
+        "head",
+        "upper_arm.L",
+        "forearm.L",
+        "hand.L",
+        "thigh.L",
+        "shin.L",
+        "foot.L",
+        "upper_arm.R",
+        "forearm.R",
+        "hand.R",
+        "thigh.R",
+        "shin.R",
+        "foot.R"
+      ],
+      "deform_bones": 17,
+      "weighted_vertices": 6191,
+      "weight_sum_range": [
+        0.9999999701976776,
+        1.0000000298023224
+      ]
+    }
+  },
+  "blender_integration_tests": {
+    "command": "MOTION_STUDIO_RUN_BLENDER_TESTS=1 python -m unittest discover -s tests -p test_motion_studio.py -v",
+    "tests": 13,
+    "result": "passed"
+  }
+}

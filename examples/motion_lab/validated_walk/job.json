@@ -1,0 +1,41 @@
+{
+  "format": "trellis-motion-job-v1",
+  "mode": "retarget",
+  "motion": "walk",
+  "duration": 4.0,
+  "fps": 12,
+  "width": 640,
+  "height": 480,
+  "seed": 42,
+  "frames": 48,
+  "render": true,
+  "physics": true,
+  "mapping": {
+    "hips": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "neck": "neck",
+    "head": "head",
+    "upper_arm.L": "upper_arm.L",
+    "forearm.L": "forearm.L",
+    "hand.L": "hand.L",
+    "thigh.L": "thigh.L",
+    "shin.L": "shin.L",
+    "foot.L": "foot.L",
+    "upper_arm.R": "upper_arm.R",
+    "forearm.R": "forearm.R",
+    "hand.R": "hand.R",
+    "thigh.R": "thigh.R",
+    "shin.R": "shin.R",
+    "foot.R": "foot.R"
+  },
+  "source_info": {
+    "bvh": {
+      "frame_count": 96,
+      "frame_time": 0.0416666667,
+      "duration_seconds": 3.9583333365,
+      "channel_count": 54
+    }
+  },
+  "bvh": "source.bvh"
+}

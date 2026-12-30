@@ -1,0 +1,186 @@
+{
+  "status": "completed",
+  "source_sha256": "d7da72af71fe04cacf5f83374071e0b5e177f2635eb71a594e2be075c76761c6",
+  "blender_version": "4.3.2",
+  "elapsed_seconds": 4.553,
+  "coverage": {
+    "status": "limited",
+    "reason": "Missing/ambiguous names, custom/generic targets, or target cap limits anatomical coverage",
+    "targets": [
+      {
+        "rig": "two_joint_fixture",
+        "bone": "forearm.L",
+        "role": "forearm.L",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "bone": "upper_arm.L",
+        "role": "upper_arm.L",
+        "selection": "name_alias"
+      }
+    ],
+    "missing_roles": [
+      {
+        "rig": "two_joint_fixture",
+        "role": "spine"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "chest"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "forearm.R"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "shin.L"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "shin.R"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "upper_arm.R"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "thigh.L"
+      },
+      {
+        "rig": "two_joint_fixture",
+        "role": "thigh.R"
+      }
+    ],
+    "ambiguous_roles": [],
+    "unsampled_weighted_bones": [],
+    "anatomical_limits_verified": false,
+    "scope": "Six local-axis numerical poses per selected bone; not every bone, combination or animation",
+    "targets_without_measured_vertex_motion": []
+  },
+  "review_required": true,
+  "finding_categories": {
+    "imported_weight_thresholds": false,
+    "degenerate_rest_geometry": false,
+    "posed_surface_thresholds": true
+  },
+  "vertex_index_scope": "Imported Blender mesh vertex indices; source accessor indices are separately reported",
+  "importer_policy": {
+    "guess_original_bind_pose": true,
+    "bone_heuristic": "BLENDER",
+    "disable_bone_shape": true
+  },
+  "baseline": "Imported armature rest pose, identity pose deltas, zero morph weights; no source animation",
+  "sampling": {
+    "poses": 13,
+    "frame_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "bend_degrees": 45.0,
+    "twist_degrees": 30.0,
+    "axis_convention": "Bone-local X/Z bends and Y twist; signs are sampled independently",
+    "pose_data": "pose_samples.json"
+  },
+  "imported_weights": [
+    {
+      "object": "known_rigid_cube",
+      "rig": "two_joint_fixture",
+      "vertices": 8,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 8
+      },
+      "max_influences": 1,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    }
+  ],
+  "excluded_objects": [],
+  "rest_geometry": [
+    {
+      "object": "known_rigid_cube",
+      "degenerate_edges": 0,
+      "degenerate_triangles": 0,
+      "length_epsilon_m": 2.7712817463587014e-08,
+      "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+    }
+  ],
+  "offending_regions": [
+    {
+      "object": "known_rigid_cube",
+      "region": "forearm.L",
+      "frame": 3,
+      "pose": "forearm.L bend X +45deg",
+      "element_outliers": 6,
+      "edge_outliers": 6,
+      "collapsed_triangles": 0
+    },
+    {
+      "object": "known_rigid_cube",
+      "region": "upper_arm.L",
+      "frame": 3,
+      "pose": "forearm.L bend X +45deg",
+      "element_outliers": 6,
+      "edge_outliers": 6,
+      "collapsed_triangles": 0
+    }
+  ],
+  "render": {
+    "status": "completed",
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 16,
+    "width": 1440,
+    "height": 1080,
+    "file": "contact_sheet.png",
+    "panels": [
+      {
+        "frame": 1,
+        "name": "rest",
+        "edge_outliers": 0,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 3,
+        "name": "forearm.L bend X +45deg",
+        "edge_outliers": 6,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 4,
+        "name": "forearm.L bend Z -45deg",
+        "edge_outliers": 6,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 2,
+        "name": "forearm.L bend X -45deg",
+        "edge_outliers": 2,
+        "collapsed_triangles": 0
+      }
+    ],
+    "colors": {
+      "blue": "within thresholds",
+      "amber": "edge ratio exceeded",
+      "red": "area ratio below threshold",
+      "magenta": "imported weight defect; raw source defects are separately reported"
+    }
+  }
+}

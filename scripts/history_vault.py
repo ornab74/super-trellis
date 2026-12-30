@@ -17,7 +17,7 @@ import stat
 AAD=b"trellis-forge-local-history-v1:"
 LIMIT=4*1024*1024
 TARGET=re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*@(?:[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$")
-SETTINGS=("quality","planner","assets","frames","skip_setup","muse_profile","prompt_layers","prompt_depth")
+SETTINGS=("quality","planner","assets","frames","skip_setup","muse_profile","prompt_layers","prompt_depth","memory_profile")
 MODES=("demo","world","assets","resume","advanced","agent","review","inspect","mechanic","cycle")
 
 def default_path():
@@ -28,8 +28,9 @@ def validate_settings(value):
     for key in SETTINGS:
         item=value.get(key)
         if key=="quality" and item in ("draft","quality","ultra"):out[key]=item
-        elif key=="planner" and item in ("muse","deterministic"):out[key]=item
+        elif key=="planner" and item in ("muse","deterministic","openai"):out[key]=item
         elif key=="muse_profile" and item in ("fast","studio","deep"):out[key]=item
+        elif key=="memory_profile" and item in ("standard","16gb"):out[key]=item
         elif key=="prompt_layers" and isinstance(item,str) and re.fullmatch(r"auto|[3-9]|[1-3][0-9]|40",item):out[key]=item
         elif key=="prompt_depth" and isinstance(item,str) and re.fullmatch(r"auto|[2-8]",item):out[key]=item
         elif key=="assets" and type(item) is int and 1<=item<=18:out[key]=item

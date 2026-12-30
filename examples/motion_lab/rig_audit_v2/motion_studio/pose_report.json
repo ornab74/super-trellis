@@ -1,0 +1,276 @@
+{
+  "status": "completed",
+  "source_sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+  "blender_version": "4.3.2",
+  "elapsed_seconds": 11.642,
+  "coverage": {
+    "status": "named_major_humanoid",
+    "reason": "All named major trunk/limb roles sampled",
+    "targets": [
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "spine",
+        "role": "spine",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "chest",
+        "role": "chest",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "forearm.L",
+        "role": "forearm.L",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "forearm.R",
+        "role": "forearm.R",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "shin.L",
+        "role": "shin.L",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "shin.R",
+        "role": "shin.R",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "upper_arm.L",
+        "role": "upper_arm.L",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "upper_arm.R",
+        "role": "upper_arm.R",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "thigh.L",
+        "role": "thigh.L",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "thigh.R",
+        "role": "thigh.R",
+        "selection": "name_alias"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "foot.L",
+        "role": null,
+        "selection": "generic_weighted_bone"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "foot.R",
+        "role": null,
+        "selection": "generic_weighted_bone"
+      }
+    ],
+    "missing_roles": [],
+    "ambiguous_roles": [],
+    "unsampled_weighted_bones": [
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "hips"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "neck"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "head"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "hand.L"
+      },
+      {
+        "rig": "MotionLab_Rig",
+        "bone": "hand.R"
+      }
+    ],
+    "anatomical_limits_verified": false,
+    "scope": "Six local-axis numerical poses per selected bone; not every bone, combination or animation",
+    "targets_without_measured_vertex_motion": []
+  },
+  "review_required": true,
+  "finding_categories": {
+    "imported_weight_thresholds": false,
+    "degenerate_rest_geometry": true,
+    "posed_surface_thresholds": false
+  },
+  "vertex_index_scope": "Imported Blender mesh vertex indices; source accessor indices are separately reported",
+  "importer_policy": {
+    "guess_original_bind_pose": true,
+    "bone_heuristic": "BLENDER",
+    "disable_bone_shape": true
+  },
+  "baseline": "Imported armature rest pose, identity pose deltas, zero morph weights; no source animation",
+  "sampling": {
+    "poses": 73,
+    "frame_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73
+    ],
+    "bend_degrees": 45.0,
+    "twist_degrees": 30.0,
+    "axis_convention": "Bone-local X/Z bends and Y twist; signs are sampled independently",
+    "pose_data": "pose_samples.json"
+  },
+  "imported_weights": [
+    {
+      "object": "Original_Procedural_Robot_Skin",
+      "rig": "MotionLab_Rig",
+      "vertices": 6191,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 5587,
+        "2": 604
+      },
+      "max_influences": 2,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    }
+  ],
+  "excluded_objects": [],
+  "rest_geometry": [
+    {
+      "object": "Original_Procedural_Robot_Skin",
+      "degenerate_edges": 224,
+      "degenerate_triangles": 224,
+      "length_epsilon_m": 2.9840659581661125e-07,
+      "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+    }
+  ],
+  "offending_regions": [],
+  "render": {
+    "status": "completed",
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 16,
+    "width": 1440,
+    "height": 1080,
+    "file": "contact_sheet.png",
+    "panels": [
+      {
+        "frame": 1,
+        "name": "rest",
+        "edge_outliers": 0,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 2,
+        "name": "spine bend X -45deg",
+        "edge_outliers": 0,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 3,
+        "name": "spine bend X +45deg",
+        "edge_outliers": 0,
+        "collapsed_triangles": 0
+      },
+      {
+        "frame": 4,
+        "name": "spine bend Z -45deg",
+        "edge_outliers": 0,
+        "collapsed_triangles": 0
+      }
+    ],
+    "colors": {
+      "blue": "within thresholds",
+      "amber": "edge ratio exceeded",
+      "red": "area ratio below threshold",
+      "magenta": "imported weight defect; raw source defects are separately reported"
+    }
+  }
+}

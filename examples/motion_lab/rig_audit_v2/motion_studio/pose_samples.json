@@ -1,0 +1,4375 @@
+{
+  "source_sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+  "scope": "Actual independently sampled audit frames, not frames from source animation",
+  "thresholds": {
+    "weight_sum_tolerance": 0.0001,
+    "max_influences": 8,
+    "max_edge_ratio": 2.0,
+    "min_edge_ratio": 0.25,
+    "min_area_ratio": 0.1,
+    "max_outlier_fraction": 0.0
+  },
+  "frames": [
+    {
+      "frame": 1,
+      "name": "rest",
+      "rig": null,
+      "bone": null,
+      "axis": null,
+      "degrees": 0.0,
+      "actual_bone_pose": null,
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 0,
+          "vertex_displacement_max_m": 0.0,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 1.0,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0,
+          "edge_log_strain_rms": 0.0,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 1.0,
+          "area_ratio_p01": 1.0,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 2,
+      "name": "spine bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          -6.292841803201554e-09,
+          0.18384777009487152,
+          1.3038477897644043
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.6774363387055031,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999706357508091,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000068489093688,
+          "edge_ratio_max": 1.0000366264404101,
+          "edge_log_strain_rms": 5.429280158264376e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999644641013635,
+          "area_ratio_p01": 0.9999736707951896,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 3,
+      "name": "spine bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          6.292841803201554e-09,
+          -0.18384777009487152,
+          1.3038477897644043
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.6774362341030674,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999600598941916,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000074079194432,
+          "edge_ratio_max": 1.0000351225571644,
+          "edge_log_strain_rms": 5.788937306581859e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999541475536178,
+          "area_ratio_p01": 0.9999735579105891,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 4,
+      "name": "spine bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          0.18384777009487152,
+          1.6693109117227323e-08,
+          1.3038477897644043
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.9102993134875841,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999600572773467,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000074628388342,
+          "edge_ratio_max": 1.0000681081575742,
+          "edge_log_strain_rms": 5.7527501476320025e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999952336735533,
+          "area_ratio_p01": 0.9999737428768217,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 5,
+      "name": "spine bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          -0.18384777009487152,
+          4.1074246226457944e-09,
+          1.3038477897644043
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.910299313487583,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999654284540156,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000007178252408,
+          "edge_ratio_max": 1.0000617741573692,
+          "edge_log_strain_rms": 5.877442695069429e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999620214956958,
+          "area_ratio_p01": 0.9999738330048196,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 6,
+      "name": "spine twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          -3.9312709662289975e-24,
+          1.3006847154883872e-08,
+          1.3799999952316284
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.5646054117701435,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999925463619064,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000012345738227,
+          "edge_ratio_max": 1.0000068917984024,
+          "edge_log_strain_rms": 8.889277770505412e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999990658946143,
+          "area_ratio_p01": 0.999995809485667,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 7,
+      "name": "spine twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "spine",
+      "role": "spine",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          4.107425066735004e-09,
+          1.1200000047683716
+        ],
+        "tail_world_m": [
+          -3.9312709662289975e-24,
+          1.3006847154883872e-08,
+          1.3799999952316284
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 4187,
+          "vertex_displacement_max_m": 0.5646054117701435,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999898742954801,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000012345738227,
+          "edge_ratio_max": 1.000008414821237,
+          "edge_log_strain_rms": 8.96187303319382e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999989834583603,
+          "area_ratio_p01": 0.9999954916502913,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 8,
+      "name": "chest bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          -5.324712226695283e-09,
+          0.15556353330612183,
+          1.5355634689331055
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.4800658343262202,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999706354793663,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000071366392076,
+          "edge_ratio_max": 1.0000341754485798,
+          "edge_log_strain_rms": 5.261404568461213e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999599014618621,
+          "area_ratio_p01": 0.9999763794900338,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 9,
+      "name": "chest bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          5.324712226695283e-09,
+          -0.15556350350379944,
+          1.5355634689331055
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.4800657323711894,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999600572670846,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000064828995385,
+          "edge_ratio_max": 1.0000335923224168,
+          "edge_log_strain_rms": 5.22394946427584e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999556839630459,
+          "area_ratio_p01": 0.9999734676960716,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 10,
+      "name": "chest bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          0.15556351840496063,
+          2.3656269831917598e-08,
+          1.5355634689331055
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.8495916460612135,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999576474238475,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000006809238078,
+          "edge_ratio_max": 1.0000681081575742,
+          "edge_log_strain_rms": 5.712983862766497e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999514462568355,
+          "area_ratio_p01": 0.9999737428768217,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 11,
+      "name": "chest bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          -0.15556351840496063,
+          1.3006845378527032e-08,
+          1.5355634689331055
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.8495916460612132,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999576474238475,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000065533539528,
+          "edge_ratio_max": 1.0000617741573692,
+          "edge_log_strain_rms": 5.800671773950359e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999581816237955,
+          "area_ratio_p01": 0.9999738330048196,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 12,
+      "name": "chest twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          4.536092988844663e-24,
+          2.053712577776423e-08,
+          1.600000023841858
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.5646054117701435,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999925463619064,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000012345738227,
+          "edge_ratio_max": 1.0000068917984024,
+          "edge_log_strain_rms": 8.883331240806502e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999990658946143,
+          "area_ratio_p01": 0.999995809485667,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 13,
+      "name": "chest twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "chest",
+      "role": "chest",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -3.931272543950808e-24,
+          1.3006845378527032e-08,
+          1.3799999952316284
+        ],
+        "tail_world_m": [
+          4.536092988844663e-24,
+          2.053712577776423e-08,
+          1.600000023841858
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 3921,
+          "vertex_displacement_max_m": 0.5646054117701435,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999898742954801,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000012345738227,
+          "edge_ratio_max": 1.000008414821237,
+          "edge_log_strain_rms": 8.955938885601839e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999989834583603,
+          "area_ratio_p01": 0.9999954916502913,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 14,
+      "name": "forearm.L bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.8204162120819092,
+          0.24041636288166046,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 439,
+          "vertex_displacement_max_m": 0.391535971878685,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238737895303906,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000039259481954,
+          "edge_log_strain_rms": 0.011493889533034176,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8564363537023603,
+          "area_ratio_p01": 0.876456987416488,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 15,
+      "name": "forearm.L bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.8204162120819092,
+          -0.24041633307933807,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 439,
+          "vertex_displacement_max_m": 0.3915359903127571,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238738503365943,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000095614205797,
+          "edge_log_strain_rms": 0.011493882105760531,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8564357547618942,
+          "area_ratio_p01": 0.8764574401251273,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 16,
+      "name": "forearm.L bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.8204163312911987,
+          -3.7900075966490476e-08,
+          1.3095837831497192
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 469,
+          "vertex_displacement_max_m": 0.39153577476068613,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238756141536668,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.000011340494432,
+          "edge_log_strain_rms": 0.010554257661589121,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8589022309106635,
+          "area_ratio_p01": 0.8905578997192418,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 17,
+      "name": "forearm.L bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.8204161524772644,
+          7.555146908089228e-08,
+          1.7904164791107178
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 469,
+          "vertex_displacement_max_m": 0.39153606640743327,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238749197223406,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000112749820183,
+          "edge_log_strain_rms": 0.010554238480738408,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8589027710585037,
+          "area_ratio_p01": 0.8905607203735799,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 18,
+      "name": "forearm.L twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.9199999570846558,
+          1.8825700109914578e-08,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 468,
+          "vertex_displacement_max_m": 0.044462198325258426,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9659206289437493,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000104351601602,
+          "edge_log_strain_rms": 0.00461347420783233,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9354657978198782,
+          "area_ratio_p01": 0.9501475165761928,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 19,
+      "name": "forearm.L twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.5799999237060547,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          0.9199999570846558,
+          1.8825700109914578e-08,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 468,
+          "vertex_displacement_max_m": 0.044462218171524445,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9659225965025386,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000104351601602,
+          "edge_log_strain_rms": 0.004613481552505204,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9354656892143536,
+          "area_ratio_p01": 0.9501474069348177,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 20,
+      "name": "forearm.R bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.8204162120819092,
+          0.24041636288166046,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 439,
+          "vertex_displacement_max_m": 0.391535971878685,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238738503365943,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000039259481954,
+          "edge_log_strain_rms": 0.011493877829730343,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8564357547618712,
+          "area_ratio_p01": 0.8764572623478887,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 21,
+      "name": "forearm.R bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.8204162120819092,
+          -0.24041633307933807,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 439,
+          "vertex_displacement_max_m": 0.3915359903127571,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238737895303906,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000098016818473,
+          "edge_log_strain_rms": 0.011493894392469537,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8564359978647577,
+          "area_ratio_p01": 0.8764573105944805,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 22,
+      "name": "forearm.R bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.8204161524772644,
+          7.555146908089228e-08,
+          1.7904164791107178
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 469,
+          "vertex_displacement_max_m": 0.39153606640743327,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238734500111873,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000112749820183,
+          "edge_log_strain_rms": 0.010554235679926919,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8589013319728933,
+          "area_ratio_p01": 0.8905609230605249,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 23,
+      "name": "forearm.R bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.8204163312911987,
+          -3.7900079519204155e-08,
+          1.3095837831497192
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 469,
+          "vertex_displacement_max_m": 0.39153577476068613,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9238756141536816,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.000011340494432,
+          "edge_log_strain_rms": 0.0105542703346804,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8589002203097263,
+          "area_ratio_p01": 0.8905579091352303,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 24,
+      "name": "forearm.R twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.9199999570846558,
+          1.882569833355774e-08,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 468,
+          "vertex_displacement_max_m": 0.044462218171524445,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9659225965025386,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000104351601602,
+          "edge_log_strain_rms": 0.004613484223224163,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9354657228759533,
+          "area_ratio_p01": 0.9501471936571227,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 25,
+      "name": "forearm.R twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "forearm.R",
+      "role": "forearm.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -0.5799999237060547,
+          1.88256965572009e-08,
+          1.5500000715255737
+        ],
+        "tail_world_m": [
+          -0.9199999570846558,
+          1.882569833355774e-08,
+          1.5500001907348633
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 468,
+          "vertex_displacement_max_m": 0.044462198325258426,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9659206289437493,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000104351601602,
+          "edge_log_strain_rms": 0.004613470809325597,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9354657978197609,
+          "area_ratio_p01": 0.9501474773430534,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 26,
+      "name": "shin.L bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.12999995052814484,
+          0.29698488116264343,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 512,
+          "vertex_displacement_max_m": 0.47283647420328534,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246703238434183,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000021832210233,
+          "edge_log_strain_rms": 0.010355911423447538,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603153225922008,
+          "area_ratio_p01": 0.8916627324388957,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 27,
+      "name": "shin.L bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.130000039935112,
+          -0.29698488116264343,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 512,
+          "vertex_displacement_max_m": 0.4728364209855595,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246704578145583,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000020019749503,
+          "edge_log_strain_rms": 0.010355919647096314,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603159806301739,
+          "area_ratio_p01": 0.8916633290323458,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 28,
+      "name": "shin.L bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.16698488593101501,
+          -6.938481078577752e-08,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 513,
+          "vertex_displacement_max_m": 0.4420948391361897,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.924670298163045,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000028581698923,
+          "edge_log_strain_rms": 0.010441257606249588,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.860314767099649,
+          "area_ratio_p01": 0.8916633465253382,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 29,
+      "name": "shin.L bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.42698487639427185,
+          2.0302122649695775e-08,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 513,
+          "vertex_displacement_max_m": 0.4420948316576515,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246702981631267,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000036526515512,
+          "edge_log_strain_rms": 0.010441258443410978,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603146745931413,
+          "area_ratio_p01": 0.891663567382085,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 30,
+      "name": "shin.L twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.12999999523162842,
+          -2.875197324669898e-08,
+          0.16000014543533325
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 483,
+          "vertex_displacement_max_m": 0.13503314263785637,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9662719157155006,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000014544284153,
+          "edge_log_strain_rms": 0.005003177305884676,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9349910623271621,
+          "area_ratio_p01": 0.944135166464944,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 31,
+      "name": "shin.L twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.L",
+      "role": "shin.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.12999999523162842,
+          -2.875197324669898e-08,
+          0.16000014543533325
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 483,
+          "vertex_displacement_max_m": 0.13503313519635296,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9662716770635162,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000008755936127,
+          "edge_log_strain_rms": 0.005003179830181693,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9349908356447028,
+          "area_ratio_p01": 0.9441350997159281,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 32,
+      "name": "shin.R bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.130000039935112,
+          0.29698488116264343,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 512,
+          "vertex_displacement_max_m": 0.47283653383548013,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246703884618855,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000021832210233,
+          "edge_log_strain_rms": 0.01035591720511245,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603151039951175,
+          "area_ratio_p01": 0.8916633200211735,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 33,
+      "name": "shin.R bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.12999995052814484,
+          -0.29698488116264343,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 512,
+          "vertex_displacement_max_m": 0.47283647361036674,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246700973961275,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000027096427109,
+          "edge_log_strain_rms": 0.010355922385802465,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.860314840196085,
+          "area_ratio_p01": 0.8916637123224298,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 34,
+      "name": "shin.R bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.42698487639427185,
+          -6.938481078577752e-08,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 513,
+          "vertex_displacement_max_m": 0.44209481891553326,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.924670298163045,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000037717794807,
+          "edge_log_strain_rms": 0.01044126003804855,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603153023971587,
+          "area_ratio_p01": 0.891663642876146,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 35,
+      "name": "shin.R bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          0.16698488593101501,
+          2.0302122649695775e-08,
+          0.28301531076431274
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 513,
+          "vertex_displacement_max_m": 0.4420948661877944,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9246702981630598,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000028581726066,
+          "edge_log_strain_rms": 0.010441258869155562,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.8603151740943683,
+          "area_ratio_p01": 0.8916634023541374,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 36,
+      "name": "shin.R twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.12999999523162842,
+          -2.875197324669898e-08,
+          0.16000014543533325
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 483,
+          "vertex_displacement_max_m": 0.13503314263539476,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9662715389135919,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000007373217796,
+          "edge_log_strain_rms": 0.005003177750001625,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9349906530259674,
+          "area_ratio_p01": 0.9441351099279278,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 37,
+      "name": "shin.R twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "shin.R",
+      "role": "shin.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          -1.4375983070635812e-08,
+          0.5800001621246338
+        ],
+        "tail_world_m": [
+          -0.12999999523162842,
+          -2.875197324669898e-08,
+          0.16000014543533325
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 483,
+          "vertex_displacement_max_m": 0.13503314891111226,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9662717238526057,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000018385605693,
+          "edge_log_strain_rms": 0.005003177404527711,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9349907930842011,
+          "area_ratio_p01": 0.9441351735299071,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 38,
+      "name": "upper_arm.L bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.4687005877494812,
+          0.26870062947273254,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818642063212345,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999965944116758,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000151567272,
+          "edge_ratio_max": 1.0000039259481954,
+          "edge_log_strain_rms": 3.234992786789137e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999884358940808,
+          "area_ratio_p01": 0.9999981210530724,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 39,
+      "name": "upper_arm.L bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.4687005877494812,
+          -0.26870056986808777,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818641705993955,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999965624873649,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000170127944,
+          "edge_ratio_max": 1.000007741082007,
+          "edge_log_strain_rms": 3.8274260842626497e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999884358940808,
+          "area_ratio_p01": 0.9999981369597506,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 40,
+      "name": "upper_arm.L bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.468700647354126,
+          9.572628911769243e-09,
+          1.2812994718551636
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818641050621619,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999991314355246,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000450961039,
+          "edge_ratio_max": 1.0000087298573832,
+          "edge_log_strain_rms": 7.836029113916511e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999888500391828,
+          "area_ratio_p01": 0.9999947265793532,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 41,
+      "name": "upper_arm.L bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.46870046854019165,
+          2.8078769531703074e-08,
+          1.8187006711959839
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.681864029284702,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999985166956317,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000003384612253,
+          "edge_ratio_max": 1.0000170445848062,
+          "edge_log_strain_rms": 1.1585742365831876e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999765297979688,
+          "area_ratio_p01": 0.9999946672655623,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 42,
+      "name": "upper_arm.L twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.5799999833106995,
+          1.8825700109914578e-08,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 682,
+          "vertex_displacement_max_m": 0.054352058008890314,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999901398134646,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000389538692,
+          "edge_ratio_max": 1.0000103252772414,
+          "edge_log_strain_rms": 7.087495785973589e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999817379508485,
+          "area_ratio_p01": 0.9999955335981896,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 43,
+      "name": "upper_arm.L twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.20000000298023224,
+          1.88256965572009e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          0.5799999833106995,
+          1.8825700109914578e-08,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 682,
+          "vertex_displacement_max_m": 0.05435204145741446,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999989899556921,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000003388344028,
+          "edge_ratio_max": 1.0000089948104927,
+          "edge_log_strain_rms": 6.574075693886273e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999817379512219,
+          "area_ratio_p01": 0.9999963371524806,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 44,
+      "name": "upper_arm.R bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.4687005877494812,
+          0.26870062947273254,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818642063212345,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999958767769077,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000163452569,
+          "edge_ratio_max": 1.000004334858945,
+          "edge_log_strain_rms": 3.3241024215057676e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999884358940808,
+          "area_ratio_p01": 0.9999980787979432,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 45,
+      "name": "upper_arm.R bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.4687005877494812,
+          -0.26870056986808777,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818641705993955,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999958807790882,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000159391569,
+          "edge_ratio_max": 1.0000048315893144,
+          "edge_log_strain_rms": 3.723876365230359e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999884358940808,
+          "area_ratio_p01": 0.9999981969664113,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 46,
+      "name": "upper_arm.R bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.46870046854019165,
+          2.8078767755346234e-08,
+          1.8187006711959839
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.681864029284702,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999853882392521,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000299451485,
+          "edge_ratio_max": 1.0000170445848062,
+          "edge_log_strain_rms": 1.158778563542567e-06,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999764517538474,
+          "area_ratio_p01": 0.9999947719260536,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 47,
+      "name": "upper_arm.R bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.468700647354126,
+          9.572626247233984e-09,
+          1.2812994718551636
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 688,
+          "vertex_displacement_max_m": 0.6818641050621619,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999913143557686,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000003972358504,
+          "edge_ratio_max": 1.0000087298573832,
+          "edge_log_strain_rms": 7.873235636356497e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999988850039183,
+          "area_ratio_p01": 0.9999947265793532,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 48,
+      "name": "upper_arm.R twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.5799999833106995,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 682,
+          "vertex_displacement_max_m": 0.05435204145741446,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999901398134646,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000003477849337,
+          "edge_ratio_max": 1.000009005478969,
+          "edge_log_strain_rms": 6.420508932925078e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999817379512225,
+          "area_ratio_p01": 0.9999962938252971,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 49,
+      "name": "upper_arm.R twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "upper_arm.R",
+      "role": "upper_arm.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -0.20000000298023224,
+          1.882569478084406e-08,
+          1.5499999523162842
+        ],
+        "tail_world_m": [
+          -0.5799999833106995,
+          1.882569833355774e-08,
+          1.5500000715255737
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 682,
+          "vertex_displacement_max_m": 0.054352058008890314,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999989899556921,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000377167688,
+          "edge_ratio_max": 1.0000103252769386,
+          "edge_log_strain_rms": 7.165533703950563e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999817379508492,
+          "area_ratio_p01": 0.9999957274477143,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 50,
+      "name": "thigh.L bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.130000039935112,
+          0.29698488116264343,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7799329789258814,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999948086606327,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000175593103,
+          "edge_ratio_max": 1.0000035658411748,
+          "edge_log_strain_rms": 3.25423722403689e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999929323921349,
+          "area_ratio_p01": 0.9999976910486494,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 51,
+      "name": "thigh.L bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.12999995052814484,
+          -0.29698488116264343,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7799329694482794,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999949970673132,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000001959516842,
+          "edge_ratio_max": 1.0000055854834629,
+          "edge_log_strain_rms": 3.6378353511508293e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999928799561948,
+          "area_ratio_p01": 0.9999977282409784,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 52,
+      "name": "thigh.L bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.16698488593101501,
+          3.4678109273045266e-08,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7627026864504559,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999969128315412,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000175012615,
+          "edge_ratio_max": 1.0000042276103063,
+          "edge_log_strain_rms": 3.007885031248636e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999935454270971,
+          "area_ratio_p01": 0.9999982118629027,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 53,
+      "name": "thigh.L bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.42698487639427185,
+          -5.5008825938784867e-08,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7627026878057381,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999957123923637,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000001730671084,
+          "edge_ratio_max": 1.0000059279139282,
+          "edge_log_strain_rms": 3.3715647188396093e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999905686578201,
+          "area_ratio_p01": 0.9999980614265565,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 54,
+      "name": "thigh.L twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.12999999523162842,
+          -1.437598839970633e-08,
+          0.5799999833106995
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 668,
+          "vertex_displacement_max_m": 0.13503314263785637,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999985988685244,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000018320109,
+          "edge_ratio_max": 1.0000019587608415,
+          "edge_log_strain_rms": 1.0013872676268213e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999970667867514,
+          "area_ratio_p01": 0.9999994696540482,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 55,
+      "name": "thigh.L twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.L",
+      "role": "thigh.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.12999999523162842,
+          -1.437598839970633e-08,
+          0.5799999833106995
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 668,
+          "vertex_displacement_max_m": 0.1350331337256931,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999990233151496,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000000608061452,
+          "edge_ratio_max": 1.0000010851693026,
+          "edge_log_strain_rms": 7.483772438957264e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999976198674204,
+          "area_ratio_p01": 0.9999995804209816,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 56,
+      "name": "thigh.R bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.12999995052814484,
+          0.29698488116264343,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7799329737342802,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999954108192667,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000002080299568,
+          "edge_ratio_max": 1.0000058896045945,
+          "edge_log_strain_rms": 3.6850705096815506e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999924930449202,
+          "area_ratio_p01": 0.9999978024585757,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 57,
+      "name": "thigh.R bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.130000039935112,
+          -0.29698488116264343,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7799329609081815,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999945859759423,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000001999150954,
+          "edge_ratio_max": 1.0000063810059376,
+          "edge_log_strain_rms": 3.80100349837484e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999947246382643,
+          "area_ratio_p01": 0.9999975380674075,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 58,
+      "name": "thigh.R bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.42698487639427185,
+          3.4678109273045266e-08,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7627026927396533,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999958967530893,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000001610416904,
+          "edge_ratio_max": 1.0000038394190705,
+          "edge_log_strain_rms": 2.8965558797281135e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999905686578201,
+          "area_ratio_p01": 0.9999982701394582,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 59,
+      "name": "thigh.R bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          0.16698488593101501,
+          -5.5008825938784867e-08,
+          0.703015148639679
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 732,
+          "vertex_displacement_max_m": 0.7627027160327579,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999966943231402,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000177489211,
+          "edge_ratio_max": 1.000004010282099,
+          "edge_log_strain_rms": 2.9910950521836905e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999935454270971,
+          "area_ratio_p01": 0.9999982104496079,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 60,
+      "name": "thigh.R twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.12999999523162842,
+          -1.437598839970633e-08,
+          0.5799999833106995
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 668,
+          "vertex_displacement_max_m": 0.1350331500793598,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999998445762693,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.000000028209848,
+          "edge_ratio_max": 1.0000010769044727,
+          "edge_log_strain_rms": 9.003553264188105e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999969189972405,
+          "area_ratio_p01": 0.9999993768400546,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 61,
+      "name": "thigh.R twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "thigh.R",
+      "role": "thigh.R",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -0.12999999523162842,
+          0.0,
+          1.0
+        ],
+        "tail_world_m": [
+          -0.12999999523162842,
+          -1.437598839970633e-08,
+          0.5799999833106995
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 668,
+          "vertex_displacement_max_m": 0.1350331114011826,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999988411388038,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000000564706923,
+          "edge_ratio_max": 1.0000012451838487,
+          "edge_log_strain_rms": 8.697975603548306e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999980243448773,
+          "area_ratio_p01": 0.999999508579312,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 62,
+      "name": "foot.L bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.12999989092350006,
+          -0.17761202156543732,
+          -0.22059667110443115
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.21858181728460066,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999991087691661,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000015443984658,
+          "edge_log_strain_rms": 7.152666932916335e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999999001858185,
+          "area_ratio_p01": 0.9999999345904163,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 63,
+      "name": "foot.L bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.13000012934207916,
+          -0.38059696555137634,
+          0.3376123011112213
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.2185818831189859,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.999997908480525,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.000001441862882,
+          "edge_log_strain_rms": 8.274920403861809e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999997636074917,
+          "area_ratio_p01": 0.999999866328429,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 64,
+      "name": "foot.L bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.16698487102985382,
+          -0.2791045308113098,
+          0.05850791931152344
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.22007661867698902,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999985875159464,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000016195976211,
+          "edge_log_strain_rms": 8.972955483850133e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999981960592159,
+          "area_ratio_p01": 0.9999998193513595,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 65,
+      "name": "foot.L bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.42698490619659424,
+          -0.27910444140434265,
+          0.058507710695266724
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.22007664058212337,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999982909104652,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000022122119079,
+          "edge_log_strain_rms": 1.1105685403706055e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999974891527934,
+          "area_ratio_p01": 0.9999999487637317,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 66,
+      "name": "foot.L twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.1300000101327896,
+          -0.39471331238746643,
+          0.01646825671195984
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.08906640185499219,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999987641999416,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000010852670422,
+          "edge_log_strain_rms": 7.326836485302154e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999986738750885,
+          "area_ratio_p01": 0.999999724733482,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 67,
+      "name": "foot.L twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.L",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.1300000101327896,
+          -2.8751966141271623e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.1300000101327896,
+          -0.39471331238746643,
+          0.01646825671195984
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.08906639256679186,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999980549395956,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.000002581432749,
+          "edge_log_strain_rms": 1.2674851572874594e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999969451126176,
+          "area_ratio_p01": 0.9999997774301254,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 68,
+      "name": "foot.R bend X -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.13000012934207916,
+          -0.17761202156543732,
+          -0.22059667110443115
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.21858183357084018,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999990079535889,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000012741996207,
+          "edge_log_strain_rms": 7.442276207285705e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999998879066182,
+          "area_ratio_p01": 1.0,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 69,
+      "name": "foot.R bend X +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.12999989092350006,
+          -0.38059696555137634,
+          0.3376123011112213
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.21858188311899152,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999985262917218,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000018858859832,
+          "edge_log_strain_rms": 7.788874498728342e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999980686791099,
+          "area_ratio_p01": 0.9999999953560722,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 70,
+      "name": "foot.R bend Z -45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.42698490619659424,
+          -0.2791045308113098,
+          0.05850791931152344
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.2200766604198041,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999985802839276,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.000001804510997,
+          "edge_log_strain_rms": 1.0150132602840012e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.999998381402885,
+          "area_ratio_p01": 0.9999999651741855,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 71,
+      "name": "foot.R bend Z +45deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          0.16698487102985382,
+          -0.27910444140434265,
+          0.058507710695266724
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.22007662500751551,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999988509043618,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000011983968888,
+          "edge_log_strain_rms": 8.626553697686027e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999984774368897,
+          "area_ratio_p01": 0.9999997263191922,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 72,
+      "name": "foot.R twist Y -30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.1300000101327896,
+          -0.39471331238746643,
+          0.01646825671195984
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.08906639121111101,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999980260881447,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000028168990207,
+          "edge_log_strain_rms": 1.237192873444445e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999967998307931,
+          "area_ratio_p01": 0.9999994950055222,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 73,
+      "name": "foot.R twist Y +30deg",
+      "rig": "MotionLab_Rig",
+      "bone": "foot.R",
+      "role": null,
+      "selection": "generic_weighted_bone",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          -0.1300000101327896,
+          -2.8751969693985302e-08,
+          0.1600002944469452
+        ],
+        "tail_world_m": [
+          -0.1300000101327896,
+          -0.39471331238746643,
+          0.01646825671195984
+        ]
+      },
+      "meshes": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "rig": "MotionLab_Rig",
+          "vertices": 6191,
+          "valid_edges": 10646,
+          "valid_triangles": 4928,
+          "moved_vertices": 298,
+          "vertex_displacement_max_m": 0.08906639820011401,
+          "rest_degenerate_edges": 224,
+          "rest_degenerate_triangles": 224,
+          "edge_ratio_min": 0.9999984959316227,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0000018197153855,
+          "edge_log_strain_rms": 1.0262216242869177e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999970241179774,
+          "area_ratio_p01": 0.9999996883200226,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    }
+  ]
+}

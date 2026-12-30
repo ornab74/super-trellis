@@ -1,21 +1,32 @@
 #!/usr/bin/env bash
 # Uploaded to the GPU via stdin by run-everything.sh; does not require a remote agent.
 set -Eeuo pipefail
-if (($#<9 || $#>13)); then echo 'Expected 9 to 13 vetted launcher parameters' >&2; exit 2; fi
+if (($#<9 || $#>14)); then echo 'Expected 9 to 14 vetted launcher parameters' >&2; exit 2; fi
 SOURCE_COMMIT="$1"; RUN_ID="$2"; PROMPT64="$3"; PLANNER="$4"
 QUALITY="$5"; ASSETS="$6"; FRAMES="$7"; SKIP_SETUP="$8"; ALL_FRAMES="$9"; MODE="${10:-demo}"; MUSE_PROFILE="${11:-fast}"; PROMPT_LAYERS="${12:-auto}"; PROMPT_DEPTH="${13:-auto}"
+MEMORY_PROFILE="${14:-standard}"
 [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || "$SOURCE_COMMIT" =~ ^[0-9a-f]{64}$ ]] || exit 2
 [[ "$RUN_ID" =~ ^tx-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$ ]] || exit 2
-[[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || exit 2
+[[ "$PLANNER" == muse || "$PLANNER" == deterministic || "$PLANNER" == openai ]] || exit 2
 [[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || exit 2
 [[ "$ASSETS" =~ ^[1-9][0-9]?$ ]] && ((ASSETS<=18)) || exit 2
 [[ "$FRAMES" =~ ^[1-9][0-9]{0,2}$ ]] && ((FRAMES<=900)) || exit 2
 [[ "$SKIP_SETUP" == 0 || "$SKIP_SETUP" == 1 ]] || exit 2
 [[ "$ALL_FRAMES" == 0 || "$ALL_FRAMES" == 1 ]] || exit 2
-[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] || exit 2
+[[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle || "$MODE" == setup ]] || exit 2
 [[ "$MUSE_PROFILE" == fast || "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]] || exit 2
 [[ "$PROMPT_LAYERS" =~ ^(auto|[3-9]|[1-3][0-9]|40)$ ]] || exit 2
 [[ "$PROMPT_DEPTH" =~ ^(auto|[2-8])$ ]] || exit 2
+[[ "$MEMORY_PROFILE" == standard || "$MEMORY_PROFILE" == 16gb ]] || { echo 'Invalid memory profile' >&2; exit 2; }
+if [[ "$MEMORY_PROFILE" == 16gb ]]; then
+  case "$MODE" in
+    advanced|agent|review|mechanic|cycle)
+      echo "Mode '$MODE' is unavailable in the 16gb memory profile." >&2; exit 2;;
+  esac
+  [[ "$PLANNER" != muse ]] || PLANNER=deterministic
+  QUALITY=draft; MUSE_PROFILE=fast
+fi
+export TRELLIS_MEMORY_PROFILE="$MEMORY_PROFILE"
 export TRELLIS_MUSE_PROFILE="$MUSE_PROFILE" TRELLIS_RUN_ID="$RUN_ID"
 export TRELLIS_PROMPT_MAX_LAYERS="$PROMPT_LAYERS" TRELLIS_PROMPT_MAX_DEPTH="$PROMPT_DEPTH"
 if [[ "$MUSE_PROFILE" == studio || "$MUSE_PROFILE" == deep ]]; then export TRELLIS_QUANTUM_PROMPTS=1; else export TRELLIS_QUANTUM_PROMPTS=0; fi
@@ -24,7 +35,7 @@ MAX_PROMPT=3000
 [[ "$MODE" != agent && "$MODE" != world ]] || MAX_PROMPT=12000
 [[ ${#PROMPT} -gt 0 && ${#PROMPT} -le MAX_PROMPT ]] || exit 2
 
-WORK="$HOME/trellis-forge"; REPO="$HOME/super-trellis"
+WORK="${TRELLIS_FORGE_HOME:-$HOME/trellis-forge}"; REPO="${TRELLIS_REPO_DIR:-$HOME/super-trellis}"
 EXPORT="$WORK/exports/$RUN_ID"; STAGE='preflight'; WORLD_SLUG=''
 mkdir -p "$WORK/logs" "$WORK/exports" "$EXPORT"
 RUN_START_MARKER="$EXPORT/.started"
@@ -91,11 +102,12 @@ finish() {
     else cp -a "$WORK/logs/." "$EXPORT/logs/" || true; fi
   fi
   printf '%s\n' "$WORLD_SLUG" > "$EXPORT/WORLD_SLUG"
-  python3 - "$EXPORT" "$STAGE" "$rc" "$SOURCE_COMMIT" "$ALL_FRAMES" <<'PY'
+  python3 - "$EXPORT" "$STAGE" "$rc" "$SOURCE_COMMIT" "$ALL_FRAMES" "$MEMORY_PROFILE" <<'PY'
 import datetime,hashlib,json,pathlib,sys
 root=pathlib.Path(sys.argv[1]); stage=sys.argv[2]; rc=int(sys.argv[3]); commit=sys.argv[4]
 state={'run_id':root.name,'stage':stage,'return_code':rc,'status':'success' if rc==0 else 'failed',
        'source_commit':commit,'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+       'memory_profile':sys.argv[6],
        'limitation':'Actual neural/Godot results must be checked from generation and capture receipts.'}
 (root/'STATUS.json').write_text(json.dumps(state,indent=2)+'\n')
 rows={}
@@ -117,7 +129,20 @@ echo "START $RUN_ID on $(hostname)"
 command -v nvidia-smi >/dev/null || { echo 'No NVIDIA driver; run on a real GPU Droplet.' >&2; exit 3; }
 nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader
 GPU_MIB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')"
-[[ "$GPU_MIB" =~ ^[0-9]+$ ]] && ((GPU_MIB>=24000)) || { echo 'At least 24GB NVIDIA VRAM is required.' >&2; exit 3; }
+if [[ "$MEMORY_PROFILE" == 16gb ]]; then
+  # T4 ECC/driver reservations commonly leave about 15109 MiB addressable.
+  [[ "$GPU_MIB" =~ ^[0-9]+$ ]] && ((GPU_MIB>=14500)) || { echo 'The 16gb profile requires a 16 GB class NVIDIA GPU (at least 14500 MiB visible, allowing T4 ECC reservations).' >&2; exit 3; }
+  if [[ -e "$WORK/jobs/muse.pid.json" ]]; then
+    echo 'A Muse process is recorded in this workspace. Stop it before running the 16gb profile, using the Forge ownership checks:' >&2
+    echo 'python3 ~/super-trellis/forge/trellis_forge.py --home ~/trellis-forge muse-stop' >&2
+    exit 3
+  fi
+  GPU_FREE_MIB="$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1 | tr -d ' ')"
+  [[ "$GPU_FREE_MIB" =~ ^[0-9]+$ ]] && ((GPU_FREE_MIB>=14000)) || { echo "The 16gb profile needs at least 14000 MiB free before starting (reported: $GPU_FREE_MIB). Stop other GPU jobs and close GPU-heavy applications." >&2; exit 3; }
+  echo '[memory] 16gb profile: CPU offload, 512px generation, no Muse. Allow ample system RAM; successful GPU inference must still be measured.'
+else
+  [[ "$GPU_MIB" =~ ^[0-9]+$ ]] && ((GPU_MIB>=24000)) || { echo 'At least 24GB NVIDIA VRAM is required for the standard profile. Use --memory-profile 16gb for a 16 GB card.' >&2; exit 3; }
+fi
 command -v git >/dev/null || { echo 'git missing on GPU node; install git first' >&2; exit 3; }
 command -v curl >/dev/null || { echo 'curl missing on GPU node; install curl first' >&2; exit 3; }
 command -v python3 >/dev/null || { echo 'python3 missing on GPU node' >&2; exit 3; }
@@ -136,6 +161,12 @@ git -C "$REPO" checkout --detach "$SOURCE_COMMIT"
 [[ "$(git -C "$REPO" rev-parse HEAD)" == "$SOURCE_COMMIT" ]] || exit 3
 FORGE="$REPO/forge/trellis_forge.py"
 [[ -f "$FORGE" && -f "$REPO/forge/hayabusa_reference.png" ]] || { echo 'Source or Hayabusa image absent from repo' >&2; exit 3; }
+if [[ "$PLANNER" == openai && "$MODE" != resume && "$MODE" != inspect ]]; then
+  # Check account/model access before expensive CUDA setup or model downloads.
+  # API credentials are read from this node's environment, never SSH arguments.
+  STAGE='openai_access_preflight'
+  python3 "$FORGE" --home "$WORK" openai-check > "$EXPORT/openai-check.json"
+fi
 
 validate_render_project() {
   python "$FORGE" --home "$WORK" godot-validate --world "$WORLD_DIR" > "$EXPORT/godot-validation.json" || return
@@ -349,12 +380,15 @@ if ((SKIP_SETUP==0)); then
   DEBIAN_FRONTEND=noninteractive "${SUDO[@]}" apt-get install -y -qq \
     ca-certificates curl git rsync sudo python3 python3-venv python3-pip \
     build-essential ninja-build cmake pkg-config libjpeg-dev zlib1g-dev \
-    ffmpeg xvfb xauth libgl1 libgl1-mesa-dri libegl1 libopengl0 \
-    libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 libasound2t64 libfontconfig1
+    libgl1 libgl1-mesa-dri libegl1 libopengl0
+  if [[ "$MODE" != setup ]]; then
+    DEBIAN_FRONTEND=noninteractive "${SUDO[@]}" apt-get install -y -qq \
+      ffmpeg xvfb xauth libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 libasound2t64 libfontconfig1
+  fi
 fi
 
 STAGE='conda_bootstrap'
-CONDA_BASE="$HOME/miniforge3"
+CONDA_BASE="${TRELLIS_CONDA_BASE:-$HOME/miniforge3}"
 CONDA_SCRIPT="$CONDA_BASE/etc/profile.d/conda.sh"
 if [[ ! -f "$CONDA_SCRIPT" ]]; then
   if ((SKIP_SETUP)); then echo 'Conda absent with --skip-setup' >&2; exit 4; fi
@@ -417,17 +451,50 @@ fi
 # A shared Conda environment is intentional: Forge's FLUX launcher uses sys.executable.
 UPSTREAM_SHA="$(git -C "$WORK/source/TRELLIS.2" rev-parse HEAD)"
 [[ "$UPSTREAM_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Cannot identify pinned TRELLIS source' >&2; exit 4; }
+STAGE='install_pytorch'
+if ! python -c 'import torch; assert torch.__version__.split("+")[0]=="2.6.0"; assert torch.version.cuda=="12.4"; assert torch.cuda.is_available()' >/dev/null 2>&1; then
+  ((SKIP_SETUP==0)) || { echo 'Pinned PyTorch 2.6.0/cu124 is missing; rerun without --skip-setup.' >&2; exit 4; }
+  python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+fi
+python -c 'import torch; assert torch.cuda.is_available(), "GPU unavailable in trellis2 Conda env"; print("PyTorch",torch.__version__,"CUDA runtime",torch.version.cuda)'
+read -r CUDA_CAPABILITY ATTN_BACKEND SPARSE_ATTN_BACKEND < <(python - "$REPO/forge" <<'PY_ATTENTION'
+import sys
+sys.path.insert(0,sys.argv[1])
+import torch,memory_profile
+hardware=memory_profile.configure_trellis_hardware(torch)
+print(hardware['compute_capability'],hardware['attention_backend'],hardware['sparse_attention_backend'])
+PY_ATTENTION
+)
+export ATTN_BACKEND SPARSE_ATTN_BACKEND
+if [[ "$CUDA_CAPABILITY" == 7.5 ]]; then
+  # Triton 3.3 removed Turing tensor-core lowering. Keep Torch 2.6's Triton
+  # version throughout third-party installation and compile native ops for T4.
+  export TORCH_CUDA_ARCH_LIST=7.5
+  T4_CONSTRAINTS="$WORK/source/trellis2-t4-constraints.txt"
+  printf 'torch==2.6.0\ntriton==3.2.0\nxformers==0.0.29.post3\n' > "$T4_CONSTRAINTS"
+  export PIP_CONSTRAINT="$T4_CONSTRAINTS"
+fi
+check_trellis_dependencies() {
+  python - "$ATTN_BACKEND" "$SPARSE_ATTN_BACKEND" <<'PY_DEPS'
+import sys,torch,nvdiffrast.torch
+assert torch.cuda.is_available(), 'CUDA unavailable'
+if 'flash_attn' in sys.argv[1:]:
+    import flash_attn
+if 'xformers' in sys.argv[1:]:
+    import xformers.ops
+if torch.cuda.get_device_capability(0)==(7,5):
+    import importlib.metadata
+    for package,version in [('torch','2.6.0'),('triton','3.2.0'),('xformers','0.0.29.post3')]:
+        assert importlib.metadata.version(package).split('+')[0]==version, 'T4 requires '+package+'=='+version
+PY_DEPS
+}
 INSTALL_MARKER="$WORK/source/.trellis2-deps-${UPSTREAM_SHA}.ok"
-if [[ -f "$INSTALL_MARKER" ]] && ! python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()' >/dev/null 2>&1; then
+if [[ "$CUDA_CAPABILITY" == 7.5 ]]; then INSTALL_MARKER="$WORK/source/.trellis2-deps-${UPSTREAM_SHA}-sm75-xformers-triton32.ok"; fi
+if [[ -f "$INSTALL_MARKER" ]] && ! check_trellis_dependencies >/dev/null 2>&1; then
   echo 'Previous CUDA dependency installation is no longer importable; repairing it.'
   rm -f -- "$INSTALL_MARKER"
 fi
 if ((SKIP_SETUP==0)) && [[ ! -f "$INSTALL_MARKER" ]]; then
-  STAGE='install_pytorch'
-  if ! python -c 'import torch; assert torch.__version__.split("+")[0]=="2.6.0"; assert torch.version.cuda=="12.4"; assert torch.cuda.is_available()' >/dev/null 2>&1; then
-    python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
-  fi
-  python -c 'import torch; assert torch.cuda.is_available(), "GPU unavailable in trellis2 Conda env"; print("PyTorch",torch.__version__,"CUDA runtime",torch.version.cuda)'
   python -m pip install --upgrade 'setuptools>=70.1' wheel packaging psutil ninja
 
   # PyTorch's CUDA wheel contains runtime libraries, not necessarily nvcc.
@@ -638,12 +705,18 @@ for name,version in expected.items():
     source ./setup.sh --basic
   )
 
-  # flash-attn's setup imports torch during metadata generation. pip build
-  # isolation hides torch even when installed in trellis2, so disable it.
-  STAGE='install_flash_attention'
+  # xFormers CUTLASS supports Turing; FlashAttention 2 requires Ampere or newer.
+  STAGE='install_attention_backend'
   export MAX_JOBS="${MAX_JOBS:-4}"
-  python -m pip install 'flash-attn==2.7.3' --no-build-isolation
-  python -c 'import flash_attn,torch; print("flash-attn import OK; torch",torch.__version__)'
+  if [[ "$ATTN_BACKEND" == xformers || "$SPARSE_ATTN_BACKEND" == xformers ]]; then
+    python -m pip install 'xformers==0.0.29.post3' --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cu124
+    python -m pip install 'triton==3.2.0' --no-deps
+  fi
+  if [[ "$ATTN_BACKEND" == flash_attn || "$SPARSE_ATTN_BACKEND" == flash_attn ]]; then
+    # flash-attn imports torch while building metadata; disable build isolation.
+    python -m pip install 'flash-attn==2.7.3' --no-build-isolation
+    python -c 'import flash_attn,torch; print("flash-attn import OK; torch",torch.__version__)'
+  fi
 
   STAGE='install_cuda_extensions'
   # Upstream setup.sh clones into fixed /tmp/extensions paths. A failed pip
@@ -685,19 +758,26 @@ for name,version in expected.items():
   # Install it directly rather than repeatedly copying it to /tmp/extensions.
   python -m pip install "$WORK/source/TRELLIS.2/o-voxel" --no-build-isolation
   trellis_extension --flexgemm FlexGEMM https://github.com/JeffreyXiang/FlexGEMM.git
-  python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available()'
+  check_trellis_dependencies
 
   # Written only after every upstream install step and import check completes.
   printf '%s\n' "$UPSTREAM_SHA" > "$INSTALL_MARKER"
 fi
 STAGE='trellis_dependency_preflight'
-python -c 'import torch,flash_attn,nvdiffrast.torch; assert torch.cuda.is_available(), "CUDA unavailable"'
+check_trellis_dependencies
 if ((SKIP_SETUP==0)); then
   python -m pip install 'huggingface_hub>=0.28,<2' 'diffusers>=0.32,<1' \
     'accelerate>=1,<2' 'safetensors>=0.5,<1' 'transformers>=4.50,<6' \
     'sentencepiece>=0.2,<1' 'protobuf>=5,<7' opencv-python-headless numpy trimesh
 fi
 python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable in Conda env"; import cv2, trimesh, huggingface_hub, diffusers'
+STAGE='gpu_kernel_preflight'
+python -u "$REPO/forge/gpu_compat_check.py" --source "$WORK/source/TRELLIS.2" --output "$WORK/logs/gpu-compat.json"
+if [[ "$MODE" == setup ]]; then
+  STAGE='complete'
+  echo "CUDA setup and kernel checks completed. Interpreter: $CONDA_BASE/envs/trellis2/bin/python"
+  exit 0
+fi
 
 # Validate gated FLUX read permission with one small config file, before the
 # dozens-of-GB snapshot download. Reuse an existing verified model lock.
@@ -776,11 +856,13 @@ HF_HUB_DISABLE_PROGRESS_BARS=1 python -u "$REPO/forge/background_removal.py" \
   --home "$WORK" --image "$REPO/forge/hayabusa_reference.png" \
   --output "$WORK/logs/rembg-preflight.png" --approve --force-mask
 
-# Exercise both conditioning resolutions before spending time on Muse planning.
+# Exercise only the conditioning resolutions used by the selected profile.
 STAGE='dino_feature_preflight'
-echo '[stage] Testing actual DINOv3 CUDA feature extraction (512 and 1024)'
+DINO_SIZES=(512 1024)
+if [[ "$MEMORY_PROFILE" == 16gb ]]; then DINO_SIZES=(512); fi
+echo "[stage] Testing actual DINOv3 CUDA feature extraction (${DINO_SIZES[*]}px)"
 python -u "$REPO/forge/dino_compat.py" --home "$WORK" \
-  --source "$WORK/source/TRELLIS.2" --image "$WORK/logs/rembg-preflight.png"
+  --source "$WORK/source/TRELLIS.2" --image "$WORK/logs/rembg-preflight.png" --sizes "${DINO_SIZES[@]}"
 
 STAGE='start_muse'
 if [[ "$PLANNER" == muse && "$MODE" != assets ]]; then
@@ -802,7 +884,13 @@ if [[ "$MODE" == assets ]]; then
   for ((i=1;i<=ASSETS;i++)); do
     idx="$(printf '%02d' "$i")"
     seed=$((41+i))
-    asset_prompt="$(python "$REPO/forge/prompt_compiler.py" --image-brief="$PROMPT" --variation "$i")"
+    if [[ "$PLANNER" == openai ]]; then
+      python "$FORGE" --home "$WORK" openai-asset-brief --prompt "$PROMPT (asset variation $i)" --approve \
+        --output "$WORK/assets/openai-asset-${idx}.json" > "$EXPORT/assets/asset-${idx}.brief.json"
+      asset_prompt="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["reference_prompt"])' "$EXPORT/assets/asset-${idx}.brief.json")"
+    else
+      asset_prompt="$(python "$REPO/forge/prompt_compiler.py" --image-brief="$PROMPT" --variation "$i")"
+    fi
     printf '%s\n' "$asset_prompt" > "$EXPORT/assets/asset-${idx}.prompt.txt"
     echo "Creating asset $i/$ASSETS: image conditioning then TRELLIS 3D"
     python "$FORGE" --home "$WORK" image-prompt --prompt "$asset_prompt" --seed "$seed" --approve

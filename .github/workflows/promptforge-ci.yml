@@ -10,12 +10,53 @@ on:
       - "forge/quantum_entropy.py"
       - "forge/muse_engine.py"
       - "forge/nested_prompt_studio.py"
+      - "forge/memory_profile.py"
+      - "forge/model_memory.py"
+      - "forge/colab_jobs.py"
+      - "forge/resource_monitor.py"
+      - "forge/contact_repair.py"
+      - "forge/rig_audit.py"
+      - "forge/blender_rig_audit.py"
+      - "forge/animation_library.py"
+      - "forge/blender_action_worker.py"
+      - "forge/motion_*.py"
+      - "forge/blender_motion_worker.py"
+      - "forge/game_starter.py"
+      - "forge/game_templates/**"
+      - "forge/openai_planner.py"
+      - "forge/openai_images.py"
+      - "forge/gpu_compat_check.py"
+      - "forge/trellis_forge.py"
+      - "forge/background_removal.py"
+      - "forge/dino_compat.py"
       - "scripts/node-pipeline.sh"
+      - "scripts/run-everything.sh"
+      - "scripts/trellis_tui.py"
+      - "scripts/history_vault.py"
+      - "scripts/setup-colab.sh"
+      - "notebooks/super_trellis_colab_t4.ipynb"
       - "tests/test_prompt_*.py"
       - "tests/test_completion_colorizer.py"
       - "tests/test_nested_prompt_studio.py"
       - "tests/test_muse_engine.py"
       - "tests/test_quantum_entropy.py"
+      - "tests/test_memory_*.py"
+      - "tests/test_openai_planner.py"
+      - "tests/test_openai_images.py"
+      - "tests/test_openai_image_cli.py"
+      - "tests/test_gpu_compat_check.py"
+      - "tests/test_background_removal.py"
+      - "tests/test_dino_compat.py"
+      - "tests/test_colab_t4.py"
+      - "tests/test_colab_jobs.py"
+      - "tests/test_resource_monitor.py"
+      - "tests/test_contact_repair.py"
+      - "tests/test_rig_audit.py"
+      - "tests/test_animation_library.py"
+      - "tests/test_model_memory.py"
+      - "tests/test_motion_*.py"
+      - "tests/test_game_starter.py"
+      - ".github/workflows/promptforge-ci.yml"
 
 permissions:
   contents: read
@@ -37,12 +78,17 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install pinned PennyLane
-        run: python -m pip install --upgrade pip 'pennylane==0.45.1'
+        run: python -m pip install --upgrade pip 'pennylane==0.45.1' pillow
+      - name: Install CPU checkpoint validation dependencies
+        run: |
+          python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'safetensors==0.8.0'
       - name: Syntax checks
         run: |
           python -m py_compile forge/prompt_protocol.py forge/quantum_entropy.py forge/prompt_compiler.py forge/muse_engine.py forge/nested_prompt_studio.py forge/completion_colorizer.py forge/prompt_mesh.py
           bash -n scripts/node-pipeline.sh
           bash -n scripts/run-everything.sh
+          bash -n scripts/setup-colab.sh
       - name: PromptForge focused tests
         run: |
           python -m unittest tests.test_prompt_protocol tests.test_quantum_entropy
@@ -51,3 +97,24 @@ jobs:
           python tests/test_nested_prompt_studio.py
           python tests/test_prompt_compiler.py
           python tests/test_muse_engine.py
+      - name: Memory profile CPU regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_memory_*.py'
+          python tests/test_background_removal.py
+          python tests/test_dino_compat.py
+          python tests/test_openai_planner.py
+          python tests/test_openai_images.py
+          python tests/test_openai_image_cli.py
+          python tests/test_gpu_compat_check.py
+          python tests/test_colab_t4.py
+          python tests/test_colab_jobs.py
+          python tests/test_resource_monitor.py
+          python tests/test_model_memory.py
+      - name: Motion and playable-package CPU regressions
+        run: |
+          python tests/test_motion_search.py
+          python tests/test_motion_studio.py
+          python tests/test_game_starter.py
+          python tests/test_contact_repair.py
+          python tests/test_rig_audit.py
+          python tests/test_animation_library.py

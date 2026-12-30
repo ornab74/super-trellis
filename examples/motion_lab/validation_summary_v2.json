@@ -1,0 +1,72 @@
+{
+  "schema": "super-trellis-creation-validation-v2",
+  "status": "passed",
+  "tests_run": 327,
+  "passed": 326,
+  "failures": [],
+  "errors": [],
+  "skipped": [
+    {
+      "test": "test_quantum_entropy.Tests.test_real_pennylane_execution_when_runtime_is_available",
+      "reason": "Pinned PennyLane runtime unavailable"
+    }
+  ],
+  "elapsed_s": 42.822,
+  "python": "3.12.16",
+  "enabled_integration": [
+    "real CPU Torch lifecycle/equivalence",
+    "real Blender motion and action exports",
+    "real altered-proportion contact fixture",
+    "real rigid/wrong-joint skin audit",
+    "real Godot action transitions and single-clip compatibility"
+  ],
+  "source_sha256": {
+    "forge/advanced_prompt_studio.py": "f44972cc8f0bdba86744f7dd540fc5a979b617e2d532cabe98af9340ac398f76",
+    "forge/advanced_studio.py": "c4c34d5354c379dd5f1c8137d7b0677c76123f75f94da103cf158a01c3be2ab3",
+    "forge/agent_contract.py": "80ddf78d814f8ebd4422ec564be7d58201dc54530c24226674856a499e0dd499",
+    "forge/agent_studio.py": "a08e6f1034887a301880bc7cd2bad178eb96018369d7aecbd10095e15872a302",
+    "forge/animation_library.py": "cbd59e7096272bf133193ab0e642254a8f223e66309c19ae0733f5004b67c9d9",
+    "forge/background_removal.py": "deb5f51aee7fb50f601ce1faf0108000552b6a5a15a6d5d18ac71f197347f109",
+    "forge/blender_action_worker.py": "38c52a8f3f0962ecbc9ff8cae9f086055320e61e0eccdfb5ea1b802cc41b0eca",
+    "forge/blender_motion_worker.py": "f6d6d0937bc2f687f3a86f4d6cd8f78bd766f92cbb14b6b836c237da39b3dedd",
+    "forge/blender_rig_audit.py": "904e99a73200439d176dfe375ff6ea8b45b79676238cf152f3fc914893a1ebfc",
+    "forge/colab_jobs.py": "fa224fe219d5252c995655e389b6c5b6fb1f527235af7124be7312d4df176593",
+    "forge/completion_colorizer.py": "f8f2c7974134c49d470e6cbdd975022fb77cee3c731240c21afb358119cac20f",
+    "forge/contact_repair.py": "9627ca9b138819b530f8bc12de5fce4985b3e87404523873e934cfcc93968f84",
+    "forge/dino_compat.py": "eddd758025ada9e56f96dab119e1d2f5128bb10dfd1aa73d820146af254ab985",
+    "forge/dino_weights.py": "067a7a9386d1a4641a9a8f5bd664f7e3daa042738428c96a789f7da73664ff39",
+    "forge/game_starter.py": "d60a691eda1c8fed7fbf96d590a0b108f4e717571b5346bb7fe26d895afcc5a8",
+    "forge/game_templates/Main.tscn": "604272f1633efcf196b95c81438ee506997c0a7467ee5842969a3817988deefb",
+    "forge/game_templates/character.gd": "7d91886732b350306fc95e057e41441dcd03eca839e58541a2a95b357bc4f271",
+    "forge/game_templates/main.gd": "1c35947c07d04bd389f429c88e306d89e491d65a2e957c65efb649ee850a0095",
+    "forge/game_templates/project.godot": "b4f189f1cefa9225ee872243746c2144cdf148df977e3ab69f21b8c553d60ec8",
+    "forge/gpu_compat_check.py": "9ce10067104ad27fe59553d1edd97ffd80ff22ff33f77e2bf7bdcbd011ad274c",
+    "forge/mechanic_studio.py": "960dbd663648b1f55de274a5159bb711a017216628cac144d30b211ef7015f4f",
+    "forge/memory_profile.py": "415e00731a078b0ab17ea65c265d69d54e8eb975919aae19e18a2357514a6029",
+    "forge/mesh_workshop.py": "2e70605bdccf3935da72c22aad96ba384195d10f0f7ad8bc2f421074a6656647",
+    "forge/model_memory.py": "168c2e2b985bf3e524e2d5a72cffefe24802c81bd1c52fa3f7330c45b1a46d1e",
+    "forge/motion_search.py": "385b21814befc135f4d4a15989d4af33ed3fafe52afb106e4fbc727062965f2d",
+    "forge/motion_studio.py": "b6646aad1ebf5ad3502f78e071dd2160ea1b0755783cfd9eefcf0689cfcc7a1b",
+    "forge/muse_engine.py": "1a1738607f3e97f6dc2da2d9a0170e3fe7fd08df9e9b07880cc02036960b76a9",
+    "forge/nested_prompt_studio.py": "a7dffc0b98ba507052f433bce1f230c8c4a72b4a901a1638e0f650a10d54ef3f",
+    "forge/openai_images.py": "e8b6a76be48d67c4d076e21e449360ce9669119e6f981aa0daa0aa74cc73399a",
+    "forge/openai_planner.py": "e8f1aeeec132a6fd8a4765035b7a7bc5b177e508b6dc4648a8049671ca7dd5c3",
+    "forge/production_board.py": "227f78fc2c267f11b8e87d06eafe993c80a927220e9a7ffbe81a01a597bdd933",
+    "forge/production_director.py": "32626e72ff17754f210eb83b6d974b84ce2cfdd97e17429c31ed8acb9743e858",
+    "forge/prompt_compiler.py": "48567e61f0ca7fac06ff004e80218edcc4bfb58d4acca113b557efca81226ccc",
+    "forge/prompt_mesh.py": "202a4cc6aa187d7ceb25249acc82fa5294170a657def66afbaf0d54f4d8cdeff",
+    "forge/prompt_protocol.py": "f03a19da08455db267aae4c1b338dc6841534c500ae91d037c6cc41e8be03f5b",
+    "forge/prompt_specialists.py": "cbcf6f3bcde891b2b81e563506d530fd03149a05d0ef6765083c55de2044802d",
+    "forge/quantum_entropy.py": "82744bf092f5a9239d8fd348d228b1302d7e84ac969cf80ce00b6046e7a998af",
+    "forge/resource_monitor.py": "23ce018328cf8644af6756adf2af34e21d23aa2a6ca2a2d8eb3e04389abecf96",
+    "forge/rig_audit.py": "a44061cb59defd73cb4f9eadf90d79414d4e73b8d6556953a939f173df04d2ea",
+    "forge/trellis_forge.py": "330b62c50d96abcd0256c68028c70b62d8f2feab537fcd62b04c5a6b8662b6de",
+    "forge/world_prompt_studio.py": "eb5610ad2787a13361b04f4b1655488660ad4fc6632dbc3fbc77d0d1f99a3ee8",
+    "forge/world_qa.py": "c6fa5cfac7649455dacb0fcdb53dc13863c6a95d7460e19babedfaaa8b74032d",
+    "notebooks/super_trellis_colab_t4.ipynb": "a4096fc032d8dd8d615a1e4c79b516bcb7aa11713825e88e28f751938f541064"
+  },
+  "limits": [
+    "No CUDA device or T4 neural generation benchmark is available.",
+    "Synthetic fixtures and headless engine checks do not establish arbitrary-asset quality."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "format": "trellis-action-job-v1",
+  "fps": 24,
+  "seed": 42,
+  "clips": {
+    "idle": {
+      "frame_start": 1,
+      "frame_end": 49,
+      "key_samples": 49,
+      "duration_s": 2.0,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 0.0
+    },
+    "walk": {
+      "frame_start": 1,
+      "frame_end": 25,
+      "key_samples": 25,
+      "duration_s": 1.0,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 1.4
+    },
+    "run": {
+      "frame_start": 1,
+      "frame_end": 17,
+      "key_samples": 17,
+      "duration_s": 0.6666666666666666,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 2.8
+    },
+    "jump": {
+      "frame_start": 1,
+      "frame_end": 18,
+      "key_samples": 18,
+      "duration_s": 0.7083333333333334,
+      "loop": false,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 0.0
+    }
+  },
+  "input_glb": "source.glb"
+}

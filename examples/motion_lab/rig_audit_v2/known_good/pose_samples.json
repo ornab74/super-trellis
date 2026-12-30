@@ -1,0 +1,775 @@
+{
+  "source_sha256": "20ec0b4ddbce8cf3a3dc353f0fdddc10d7750373d8c4b84a1204411967abe0d4",
+  "scope": "Actual independently sampled audit frames, not frames from source animation",
+  "thresholds": {
+    "weight_sum_tolerance": 0.0001,
+    "max_influences": 8,
+    "max_edge_ratio": 2.0,
+    "min_edge_ratio": 0.25,
+    "min_area_ratio": 0.1,
+    "max_outlier_fraction": 0.0
+  },
+  "frames": [
+    {
+      "frame": 1,
+      "name": "rest",
+      "rig": null,
+      "bone": null,
+      "axis": null,
+      "degrees": 0.0,
+      "actual_bone_pose": null,
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 0,
+          "vertex_displacement_max_m": 0.0,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 1.0,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0,
+          "edge_ratio_max": 1.0,
+          "edge_log_strain_rms": 0.0,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 1.0,
+          "area_ratio_p01": 1.0,
+          "area_ratio_p50": 1.0,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 2,
+      "name": "forearm.L bend X -45deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          -2.4203238524478365e-08,
+          0.70710688829422,
+          1.707106590270996
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.44811587638565276,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006818734235,
+          "edge_ratio_max": 1.0000006818734235,
+          "edge_log_strain_rms": 4.0474259630529196e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.000000012760654,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 3,
+      "name": "forearm.L bend X +45deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          2.4203238524478365e-08,
+          -0.7071067690849304,
+          1.707106590270996
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.4481157610502563,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006818734235,
+          "edge_ratio_max": 1.0000006818734235,
+          "edge_log_strain_rms": 4.062394678067396e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000000127606539,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 4,
+      "name": "forearm.L bend Z -45deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          0.7071068286895752,
+          8.263501172223187e-08,
+          1.707106590270996
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.4481158187179541,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006818734235,
+          "edge_ratio_max": 1.0000006818734235,
+          "edge_log_strain_rms": 4.062394678067396e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000000127606539,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 5,
+      "name": "forearm.L bend Z +45deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          -0.7071068286895752,
+          3.4228534673275135e-08,
+          1.707106590270996
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.4481158187179543,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006818734235,
+          "edge_ratio_max": 1.0000006818734235,
+          "edge_log_strain_rms": 4.0474259630529196e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.000000012760654,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 6,
+      "name": "forearm.L twist Y -30deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          1.5725102797577715e-23,
+          6.845708355740499e-08,
+          1.9999998807907104
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.05856410012394785,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999999450173988,
+          "edge_ratio_p50": 0.9999999847475456,
+          "edge_ratio_p95": 1.0000000012941888,
+          "edge_ratio_max": 1.0000000086279175,
+          "edge_log_strain_rms": 2.3728047596716365e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999999218400581,
+          "area_ratio_p01": 0.9999999227774989,
+          "area_ratio_p50": 0.9999999726144285,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 7,
+      "name": "forearm.L twist Y +30deg",
+      "rig": "two_joint_fixture",
+      "bone": "forearm.L",
+      "role": "forearm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          3.4228538225988814e-08,
+          0.9999998807907104
+        ],
+        "tail_world_m": [
+          1.5725102797577715e-23,
+          6.845708355740499e-08,
+          1.9999998807907104
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.05856410012394785,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999999450173988,
+          "edge_ratio_p50": 0.999999991348147,
+          "edge_ratio_p95": 1.0000000049610505,
+          "edge_ratio_max": 1.0000000086279175,
+          "edge_log_strain_rms": 2.2273380754974133e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999999133178699,
+          "area_ratio_p01": 0.999999916804818,
+          "area_ratio_p50": 0.999999966740797,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 8,
+      "name": "upper_arm.L bend X -45deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.3826834559440613,
+          -0.0,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          -2.4203238524478365e-08,
+          0.7071068286895752,
+          0.7071067690849304
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 1.2108289586287895,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006160189538,
+          "edge_ratio_max": 1.0000006160189538,
+          "edge_log_strain_rms": 3.951540564691092e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000002103240804,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 9,
+      "name": "upper_arm.L bend X +45deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "X",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.3826834559440613,
+          0.0,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          2.4203238524478365e-08,
+          -0.7071068286895752,
+          0.7071067690849304
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 1.2108289586287895,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006160189538,
+          "edge_ratio_max": 1.0000006160189538,
+          "edge_log_strain_rms": 4.1043705782326333e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000002103240804,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 10,
+      "name": "upper_arm.L bend Z -45deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": -45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          -0.0,
+          -0.0,
+          -0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          0.7071068286895752,
+          4.840647704895673e-08,
+          0.7071067690849304
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 1.210828958628789,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006160189538,
+          "edge_ratio_max": 1.0000006160189538,
+          "edge_log_strain_rms": 4.1043705782326333e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000002103240804,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 11,
+      "name": "upper_arm.L bend Z +45deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Z",
+      "degrees": 45.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9238795042037964,
+          0.0,
+          0.0,
+          0.3826834559440613
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          -0.7071068286895752,
+          -1.7763568394002505e-15,
+          0.7071067690849304
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 1.21082895862879,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999993308878795,
+          "edge_ratio_p50": 1.0,
+          "edge_ratio_p95": 1.0000006160189538,
+          "edge_ratio_max": 1.0000006160189538,
+          "edge_log_strain_rms": 3.951540564691092e-07,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999993308878796,
+          "area_ratio_p01": 0.9999993308878796,
+          "area_ratio_p50": 1.0000002103240804,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 12,
+      "name": "upper_arm.L twist Y -30deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": -30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          -0.0,
+          -0.2588191032409668,
+          -0.0
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          0.0,
+          3.422854533141617e-08,
+          1.0
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.05856410012394785,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999999450173988,
+          "edge_ratio_p50": 0.9999999847475456,
+          "edge_ratio_p95": 1.0000000012941888,
+          "edge_ratio_max": 1.0000000086279175,
+          "edge_log_strain_rms": 2.3728047596716365e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999999218400581,
+          "area_ratio_p01": 0.9999999227774989,
+          "area_ratio_p50": 0.9999999726144285,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "frame": 13,
+      "name": "upper_arm.L twist Y +30deg",
+      "rig": "two_joint_fixture",
+      "bone": "upper_arm.L",
+      "role": "upper_arm.L",
+      "selection": "name_alias",
+      "axis": "Y",
+      "degrees": 30.0,
+      "actual_bone_pose": {
+        "rotation_quaternion_wxyz": [
+          0.9659258127212524,
+          0.0,
+          0.2588191032409668,
+          0.0
+        ],
+        "head_world_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tail_world_m": [
+          0.0,
+          3.422854533141617e-08,
+          1.0
+        ]
+      },
+      "meshes": [
+        {
+          "object": "known_rigid_cube",
+          "rig": "two_joint_fixture",
+          "vertices": 8,
+          "valid_edges": 18,
+          "valid_triangles": 12,
+          "moved_vertices": 8,
+          "vertex_displacement_max_m": 0.05856410012394785,
+          "rest_degenerate_edges": 0,
+          "rest_degenerate_triangles": 0,
+          "edge_ratio_min": 0.9999999450173988,
+          "edge_ratio_p50": 0.999999991348147,
+          "edge_ratio_p95": 1.0000000049610505,
+          "edge_ratio_max": 1.0000000086279175,
+          "edge_log_strain_rms": 2.2273380754974133e-08,
+          "overstretched_edges": 0,
+          "compressed_edges": 0,
+          "edge_outlier_fraction": 0.0,
+          "area_ratio_min": 0.9999999133178699,
+          "area_ratio_p01": 0.999999916804818,
+          "area_ratio_p50": 0.999999966740797,
+          "collapsed_triangles": 0,
+          "area_collapse_fraction": 0.0,
+          "review_required": false,
+          "offending_regions": [],
+          "worst_edges": [],
+          "worst_triangles": [],
+          "details_limit": 24
+        }
+      ],
+      "review_required": false
+    }
+  ]
+}

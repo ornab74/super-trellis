@@ -1,0 +1,138 @@
+23:18:34 | INFO: Data are loaded, start creating Blender stuff
+23:18:34 | INFO: Blender create Mesh node Cube
+23:18:34 | INFO: glTF import finished in 0.04s
+AUDIT_POSE 1/73 rest edges=0 areas=0
+AUDIT_POSE 2/73 spine bend X -45deg edges=0 areas=0
+AUDIT_POSE 3/73 spine bend X +45deg edges=0 areas=0
+AUDIT_POSE 4/73 spine bend Z -45deg edges=0 areas=0
+AUDIT_POSE 5/73 spine bend Z +45deg edges=0 areas=0
+AUDIT_POSE 6/73 spine twist Y -30deg edges=0 areas=0
+AUDIT_POSE 7/73 spine twist Y +30deg edges=0 areas=0
+AUDIT_POSE 8/73 chest bend X -45deg edges=0 areas=0
+AUDIT_POSE 9/73 chest bend X +45deg edges=0 areas=0
+AUDIT_POSE 10/73 chest bend Z -45deg edges=0 areas=0
+AUDIT_POSE 11/73 chest bend Z +45deg edges=0 areas=0
+AUDIT_POSE 12/73 chest twist Y -30deg edges=0 areas=0
+AUDIT_POSE 13/73 chest twist Y +30deg edges=0 areas=0
+AUDIT_POSE 14/73 forearm.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 15/73 forearm.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 16/73 forearm.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 17/73 forearm.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 18/73 forearm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 19/73 forearm.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 20/73 forearm.R bend X -45deg edges=0 areas=0
+AUDIT_POSE 21/73 forearm.R bend X +45deg edges=0 areas=0
+AUDIT_POSE 22/73 forearm.R bend Z -45deg edges=0 areas=0
+AUDIT_POSE 23/73 forearm.R bend Z +45deg edges=0 areas=0
+AUDIT_POSE 24/73 forearm.R twist Y -30deg edges=0 areas=0
+AUDIT_POSE 25/73 forearm.R twist Y +30deg edges=0 areas=0
+AUDIT_POSE 26/73 shin.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 27/73 shin.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 28/73 shin.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 29/73 shin.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 30/73 shin.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 31/73 shin.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 32/73 shin.R bend X -45deg edges=0 areas=0
+AUDIT_POSE 33/73 shin.R bend X +45deg edges=0 areas=0
+AUDIT_POSE 34/73 shin.R bend Z -45deg edges=0 areas=0
+AUDIT_POSE 35/73 shin.R bend Z +45deg edges=0 areas=0
+AUDIT_POSE 36/73 shin.R twist Y -30deg edges=0 areas=0
+AUDIT_POSE 37/73 shin.R twist Y +30deg edges=0 areas=0
+AUDIT_POSE 38/73 upper_arm.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 39/73 upper_arm.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 40/73 upper_arm.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 41/73 upper_arm.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 42/73 upper_arm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 43/73 upper_arm.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 44/73 upper_arm.R bend X -45deg edges=0 areas=0
+AUDIT_POSE 45/73 upper_arm.R bend X +45deg edges=0 areas=0
+AUDIT_POSE 46/73 upper_arm.R bend Z -45deg edges=0 areas=0
+AUDIT_POSE 47/73 upper_arm.R bend Z +45deg edges=0 areas=0
+AUDIT_POSE 48/73 upper_arm.R twist Y -30deg edges=0 areas=0
+AUDIT_POSE 49/73 upper_arm.R twist Y +30deg edges=0 areas=0
+AUDIT_POSE 50/73 thigh.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 51/73 thigh.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 52/73 thigh.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 53/73 thigh.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 54/73 thigh.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 55/73 thigh.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 56/73 thigh.R bend X -45deg edges=0 areas=0
+AUDIT_POSE 57/73 thigh.R bend X +45deg edges=0 areas=0
+AUDIT_POSE 58/73 thigh.R bend Z -45deg edges=0 areas=0
+AUDIT_POSE 59/73 thigh.R bend Z +45deg edges=0 areas=0
+AUDIT_POSE 60/73 thigh.R twist Y -30deg edges=0 areas=0
+AUDIT_POSE 61/73 thigh.R twist Y +30deg edges=0 areas=0
+AUDIT_POSE 62/73 foot.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 63/73 foot.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 64/73 foot.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 65/73 foot.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 66/73 foot.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 67/73 foot.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 68/73 foot.R bend X -45deg edges=0 areas=0
+AUDIT_POSE 69/73 foot.R bend X +45deg edges=0 areas=0
+AUDIT_POSE 70/73 foot.R bend Z -45deg edges=0 areas=0
+AUDIT_POSE 71/73 foot.R bend Z +45deg edges=0 areas=0
+AUDIT_POSE 72/73 foot.R twist Y -30deg edges=0 areas=0
+AUDIT_POSE 73/73 foot.R twist Y +30deg edges=0 areas=0
+Blender 4.3.2
+Fra:73 Mem:27.08M (Peak 27.08M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_1_Original_Procedural_Robot_Skin
+Fra:73 Mem:27.08M (Peak 27.08M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label
+Fra:73 Mem:27.37M (Peak 27.37M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.001
+Fra:73 Mem:27.97M (Peak 27.97M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.002
+Fra:73 Mem:28.22M (Peak 28.22M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.003
+Fra:73 Mem:28.59M (Peak 28.59M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_2_Original_Procedural_Robot_Skin
+Fra:73 Mem:29.01M (Peak 29.01M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.004
+Fra:73 Mem:29.33M (Peak 29.33M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.005
+Fra:73 Mem:29.82M (Peak 29.82M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_3_Original_Procedural_Robot_Skin
+Fra:73 Mem:30.16M (Peak 30.16M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.006
+Fra:73 Mem:30.52M (Peak 30.52M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.007
+Fra:73 Mem:31.11M (Peak 31.11M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.008
+Fra:73 Mem:31.04M (Peak 31.11M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_4_Original_Procedural_Robot_Skin
+Fra:73 Mem:31.70M (Peak 31.70M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.009
+Fra:73 Mem:32.65M (Peak 32.65M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.010
+Fra:73 Mem:33.32M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:73 Mem:24.29M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Waiting for render to start
+Fra:73 Mem:24.29M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:73 Mem:24.29M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Scene
+Fra:73 Mem:24.29M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Shaders
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Procedurals
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Background
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Camera
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Meshes Flags
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Objects
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Particle Systems
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:73 Mem:24.38M (Peak 33.32M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Meshes
+Fra:73 Mem:25.18M (Peak 33.32M) | Time:00:00.05 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:73 Mem:25.85M (Peak 33.32M) | Time:00:00.05 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:73 Mem:25.84M (Peak 33.32M) | Time:00:00.05 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:73 Mem:25.84M (Peak 33.32M) | Time:00:00.05 | Mem:0.67M, Peak:0.67M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:73 Mem:25.84M (Peak 33.32M) | Time:00:00.05 | Mem:2.27M, Peak:2.27M | Scene, ViewLayer | Updating Scene BVH | Building BVH 0%
+Fra:73 Mem:25.84M (Peak 33.32M) | Time:00:00.07 | Mem:4.35M, Peak:5.95M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:73 Mem:25.84M (Peak 33.32M) | Time:00:00.07 | Mem:4.35M, Peak:5.95M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:4.35M, Peak:5.95M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.10M, Peak:7.10M | Scene, ViewLayer | Updating Objects Flags
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.10M, Peak:7.10M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.10M, Peak:7.10M | Scene, ViewLayer | Updating Images
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.10M, Peak:7.10M | Scene, ViewLayer | Updating Camera Volume
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.10M, Peak:7.10M | Scene, ViewLayer | Updating Lookup Tables
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.18M, Peak:7.18M | Scene, ViewLayer | Updating Lights
+Fra:73 Mem:28.59M (Peak 33.32M) | Time:00:00.07 | Mem:7.18M, Peak:7.18M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.13M, Peak:13.13M | Scene, ViewLayer | Updating Integrator
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.13M, Peak:13.13M | Scene, ViewLayer | Updating Film
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.05M, Peak:13.13M | Scene, ViewLayer | Updating Lookup Tables
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.13M, Peak:13.13M | Scene, ViewLayer | Updating Baking
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.13M, Peak:13.13M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:73 Mem:34.54M (Peak 38.44M) | Time:00:00.19 | Mem:13.13M, Peak:13.13M | Scene, ViewLayer | Sample 0/16
+Fra:73 Mem:87.94M (Peak 87.94M) | Time:00:00.72 | Remaining:00:07.94 | Mem:66.52M, Peak:66.52M | Scene, ViewLayer | Sample 1/16
+Fra:73 Mem:111.68M (Peak 159.14M) | Time:00:05.38 | Mem:66.52M, Peak:66.52M | Scene, ViewLayer | Sample 16/16
+Fra:73 Mem:111.68M (Peak 159.14M) | Time:00:05.38 | Mem:66.52M, Peak:66.52M | Scene, ViewLayer | Finished
+Saved: '/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/motion_studio/rig-audit-20261230T041832Z-e0c0ed47/contact_sheet.png'
+Time: 00:05.54 (Saving: 00:00.15)
+
+Info: Saved "audit_scene.blend"
+RIG_AUDIT_COMPLETE {"poses": 73, "review_required": true}
+
+Blender quit

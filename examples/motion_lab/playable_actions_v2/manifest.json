@@ -1,0 +1,212 @@
+{
+  "schema": "super-trellis-game-starter-v1",
+  "input": {
+    "bytes": 498492,
+    "sha256": "03c073bbd2f8b86036e6b26600f68e77d7c3986b7c7708ba55bab2463c062ff5",
+    "mesh_count": 1,
+    "skin_count": 1,
+    "joint_count": 17,
+    "animations": [
+      "idle",
+      "jump",
+      "run",
+      "walk"
+    ],
+    "named_action_library": true,
+    "action_clips": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "jump": "jump"
+    },
+    "authored_speed_hints_m_s": {
+      "walk": 1.4,
+      "run": 2.8
+    }
+  },
+  "validation": {
+    "status": "passed",
+    "elapsed_s": 6.35227056200074,
+    "action_clips": {
+      "idle": "idle",
+      "jump": "jump",
+      "run": "run",
+      "walk": "walk"
+    },
+    "action_library_enabled": true,
+    "action_transitions": [
+      {
+        "blend_seconds": 0.0,
+        "from": "",
+        "source_clip": "idle",
+        "tick": 0,
+        "to": "idle"
+      },
+      {
+        "blend_seconds": 0.16,
+        "from": "idle",
+        "source_clip": "walk",
+        "tick": 60,
+        "to": "walk"
+      },
+      {
+        "blend_seconds": 0.16,
+        "from": "walk",
+        "source_clip": "run",
+        "tick": 150,
+        "to": "run"
+      },
+      {
+        "blend_seconds": 0.12,
+        "from": "run",
+        "source_clip": "jump",
+        "tick": 240,
+        "to": "jump"
+      },
+      {
+        "blend_seconds": 0.12,
+        "from": "jump",
+        "source_clip": "idle",
+        "tick": 282,
+        "to": "landing"
+      },
+      {
+        "blend_seconds": 0.16,
+        "from": "landing",
+        "source_clip": "idle",
+        "tick": 293,
+        "to": "idle"
+      }
+    ],
+    "blended_transitions": 4,
+    "bones": 17,
+    "checks": {
+      "action_sequence": true,
+      "actual_source_clips_selected": true,
+      "animated_bones_change_pose": true,
+      "animation_selected": true,
+      "bone_poses_change_in_every_state": true,
+      "bounded_pose_steps_during_blends": true,
+      "crossfades_used": true,
+      "expected_action_library_loaded": true,
+      "finished_above_ground": true,
+      "floor_collision": true,
+      "horizontal_movement": true,
+      "jump_height": true,
+      "jump_is_one_shot": true,
+      "named_gaits_loop": true,
+      "root_stays_with_collider": true,
+      "skeleton_loaded": true,
+      "skinned_mesh_loaded": true
+    },
+    "clip": "idle",
+    "controller_run_speed_m_s": 2.8,
+    "controller_walk_speed_m_s": 1.4,
+    "displacement_m": 6.40857410430908,
+    "engine": {
+      "build": "official",
+      "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "hex": 263938,
+      "major": 4,
+      "minor": 7,
+      "patch": 2,
+      "status": "stable",
+      "string": "4.7.2-stable (official)",
+      "timestamp": 0
+    },
+    "floor_contact_ticks": 312,
+    "loop_endpoint_compatible": true,
+    "max_blend_bone_step_rad": 0.147568926215172,
+    "max_bone_rotation_delta_rad": 0.905769824981689,
+    "max_jump_height_m": 1.12074530124664,
+    "max_root_planar_excursion_m": 1.66533453693773e-15,
+    "meshes": 1,
+    "passed": true,
+    "physics_ticks": 360,
+    "root_cycle_drift_m": 0.0,
+    "root_tracks_neutralized": 4,
+    "scope": "real headless import, animation loading and character physics; no rendered-frame quality claim",
+    "skins": 1,
+    "source_root_speed_m_s": 0.0,
+    "state_bone_pose_delta_rad": {
+      "idle": 0.0830144137144089,
+      "jump": 1.00116455554962,
+      "landing": 0.0413572266697884,
+      "run": 0.742147147655487,
+      "walk": 0.451727569103241
+    },
+    "state_observed_clips": {
+      "idle": [
+        "idle"
+      ],
+      "jump": [
+        "jump"
+      ],
+      "landing": [
+        "idle"
+      ],
+      "run": [
+        "run"
+      ],
+      "walk": [
+        "walk"
+      ]
+    },
+    "state_pose_samples": {
+      "idle": 126,
+      "jump": 42,
+      "landing": 11,
+      "run": 90,
+      "walk": 90
+    }
+  },
+  "controls": {
+    "move": "WASD / arrows",
+    "run": "Shift",
+    "jump": "Space",
+    "reset": "R"
+  },
+  "animation_mode": "named_action_state_machine",
+  "limitations": [
+    "Requires real named idle/walk/run/jump clips for the action state machine; otherwise uses one clip.",
+    "Landing blends to the idle source animation; there is no separate landing clip.",
+    "Endpoint loop check does not prove velocity continuity for arbitrary imported clips.",
+    "Speed matching reduces sliding but final in-engine foot contact is not validated.",
+    "Capsule collision proxy; no dynamic ragdoll or per-limb contact solver.",
+    "Canonical upright humanoids are the intended input; inspect other proportions."
+  ],
+  "files": {
+    "Main.tscn": {
+      "sha256": "604272f1633efcf196b95c81438ee506997c0a7467ee5842969a3817988deefb",
+      "bytes": 163
+    },
+    "README.md": {
+      "sha256": "40a53b2d05738fdbd77c4f5528e44caaf66c3f853a3da857b3657103ff98b6b0",
+      "bytes": 1507
+    },
+    "assets/character.glb": {
+      "sha256": "03c073bbd2f8b86036e6b26600f68e77d7c3986b7c7708ba55bab2463c062ff5",
+      "bytes": 498492
+    },
+    "character.gd": {
+      "sha256": "7d91886732b350306fc95e057e41441dcd03eca839e58541a2a95b357bc4f271",
+      "bytes": 13825
+    },
+    "character_config.json": {
+      "sha256": "2be2a623729f2c2cf13344ee22589e3904deab5c53cd81b8926bc0afa3cabc11",
+      "bytes": 456
+    },
+    "main.gd": {
+      "sha256": "1c35947c07d04bd389f429c88e306d89e491d65a2e957c65efb649ee850a0095",
+      "bytes": 9416
+    },
+    "project.godot": {
+      "sha256": "b4f189f1cefa9225ee872243746c2144cdf148df977e3ab69f21b8c553d60ec8",
+      "bytes": 577
+    },
+    "smoke_report.json": {
+      "sha256": "40e345b5530eef71cd0c76b1f9569e212d2ee0f837c9fb0551708f120c183129",
+      "bytes": 3036
+    }
+  }
+}

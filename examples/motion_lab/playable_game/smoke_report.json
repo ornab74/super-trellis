@@ -1,0 +1,41 @@
+{
+  "bones": 17,
+  "checks": {
+    "animated_bones_change_pose": true,
+    "animation_selected": true,
+    "finished_above_ground": true,
+    "floor_collision": true,
+    "horizontal_movement": true,
+    "jump_height": true,
+    "root_stays_with_collider": true,
+    "skeleton_loaded": true,
+    "skinned_mesh_loaded": true
+  },
+  "clip": "Scene",
+  "controller_walk_speed_m_s": 0.751156012217204,
+  "displacement_m": 2.20689392089844,
+  "engine": {
+    "build": "official",
+    "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+    "hex": 263938,
+    "major": 4,
+    "minor": 7,
+    "patch": 2,
+    "status": "stable",
+    "string": "4.7.2-stable (official)",
+    "timestamp": 0
+  },
+  "floor_contact_ticks": 197,
+  "loop_endpoint_compatible": true,
+  "max_bone_rotation_delta_rad": 0.754785597324371,
+  "max_jump_height_m": 1.12092912197113,
+  "max_root_planar_excursion_m": 0.0738202407956123,
+  "meshes": 1,
+  "passed": true,
+  "physics_ticks": 245,
+  "root_cycle_drift_m": 0.0,
+  "root_tracks_neutralized": 1,
+  "scope": "real headless import, animation loading and character physics; no rendered-frame quality claim",
+  "skins": 1,
+  "source_root_speed_m_s": 0.751156012217204
+}

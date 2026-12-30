@@ -1,0 +1,92 @@
+{
+  "schema": "super-trellis-creation-lab-evidence-v1",
+  "user_date": "2026-12-29",
+  "source_type": "original procedural robot and synthetic kinematic walking motion",
+  "python_suite": {
+    "command": "PYTHONPATH=<workspace-local CPU torch dependencies> MOTION_STUDIO_RUN_BLENDER_TESTS=1 python -m unittest discover -s tests -p 'test_*.py'",
+    "tests_run": 273,
+    "passed": 272,
+    "skipped": 1,
+    "skip_reason": "Pinned PennyLane runtime unavailable in this development environment",
+    "failures": 0,
+    "errors": 0,
+    "observed_seconds": 15.631,
+    "cpu_torch_version": "2.6.0+cpu",
+    "safetensors_version": "0.8.0",
+    "includes_real_blender_integration": true
+  },
+  "motion_search": {
+    "distinct_candidate_vectors": 2048,
+    "seed": 42,
+    "evaluation_samples_per_cycle": 96,
+    "dense_audit_samples_per_cycle": 240,
+    "baseline_score": 0.37944809923982564,
+    "best_coverage_score": 0.13070035443541542,
+    "selected_score": 0.09475318840833825,
+    "scope": "disclosed heuristic over sampled analytic IK; not a perceptual-quality percentage",
+    "report": "search_2048/search_report.json"
+  },
+  "video": {
+    "file": "validated_walk/preview.mp4",
+    "seconds": 4.0,
+    "width": 640,
+    "height": 480,
+    "fps": 12,
+    "frames": 48,
+    "codec": "h264",
+    "audio_streams": 0,
+    "renderer": "Blender 4.3.2 CPU Cycles",
+    "observed_render_export_encode_seconds": 239.16,
+    "timing_scope": "this development CPU environment; not a Colab timing promise",
+    "dynamic_bullet_actors": 7,
+    "aligned_retarget_max_error_m": 4.77e-07,
+    "native_vs_fallback_joint_head_max_error_m": 5.33e-07
+  },
+  "loop": {
+    "file": "validated_loop/character.glb",
+    "keys": 109,
+    "fps": 24,
+    "first_key_seconds": 0.0,
+    "last_key_seconds": 4.5,
+    "cycles": 4,
+    "rotation_endpoint_error_rad": 0.0,
+    "max_nonroot_translation_endpoint_error_m": 6.64e-07,
+    "root_vertical_endpoint_error_m": 4.17e-07,
+    "root_forward_travel_m": 3.380202,
+    "validation": "validated_loop/loop_validation.json"
+  },
+  "game": {
+    "archive": "playable_game/playable_character.zip",
+    "engine": "Godot 4.7.2 stable",
+    "report": "playable_game/smoke_report.json",
+    "physics_ticks": 245,
+    "bones": 17,
+    "skins": 1,
+    "bone_poses_changed": true,
+    "controller_walk_speed_m_s": 0.751156012217204,
+    "displacement_m": 2.20689392089844,
+    "max_controller_height_m": 1.12092912197113,
+    "floor_contact_ticks": 197,
+    "loop_endpoint_compatible": true,
+    "net_root_cycle_drift_m": 0.0,
+    "scope": "actual headless import, skeletal playback and capsule physics; not rendered gameplay-quality acceptance"
+  },
+  "not_executed": [
+    "A full TRELLIS generation/export on an actual T4 or other 16 GB GPU",
+    "A hosted Google Colab notebook session",
+    "Paid OpenAI planning or image-generation calls",
+    "Human video-to-mocap reconstruction",
+    "Learned general auto-rigging or active ragdoll control"
+  ],
+  "geometry_preview": {
+    "file": "geometry_preview.png",
+    "decoder": "trimesh 5.2.6",
+    "vertices": 6191,
+    "triangles": 5152,
+    "width": 800,
+    "height": 800,
+    "bytes": 33618,
+    "sha256": "844f5932e5ba47e3b4193a2aedb8821374998c41d3b145fb45af5fd3869ac0fb",
+    "scope": "actual notebook CPU geometry-preview path; not rendered material or animation acceptance"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "scope": "Original GLB accessors before importer normalization; vertex indices are primitive-local",
+  "skinned_primitive_instances": 5,
+  "vertices": 6191,
+  "triangles": 5152,
+  "counts": {},
+  "hierarchy": {
+    "node_count": 19,
+    "skins": [
+      {
+        "skin": 0,
+        "name": "MotionLab_Rig",
+        "joint_count": 17,
+        "joints": [
+          {
+            "node": 16,
+            "name": "hips",
+            "parent_node": 18,
+            "children": [
+              9,
+              12,
+              15
+            ]
+          },
+          {
+            "node": 9,
+            "name": "spine",
+            "parent_node": 16,
+            "children": [
+              8
+            ]
+          },
+          {
+            "node": 8,
+            "name": "chest",
+            "parent_node": 9,
+            "children": [
+              1,
+              4,
+              7
+            ]
+          },
+          {
+            "node": 1,
+            "name": "neck",
+            "parent_node": 8,
+            "children": [
+              0
+            ]
+          },
+          {
+            "node": 0,
+            "name": "head",
+            "parent_node": 1,
+            "children": []
+          },
+          {
+            "node": 4,
+            "name": "upper_arm.L",
+            "parent_node": 8,
+            "children": [
+              3
+            ]
+          },
+          {
+            "node": 3,
+            "name": "forearm.L",
+            "parent_node": 4,
+            "children": [
+              2
+            ]
+          },
+          {
+            "node": 2,
+            "name": "hand.L",
+            "parent_node": 3,
+            "children": []
+          },
+          {
+            "node": 7,
+            "name": "upper_arm.R",
+            "parent_node": 8,
+            "children": [
+              6
+            ]
+          },
+          {
+            "node": 6,
+            "name": "forearm.R",
+            "parent_node": 7,
+            "children": [
+              5
+            ]
+          },
+          {
+            "node": 5,
+            "name": "hand.R",
+            "parent_node": 6,
+            "children": []
+          },
+          {
+            "node": 12,
+            "name": "thigh.L",
+            "parent_node": 16,
+            "children": [
+              11
+            ]
+          },
+          {
+            "node": 11,
+            "name": "shin.L",
+            "parent_node": 12,
+            "children": [
+              10
+            ]
+          },
+          {
+            "node": 10,
+            "name": "foot.L",
+            "parent_node": 11,
+            "children": []
+          },
+          {
+            "node": 15,
+            "name": "thigh.R",
+            "parent_node": 16,
+            "children": [
+              14
+            ]
+          },
+          {
+            "node": 14,
+            "name": "shin.R",
+            "parent_node": 15,
+            "children": [
+              13
+            ]
+          },
+          {
+            "node": 13,
+            "name": "foot.R",
+            "parent_node": 14,
+            "children": []
+          }
+        ]
+      }
+    ],
+    "errors": [],
+    "error_count": 0
+  },
+  "primitives": [
+    {
+      "node": 17,
+      "node_name": "Original_Procedural_Robot_Skin",
+      "mesh": 0,
+      "primitive": 0,
+      "skin": 0,
+      "joint_weight_sets": 1,
+      "vertices": 480,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 480
+      },
+      "max_influences": 1,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    },
+    {
+      "node": 17,
+      "node_name": "Original_Procedural_Robot_Skin",
+      "mesh": 0,
+      "primitive": 1,
+      "skin": 0,
+      "joint_weight_sets": 1,
+      "vertices": 1238,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 936,
+        "2": 302
+      },
+      "max_influences": 2,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    },
+    {
+      "node": 17,
+      "node_name": "Original_Procedural_Robot_Skin",
+      "mesh": 0,
+      "primitive": 2,
+      "skin": 0,
+      "joint_weight_sets": 1,
+      "vertices": 1928,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 1928
+      },
+      "max_influences": 1,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    },
+    {
+      "node": 17,
+      "node_name": "Original_Procedural_Robot_Skin",
+      "mesh": 0,
+      "primitive": 3,
+      "skin": 0,
+      "joint_weight_sets": 1,
+      "vertices": 1617,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 1617
+      },
+      "max_influences": 1,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    },
+    {
+      "node": 17,
+      "node_name": "Original_Procedural_Robot_Skin",
+      "mesh": 0,
+      "primitive": 4,
+      "skin": 0,
+      "joint_weight_sets": 1,
+      "vertices": 928,
+      "weight_sum_min": 1.0,
+      "weight_sum_max": 1.0,
+      "weight_sum_max_error": 0.0,
+      "influence_histogram": {
+        "1": 626,
+        "2": 302
+      },
+      "max_influences": 2,
+      "counts": {},
+      "offending_vertices": [],
+      "details_limit": 24
+    }
+  ],
+  "source_animations": 1,
+  "review_required": false,
+  "unsafe_to_pose": false
+}

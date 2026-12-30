@@ -1,0 +1,115 @@
+{
+  "schema": "rig-audit-validation-evidence-v1",
+  "cases": [
+    {
+      "case": "known_good",
+      "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/known_good/rig-audit-20261230T041832Z-51096e3b",
+      "source_sha256": "20ec0b4ddbce8cf3a3dc353f0fdddc10d7750373d8c4b84a1204411967abe0d4",
+      "raw_weight_findings": {},
+      "coverage": "limited",
+      "poses": 13,
+      "edge_ratio_min": 0.9999993308878795,
+      "edge_ratio_max": 1.0000006818734235,
+      "area_ratio_min": 0.9999993308878796,
+      "max_edge_outliers_per_pose_mesh": 0,
+      "max_collapsed_triangles_per_pose_mesh": 0,
+      "rest_geometry": [
+        {
+          "object": "known_rigid_cube",
+          "degenerate_edges": 0,
+          "degenerate_triangles": 0,
+          "length_epsilon_m": 2.7712817463587014e-08,
+          "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+        }
+      ],
+      "gate_reasons": [
+        "limited_pose_coverage"
+      ],
+      "elapsed_seconds": 2.177
+    },
+    {
+      "case": "wrong_joint",
+      "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/wrong_joint/rig-audit-20261230T041834Z-c0f34f7d",
+      "source_sha256": "d7da72af71fe04cacf5f83374071e0b5e177f2635eb71a594e2be075c76761c6",
+      "raw_weight_findings": {},
+      "coverage": "limited",
+      "poses": 13,
+      "edge_ratio_min": 0.7071066961465315,
+      "edge_ratio_max": 2.932967339195662,
+      "area_ratio_min": 0.6830126030413164,
+      "max_edge_outliers_per_pose_mesh": 6,
+      "max_collapsed_triangles_per_pose_mesh": 0,
+      "rest_geometry": [
+        {
+          "object": "known_rigid_cube",
+          "degenerate_edges": 0,
+          "degenerate_triangles": 0,
+          "length_epsilon_m": 2.7712817463587014e-08,
+          "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+        }
+      ],
+      "gate_reasons": [
+        "posed_surface_thresholds",
+        "limited_pose_coverage"
+      ],
+      "elapsed_seconds": 6.193
+    },
+    {
+      "case": "raw_bad_weights",
+      "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/raw_bad_weights/rig-audit-20261230T041840Z-13c51c4d",
+      "source_sha256": "178c35cf0fb9cd5c328690f4088fa60cc9007735f62c5ffb87750d6ff38c201b",
+      "raw_weight_findings": {
+        "weight_sum": 2,
+        "unweighted": 1
+      },
+      "coverage": "limited",
+      "poses": 13,
+      "edge_ratio_min": 0.9999993308878795,
+      "edge_ratio_max": 1.0000006818734235,
+      "area_ratio_min": 0.9999993308878796,
+      "max_edge_outliers_per_pose_mesh": 0,
+      "max_collapsed_triangles_per_pose_mesh": 0,
+      "rest_geometry": [
+        {
+          "object": "known_rigid_cube",
+          "degenerate_edges": 0,
+          "degenerate_triangles": 0,
+          "length_epsilon_m": 2.7712817463587014e-08,
+          "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+        }
+      ],
+      "gate_reasons": [
+        "original_skin_or_hierarchy",
+        "imported_weight_thresholds",
+        "limited_pose_coverage"
+      ],
+      "elapsed_seconds": 1.72
+    },
+    {
+      "case": "motion_studio",
+      "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/motion_studio/rig-audit-20261230T041832Z-e0c0ed47",
+      "source_sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+      "raw_weight_findings": {},
+      "coverage": "named_major_humanoid",
+      "poses": 73,
+      "edge_ratio_min": 0.9238734500111873,
+      "edge_ratio_max": 1.0000681081575742,
+      "area_ratio_min": 0.8564357547618712,
+      "max_edge_outliers_per_pose_mesh": 0,
+      "max_collapsed_triangles_per_pose_mesh": 0,
+      "rest_geometry": [
+        {
+          "object": "Original_Procedural_Robot_Skin",
+          "degenerate_edges": 224,
+          "degenerate_triangles": 224,
+          "length_epsilon_m": 2.9840659581661125e-07,
+          "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+        }
+      ],
+      "gate_reasons": [
+        "degenerate_rest_geometry"
+      ],
+      "elapsed_seconds": 13.598
+    }
+  ]
+}

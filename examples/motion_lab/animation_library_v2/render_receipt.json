@@ -1,0 +1,396 @@
+{
+  "status": "completed",
+  "source_scene_sha256": "391d43443f0481225b9354e1ddfeea37dbf4fdb2e0ef225ef11e7a259a4bb42d",
+  "blender_version": "4.3.2",
+  "render_device": "CPU",
+  "width": 640,
+  "height": 480,
+  "fps": 12,
+  "frame_count": 76,
+  "duration_s": 6.333333333333333,
+  "elapsed_s": 279.0893600600002,
+  "source_fps": 24.0,
+  "samples": [
+    {
+      "output_frame": 0,
+      "action": "idle",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 1,
+      "action": "idle",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 2,
+      "action": "idle",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 3,
+      "action": "idle",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 4,
+      "action": "idle",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 5,
+      "action": "idle",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 6,
+      "action": "idle",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 7,
+      "action": "idle",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 8,
+      "action": "idle",
+      "source_frame": 17.0
+    },
+    {
+      "output_frame": 9,
+      "action": "idle",
+      "source_frame": 19.0
+    },
+    {
+      "output_frame": 10,
+      "action": "idle",
+      "source_frame": 21.0
+    },
+    {
+      "output_frame": 11,
+      "action": "idle",
+      "source_frame": 23.0
+    },
+    {
+      "output_frame": 12,
+      "action": "idle",
+      "source_frame": 25.0
+    },
+    {
+      "output_frame": 13,
+      "action": "idle",
+      "source_frame": 27.0
+    },
+    {
+      "output_frame": 14,
+      "action": "idle",
+      "source_frame": 29.0
+    },
+    {
+      "output_frame": 15,
+      "action": "idle",
+      "source_frame": 31.0
+    },
+    {
+      "output_frame": 16,
+      "action": "idle",
+      "source_frame": 33.0
+    },
+    {
+      "output_frame": 17,
+      "action": "idle",
+      "source_frame": 35.0
+    },
+    {
+      "output_frame": 18,
+      "action": "idle",
+      "source_frame": 37.0
+    },
+    {
+      "output_frame": 19,
+      "action": "idle",
+      "source_frame": 39.0
+    },
+    {
+      "output_frame": 20,
+      "action": "idle",
+      "source_frame": 41.0
+    },
+    {
+      "output_frame": 21,
+      "action": "idle",
+      "source_frame": 43.0
+    },
+    {
+      "output_frame": 22,
+      "action": "idle",
+      "source_frame": 45.0
+    },
+    {
+      "output_frame": 23,
+      "action": "idle",
+      "source_frame": 47.0
+    },
+    {
+      "output_frame": 24,
+      "action": "walk",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 25,
+      "action": "walk",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 26,
+      "action": "walk",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 27,
+      "action": "walk",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 28,
+      "action": "walk",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 29,
+      "action": "walk",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 30,
+      "action": "walk",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 31,
+      "action": "walk",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 32,
+      "action": "walk",
+      "source_frame": 17.0
+    },
+    {
+      "output_frame": 33,
+      "action": "walk",
+      "source_frame": 19.0
+    },
+    {
+      "output_frame": 34,
+      "action": "walk",
+      "source_frame": 21.0
+    },
+    {
+      "output_frame": 35,
+      "action": "walk",
+      "source_frame": 23.0
+    },
+    {
+      "output_frame": 36,
+      "action": "walk",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 37,
+      "action": "walk",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 38,
+      "action": "walk",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 39,
+      "action": "walk",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 40,
+      "action": "walk",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 41,
+      "action": "walk",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 42,
+      "action": "walk",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 43,
+      "action": "walk",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 44,
+      "action": "walk",
+      "source_frame": 17.0
+    },
+    {
+      "output_frame": 45,
+      "action": "walk",
+      "source_frame": 19.0
+    },
+    {
+      "output_frame": 46,
+      "action": "walk",
+      "source_frame": 21.0
+    },
+    {
+      "output_frame": 47,
+      "action": "walk",
+      "source_frame": 23.0
+    },
+    {
+      "output_frame": 48,
+      "action": "run",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 49,
+      "action": "run",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 50,
+      "action": "run",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 51,
+      "action": "run",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 52,
+      "action": "run",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 53,
+      "action": "run",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 54,
+      "action": "run",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 55,
+      "action": "run",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 56,
+      "action": "run",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 57,
+      "action": "run",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 58,
+      "action": "run",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 59,
+      "action": "run",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 60,
+      "action": "run",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 61,
+      "action": "run",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 62,
+      "action": "run",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 63,
+      "action": "run",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 64,
+      "action": "jump",
+      "source_frame": 1.0
+    },
+    {
+      "output_frame": 65,
+      "action": "jump",
+      "source_frame": 3.0
+    },
+    {
+      "output_frame": 66,
+      "action": "jump",
+      "source_frame": 5.0
+    },
+    {
+      "output_frame": 67,
+      "action": "jump",
+      "source_frame": 7.0
+    },
+    {
+      "output_frame": 68,
+      "action": "jump",
+      "source_frame": 9.0
+    },
+    {
+      "output_frame": 69,
+      "action": "jump",
+      "source_frame": 11.0
+    },
+    {
+      "output_frame": 70,
+      "action": "jump",
+      "source_frame": 13.0
+    },
+    {
+      "output_frame": 71,
+      "action": "jump",
+      "source_frame": 15.0
+    },
+    {
+      "output_frame": 72,
+      "action": "jump",
+      "source_frame": 17.0
+    },
+    {
+      "output_frame": 73,
+      "action": "jump",
+      "source_frame": 18.0
+    },
+    {
+      "output_frame": 74,
+      "action": "jump",
+      "source_frame": 18.0
+    },
+    {
+      "output_frame": 75,
+      "action": "jump",
+      "source_frame": 18.0
+    }
+  ],
+  "scope": "existing authored actions, rendered in-place; not Godot capture, mocap, balance or contact validation"
+}

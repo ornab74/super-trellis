@@ -1,0 +1,36 @@
+{
+  "schema": "super-trellis-action-reel-evidence-v1",
+  "status": "completed",
+  "ffprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 640,
+        "height": 480,
+        "avg_frame_rate": "12/1",
+        "nb_read_frames": "76"
+      }
+    ],
+    "format": {
+      "duration": "6.333333",
+      "size": "447082"
+    }
+  },
+  "video_sha256": "5fa8f586159e21ffa5a9fb9346af54085027d735ecb86e9cb950d6e2640ffb4f",
+  "render_receipt_sha256": "4f72f5c2827b524b13ea17bbb9561415b5a57e2496b51b086a0c8fdfa9cd8af2",
+  "render_script_sha256": "425c39f3e3ee1893c0758541cd4956f1cc2ac26c720ea6921a8cbdae1be28c2e",
+  "reel_source_scene_sha256": "391d43443f0481225b9354e1ddfeea37dbf4fdb2e0ef225ef11e7a259a4bb42d",
+  "character_sha256": "03c073bbd2f8b86036e6b26600f68e77d7c3986b7c7708ba55bab2463c062ff5",
+  "matching_render_build_character_sha256": "03c073bbd2f8b86036e6b26600f68e77d7c3986b7c7708ba55bab2463c062ff5",
+  "encoding": {
+    "codec": "libx264",
+    "crf": 19,
+    "pixel_format": "yuv420p",
+    "filter": "hqdn3d=1.5:1.5:3:3",
+    "audio": "none"
+  },
+  "scope": "Actual CPU Blender reel from original authored in-place actions. Same exported GLB as the measured final build and Godot validation. This video is not a Godot capture, neural result or captured mocap."
+}

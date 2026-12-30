@@ -10,7 +10,8 @@ Usage: bash scripts/run-everything.sh --ssh USER@HOST [options]
   --out DIR             Local output root (default: ~/Trellis-Results)
   --prompt TEXT         Game prompt (default: Hayabusa rainy Times Square burnout)
   --mode demo|world|assets|resume|advanced|agent|review|inspect|mechanic|cycle
-  --planner muse|deterministic   Default: muse (requires verified Glimmer download)
+  --memory-profile standard|16gb  Default: standard; 16gb supports draft with OpenAI or deterministic
+  --planner muse|deterministic|openai  OpenAI uses the GPU node's API credentials
   --muse-profile fast|studio|deep  Default fast; agent defaults deep
   --prompt-layers auto|3..40  Adaptive prompt-tree layer ceiling
   --prompt-depth auto|2..8    Adaptive prompt-tree depth ceiling
@@ -32,10 +33,11 @@ HELP
 SSH_TARGET=""; KEY=""; OUT="$HOME/Trellis-Results"
 PROMPT='A white and red Hayabusa doing a smoky burnout in rainy Times Square at midnight, cinematic night racing, neon reflections, usable Xbox driving controls, interactive garage, story objective, animated 3D menus'
 PLANNER="muse"; QUALITY="quality"; ASSETS=3; FRAMES=180; MODE="demo"; MUSE_PROFILE=""; PROMPT_LAYERS=auto; PROMPT_DEPTH=auto
+MEMORY_PROFILE="${TRELLIS_MEMORY_PROFILE:-standard}"
 ALL_FRAMES=0; SKIP_SETUP=0; DRY_RUN=0; HF_LOGIN=0
 while (($#)); do
   case "$1" in
-    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode|--muse-profile|--prompt-layers|--prompt-depth)
+    --ssh|--ssh-key|--out|--prompt|--planner|--quality|--assets|--frames|--mode|--muse-profile|--prompt-layers|--prompt-depth|--memory-profile)
       if (($# < 2)); then echo "Option $1 needs a value" >&2; exit 2; fi
       flag="$1"; val="$2"; shift 2
       case "$flag" in
@@ -44,6 +46,7 @@ while (($#)); do
         --quality) QUALITY="$val";; --assets) ASSETS="$val";; --frames) FRAMES="$val";;
         --mode) MODE="$val";; --muse-profile) MUSE_PROFILE="$val";;
         --prompt-layers) PROMPT_LAYERS="$val";; --prompt-depth) PROMPT_DEPTH="$val";;
+        --memory-profile) MEMORY_PROFILE="$val";;
       esac;;
     --all-frames) ALL_FRAMES=1; shift;;
     --skip-setup) SKIP_SETUP=1; shift;;
@@ -56,7 +59,9 @@ done
 if [[ ! "$SSH_TARGET" =~ ^[A-Za-z_][A-Za-z0-9_.-]*@([A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])$ ]]; then
   echo "Specify --ssh USER@HOST (no passwords or tokens)." >&2; exit 2
 fi
-[[ "$PLANNER" == muse || "$PLANNER" == deterministic ]] || { echo 'Invalid --planner' >&2; exit 2; }
+[[ "$PLANNER" == muse || "$PLANNER" == deterministic || "$PLANNER" == openai ]] || { echo 'Invalid --planner' >&2; exit 2; }
+[[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
+[[ "$MEMORY_PROFILE" == standard || "$MEMORY_PROFILE" == 16gb ]] || { echo 'Invalid --memory-profile (standard or 16gb)' >&2; exit 2; }
 [[ "$MODE" == demo || "$MODE" == world || "$MODE" == assets || "$MODE" == resume || "$MODE" == advanced || "$MODE" == agent || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]] || { echo 'Invalid --mode' >&2; exit 2; }
 if [[ "$MODE" == resume || "$MODE" == advanced || "$MODE" == review || "$MODE" == inspect || "$MODE" == mechanic || "$MODE" == cycle ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Resume/advanced requires --prompt EXISTING-WORLD-SLUG' >&2; exit 2; }
@@ -73,6 +78,16 @@ if [[ "$MODE" == agent || "$MODE" == review || "$MODE" == mechanic || "$MODE" ==
   PLANNER=muse
   SKIP_SETUP=1
 fi
+if [[ "$MEMORY_PROFILE" == 16gb ]]; then
+  case "$MODE" in
+    advanced|agent|review|mechanic|cycle)
+      echo "Mode '$MODE' requires the standard memory profile. The 16gb profile supports demo, world, assets, resume and inspect." >&2
+      exit 2;;
+  esac
+  [[ "$PLANNER" != muse ]] || PLANNER=deterministic
+  QUALITY=draft; MUSE_PROFILE=fast
+  printf '16gb profile: draft geometry, %s planning, CPU offload; GPU validation is still required.\n' "$PLANNER"
+fi
 if [[ "$MODE" == review ]]; then
   [[ "$PROMPT" =~ ^[a-z0-9-]{1,60}$ && "$PROMPT" != *-qa ]] || { echo "Select the original completed advanced world" >&2; exit 2; }
 fi
@@ -84,7 +99,6 @@ if [[ "$MODE" == advanced ]]; then
   VARIANT="$PROMPT-adv-$QUALITY"
   [[ "$VARIANT" =~ ^[a-z0-9-]{1,64}$ ]] || { echo 'Advanced variant slug exceeds 64 characters' >&2; exit 2; }
 fi
-[[ "$QUALITY" == draft || "$QUALITY" == quality || "$QUALITY" == ultra ]] || { echo 'Invalid --quality' >&2; exit 2; }
 [[ "$ASSETS" =~ ^[0-9]+$ ]] && ((10#$ASSETS >= 1 && 10#$ASSETS <= 18)) || { echo '--assets must be 1..18' >&2; exit 2; }
 [[ "$FRAMES" =~ ^[0-9]+$ ]] && ((10#$FRAMES >= 1 && 10#$FRAMES <= 900)) || { echo '--frames must be 1..900' >&2; exit 2; }
 if [[ "$MODE" == advanced ]] && (( 10#$FRAMES < 30 )); then echo "Advanced mode requires --frames >=30" >&2; exit 2; fi
@@ -117,6 +131,7 @@ if (( DRY_RUN )); then
   printf 'DRY RUN: host=%s\nsource-commit=%s\nrun-id=%s\nquality=%s planner=%s assets=%s frames=%s\nlocal-out=%s\nskip-setup=%s all-frames=%s hf-login=%s\n' \
     "$SSH_TARGET" "$COMMIT" "$RUN_ID" "$QUALITY" "$PLANNER" "$ASSETS" "$FRAMES" "$LOCAL" "$SKIP_SETUP" "$ALL_FRAMES" "$HF_LOGIN"
   printf 'Muse profile: %s\nPromptMesh layers: %s | depth: %s\n' "$MUSE_PROFILE" "$PROMPT_LAYERS" "$PROMPT_DEPTH"
+  printf 'Memory profile: %s\n' "$MEMORY_PROFILE"
   exit 0
 fi
 for command in ssh tar python3; do command -v "$command" >/dev/null 2>&1 || { echo "Missing local command: $command" >&2; exit 2; }; done
@@ -139,11 +154,11 @@ fi
 mkdir -p -- "$LOCAL"
 printf '%s\n' "$COMMIT" > "$LOCAL/source_commit.txt"
 printf '%s\n' "$PROMPT" > "$LOCAL/prompt.txt"
-printf 'Launch: %s | target: %s | revision: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMMIT"
+printf 'Launch: %s | target: %s | revision: %s | memory-profile: %s\n' "$RUN_ID" "$SSH_TARGET" "$COMMIT" "$MEMORY_PROFILE"
 
 # No private key or password crosses the connection. The remote side clones the
 # exact commit whose launcher was reviewed locally; no untrusted model-output shell.
-remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE' '$MUSE_PROFILE' '$PROMPT_LAYERS' '$PROMPT_DEPTH'"
+remote_cmd="bash -s -- '$COMMIT' '$RUN_ID' '$PROMPT64' '$PLANNER' '$QUALITY' '$ASSETS' '$FRAMES' '$SKIP_SETUP' '$ALL_FRAMES' '$MODE' '$MUSE_PROFILE' '$PROMPT_LAYERS' '$PROMPT_DEPTH' '$MEMORY_PROFILE'"
 if [[ -t 1 && -z "${NO_COLOR+x}" ]]; then remote_cmd="TRELLIS_COLOR=always $remote_cmd"; fi
 set +e
 ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_cmd" \
