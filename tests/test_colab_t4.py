@@ -297,8 +297,14 @@ class ColabNotebookTests(unittest.TestCase):
         self.execute("motion-inputs")
         self.execute("motion-search")
         self.execute("motion")
+        self.execute("animation-library")
+        self.execute("rig-audit")
         self.execute("game-export")
         self.assertFalse(self.namespace["MOTION_ENABLED"])
+        self.assertFalse(self.namespace["REPAIR_FOOT_CONTACTS"])
+        self.assertFalse(self.namespace["BUILD_ACTION_LIBRARY"])
+        self.assertFalse(self.namespace["RUN_RIG_AUDIT"])
+        self.assertFalse(self.namespace["RIG_AUDIT_GATE"])
         self.assertFalse(self.namespace["EXPORT_PLAYABLE_GAME"])
         self.namespace["run_command"].assert_not_called()
 
@@ -316,7 +322,10 @@ class ColabNotebookTests(unittest.TestCase):
             root = Path(command[command.index("--output-root") + 1])
             folder = root / "motion-fixture"
             folder.mkdir(parents=True)
-            for name in ("preview.mp4", "scene.blend", "character.glb", "poster.png"):
+            names = ["scene.blend", "character.glb"]
+            if "--no-render" not in command:
+                names.extend(["preview.mp4", "poster.png"])
+            for name in names:
                 (folder / name).write_bytes(b"fixture")
             jobs.atomic_json(folder / "receipt.json", {"status": "completed", "video_validation": {"audio_streams": 0}})
             (folder / "frames").mkdir()
@@ -333,11 +342,128 @@ class ColabNotebookTests(unittest.TestCase):
         command, kwargs = commands[0]
         self.assertIn("demo", command)
         self.assertNotIn("--no-render", command)
+        self.assertNotIn("--repair-contacts", command)
+        self.assertFalse(kwargs["resource_gpu"])
+        self.assertEqual(kwargs["resource_log"].name, "motion.resources.json")
         self.assertTrue(any(str(path).endswith("blender.log") for path in kwargs["follow_globs"]))
         self.assertEqual(ipython.Video.call_count, 2)
         artifacts = self.namespace["motion_result"].artifacts
         self.assertTrue(artifacts["video"].is_file())
         self.assertFalse(any("frames" in path.parts for path in artifacts.values()))
+
+        bvh = self.folder / "source.bvh"
+        bvh.write_text("fixture")
+        self.namespace.update(motion_bvh=bvh, REPAIR_FOOT_CONTACTS=True)
+        with patch.dict(sys.modules, {"IPython.display": ipython}):
+            self.execute("motion")
+        self.assertEqual(len(commands), 2)
+        self.assertIn("retarget", commands[-1][0])
+        self.assertIn("--repair-contacts", commands[-1][0])
+        self.namespace["MOTION_RENDER_PREVIEW"] = False
+        with patch.dict(sys.modules, {"IPython.display": ipython}):
+            self.execute("motion")
+        self.assertEqual(len(commands), 3)
+        self.assertIn("--no-render", commands[-1][0])
+        self.assertNotIn("video", self.namespace["motion_result"].artifacts)
+        self.assertTrue(self.namespace["motion_result"].artifacts["scene"].is_file())
+        self.assertEqual(ipython.Video.call_count, 3)
+
+    def test_neural_commands_get_resource_receipts_without_monitoring_paid_api_only_calls(self):
+        self.execute("secrets")
+        context = SimpleNamespace(directory=self.folder)
+        runner = self.namespace["run_command"]
+        for command in ("trellis-generate", "one-shot", "image-prompt", "openai-check", "openai-image", "download"):
+            with self.subTest(command=command):
+                self.namespace["forge_json"](command, context=context)
+                kwargs = runner.call_args.kwargs
+                if command in ("trellis-generate", "one-shot", "image-prompt"):
+                    self.assertEqual(kwargs["resource_log"], self.folder / (command + ".resources.json"))
+                else:
+                    self.assertNotIn("resource_log", kwargs)
+
+    def test_contact_repair_requires_bvh_before_starting_blender(self):
+        self.configure_commands()
+        self.namespace.update(output_mesh=None, WORKFLOW="motion-demo")
+        self.execute("motion-settings")
+        self.execute("motion-inputs")
+        self.namespace["REPAIR_FOOT_CONTACTS"] = True
+        with self.assertRaisesRegex(ValueError, "needs uploaded or searched BVH"):
+            self.execute("motion")
+        self.namespace["run_command"].assert_not_called()
+
+    def test_action_library_and_audit_reuse_outputs_and_game_selects_library(self):
+        self.configure_commands()
+        character = self.folder / "original.glb"
+        character.write_bytes(b"original-character")
+        self.namespace["motion_result"] = SimpleNamespace(artifacts={"character": character})
+        self.namespace["ensure_motion_tools"] = Mock(return_value={"environment": {}, "blender": "/fixture/blender"})
+        calls = []
+        def run_creation(command, **kwargs):
+            calls.append((command, kwargs))
+            root = Path(command[command.index("--output-root") + 1])
+            is_library = Path(command[1]).name == "animation_library.py"
+            folder = root / ("actions-fixture" if is_library else "audit-fixture")
+            folder.mkdir(parents=True)
+            result = {"status": "completed", "job_dir": str(folder)}
+            if is_library:
+                for key, filename in (("character", "character.glb"), ("scene", "actions.blend"), ("manifest", "manifest.json")):
+                    target = folder / filename
+                    target.write_text("{}" if filename.endswith(".json") else "fixture-library")
+                    result[key] = str(target)
+                result.update(clips={name: {} for name in ("idle", "walk", "run", "jump")}, validation={"status": "passed"})
+            else:
+                target = folder / "audit.json"
+                jobs.atomic_json(target, {"review": True, "fixture": True})
+                result.update(report=str(target), preview=None)
+            return json.dumps(result)
+        self.namespace["run_command"] = run_creation
+        library_code = notebook_cell("animation-library").replace("BUILD_ACTION_LIBRARY = False", "BUILD_ACTION_LIBRARY = True")
+        audit_code = notebook_cell("rig-audit").replace("RUN_RIG_AUDIT = False", "RUN_RIG_AUDIT = True")
+        with redirect_stdout(io.StringIO()):
+            exec(library_code, self.namespace)
+            exec(library_code, self.namespace)
+            exec(audit_code, self.namespace)
+            exec(audit_code, self.namespace)
+        self.assertEqual(len(calls), 2)
+        chosen = self.namespace["animation_library_result"].artifacts["character"]
+        self.assertEqual(self.namespace["selected_animation_result"]().artifacts["character"], chosen)
+        self.assertIn(chosen, calls[1][0])
+        self.assertNotIn("--gate", calls[1][0])
+        for _, kwargs in calls:
+            self.assertFalse(kwargs["resource_gpu"])
+            self.assertTrue(kwargs["resource_log"].name.endswith(".resources.json"))
+        def create_project(**kwargs):
+            self.assertEqual(kwargs["input_glb"], chosen)
+            root = Path(kwargs["output_root"])
+            root.mkdir(parents=True)
+            archive, manifest = root / "game.zip", root / "manifest.json"
+            archive.write_bytes(b"fixture")
+            jobs.atomic_json(manifest, {"validation": {"status": "not_run"}})
+            return {"archive": str(archive), "manifest": str(manifest), "validation": {"status": "not_run"}}
+        module = ModuleType("game_starter")
+        module.create_project = Mock(side_effect=create_project)
+        game_code = notebook_cell("game-export").replace("EXPORT_PLAYABLE_GAME = False", "EXPORT_PLAYABLE_GAME = True")
+        with patch.dict(sys.modules, {"game_starter": module}), redirect_stdout(io.StringIO()):
+            exec(game_code, self.namespace)
+        module.create_project.assert_called_once()
+        self.assertEqual(self.calls, [])
+        character.write_bytes(b"changed-character")
+        with self.assertRaisesRegex(ValueError, "changed after the action library"):
+            self.namespace["selected_animation_result"]()
+
+    def test_creation_outputs_must_belong_to_this_attempt(self):
+        self.execute("secrets")
+        root = self.folder / "actions"
+        root.mkdir()
+        other = self.folder / "other"
+        other.mkdir()
+        target = other / "character.glb"
+        target.write_bytes(b"fixture")
+        collect = self.namespace["creation_artifacts"]
+        with self.assertRaisesRegex(RuntimeError, "inside this attempt"):
+            collect({"status": "completed", "job_dir": str(other)}, root, {"character": target})
+        with self.assertRaisesRegex(RuntimeError, "out-of-job artifact"):
+            collect({"status": "completed", "job_dir": str(root)}, root, {"character": target})
 
     def test_synthetic_search_routes_complete_cycle_bvh_and_duration_to_motion(self):
         self.configure_commands()

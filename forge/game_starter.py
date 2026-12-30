@@ -11,6 +11,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import struct
@@ -60,10 +61,26 @@ def inspect_glb(path: str | Path) -> dict:
     skins, animations, meshes = doc.get("skins", []), doc.get("animations", []), doc.get("meshes", [])
     if not skins or not animations or not meshes:
         raise ValueError("a skinned animated character is required; run Motion Studio first")
+    names = [str(animation.get("name", f"animation_{index}")) for index, animation in enumerate(animations)]
+    named = {name.lower().split("/")[-1].split("|")[-1].removeprefix("synthetic_"): name for name in names}
+    extras = doc.get("asset", {}).get("extras", {})
+    library = extras.get("trellis_action_library", {}) if isinstance(extras, dict) else {}
+    library = library if isinstance(library, dict) else {}
+    clip_metadata = library.get("clips", {})
+    clip_metadata = clip_metadata if isinstance(clip_metadata, dict) else {}
+    hints = {}
+    for action, default in (("walk", 1.4), ("run", 2.8)):
+        action_metadata = clip_metadata.get(action, {})
+        action_metadata = action_metadata if isinstance(action_metadata, dict) else {}
+        value = action_metadata.get("authored_speed_hint_m_s", default)
+        if type(value) not in (int, float) or not math.isfinite(value) or not .2 <= value <= 8:
+            raise ValueError("Invalid authored movement-speed hint")
+        hints[action] = float(value)
     return {"bytes": size, "sha256": sha256(path), "mesh_count": len(meshes), "skin_count": len(skins),
             "joint_count": len({joint for skin in skins for joint in skin.get("joints", [])}),
-            "animations": [str(animation.get("name", f"animation_{index}"))
-                           for index, animation in enumerate(animations)]}
+            "animations": names, "named_action_library": all(action in named for action in ("idle", "walk", "run", "jump")),
+            "action_clips": {action: named[action] for action in ("idle", "walk", "run", "jump") if action in named},
+            "authored_speed_hints_m_s": hints}
 
 
 def validate_project(project: Path, godot_bin: str) -> dict:
@@ -104,6 +121,8 @@ def create_project(*, input_glb: str | Path, output_root: str | Path,
         raise ValueError("title must contain 1–100 printable characters")
     if not isinstance(clip, str) or len(clip) > 200:
         raise ValueError("clip must be a string of at most 200 characters")
+    if clip and clip not in metadata["animations"]:
+        raise ValueError("Requested clip is absent from the source GLB: " + clip)
     root = Path(output_root).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     job = root / ("game-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
@@ -112,7 +131,11 @@ def create_project(*, input_glb: str | Path, output_root: str | Path,
     for name in ("main.gd", "character.gd", "Main.tscn", "project.godot"):
         shutil.copyfile(TEMPLATES / name, project / name)
     shutil.copyfile(input_glb, project / "assets/character.glb")
+    full_library = metadata["named_action_library"] and not clip
     config = {"title": title.strip(), "clip": clip, "source_sha256": metadata["sha256"],
+              "expected_action_library": full_library,
+              "walk_speed_hint_m_s": metadata["authored_speed_hints_m_s"]["walk"],
+              "run_speed_hint_m_s": metadata["authored_speed_hints_m_s"]["run"],
               "source": "user supplied animated GLB; procedural if produced by Motion Studio demo",
               "planar_root_motion": "linear travel removed from copied runtime animations; periodic sway retained; collider owns locomotion"}
     (project / "character_config.json").write_text(json.dumps(config, indent=2)+"\n", encoding="utf-8")
@@ -122,11 +145,15 @@ def create_project(*, input_glb: str | Path, output_root: str | Path,
         "This is a small character-controller test arena. The GLB is preserved byte for byte; "
         "linear horizontal root travel is removed from a runtime copy of its animation, preserving "
         "periodic sway. When root speed is measurable, controller speed and animation cadence are "
-        "matched to it. The selected clip plays while moving and pauses on idle. "
-        "Only clips with compatible pose endpoints loop automatically; other clips play once per "
-        "movement until you release and press movement again. Whole-cycle Motion Search exports "
-        "are recommended for continuous walking. "
-        "It does not invent missing idle/run/jump clips or perform foot IK in the engine.\n\n"
+        "matched to it. A complete named idle/walk/run/jump library enables a movement-driven state "
+        "machine with 0.12–0.16 second crossfades. Idle keeps breathing, walk/run follow speed, jump "
+        "plays once, and landing briefly blends toward idle before grounded locomotion resumes. "
+        "Landing is a state using the idle clip, not a fabricated fifth animation. The collider owns "
+        "ballistic jump translation. Authored in-place clips use separately labelled speed hints. "
+        "With only one selected source clip, the compatibility path plays it while moving and pauses "
+        "on idle. Only compatible pose endpoints loop; finite clips play once per movement press. "
+        "Use --clip to deliberately select that single-clip path. Missing clips are never invented, "
+        "and no in-engine foot IK or ragdoll is supplied.\n\n"
         "The arena and collision shapes are procedural. They are not neural world generation. "
         "The character's source/provenance is recorded in `manifest.json`.\n\n"
         "Headless check: `godot --headless --path . --editor --import`, then "
@@ -135,7 +162,9 @@ def create_project(*, input_glb: str | Path, output_root: str | Path,
         "status": "not_run", "reason": "no Godot executable supplied; project creation alone is not runtime validation"}
     manifest = {"schema": "super-trellis-game-starter-v1", "input": metadata, "validation": validation,
                 "controls": {"move": "WASD / arrows", "run": "Shift", "jump": "Space", "reset": "R"},
-                "limitations": ["One selected source animation; no automatic missing-clip synthesis.",
+                "animation_mode": "named_action_state_machine" if full_library else "single_clip_compatibility",
+                "limitations": ["Requires real named idle/walk/run/jump clips for the action state machine; otherwise uses one clip.",
+                                "Landing blends to the idle source animation; there is no separate landing clip.",
                                 "Endpoint loop check does not prove velocity continuity for arbitrary imported clips.",
                                 "Speed matching reduces sliding but final in-engine foot contact is not validated.",
                                 "Capsule collision proxy; no dynamic ragdoll or per-limb contact solver.",

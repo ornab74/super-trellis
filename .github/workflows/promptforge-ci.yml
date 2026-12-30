@@ -13,6 +13,12 @@ on:
       - "forge/memory_profile.py"
       - "forge/model_memory.py"
       - "forge/colab_jobs.py"
+      - "forge/resource_monitor.py"
+      - "forge/contact_repair.py"
+      - "forge/rig_audit.py"
+      - "forge/blender_rig_audit.py"
+      - "forge/animation_library.py"
+      - "forge/blender_action_worker.py"
       - "forge/motion_*.py"
       - "forge/blender_motion_worker.py"
       - "forge/game_starter.py"
@@ -43,6 +49,10 @@ on:
       - "tests/test_dino_compat.py"
       - "tests/test_colab_t4.py"
       - "tests/test_colab_jobs.py"
+      - "tests/test_resource_monitor.py"
+      - "tests/test_contact_repair.py"
+      - "tests/test_rig_audit.py"
+      - "tests/test_animation_library.py"
       - "tests/test_model_memory.py"
       - "tests/test_motion_*.py"
       - "tests/test_game_starter.py"
@@ -98,9 +108,13 @@ jobs:
           python tests/test_gpu_compat_check.py
           python tests/test_colab_t4.py
           python tests/test_colab_jobs.py
+          python tests/test_resource_monitor.py
           python tests/test_model_memory.py
       - name: Motion and playable-package CPU regressions
         run: |
           python tests/test_motion_search.py
           python tests/test_motion_studio.py
           python tests/test_game_starter.py
+          python tests/test_contact_repair.py
+          python tests/test_rig_audit.py
+          python tests/test_animation_library.py

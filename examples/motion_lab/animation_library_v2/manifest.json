@@ -1,0 +1,242 @@
+{
+  "format": "trellis-action-library-v1",
+  "status": "completed",
+  "job_dir": "/workspace/scratch/2ffda16e1ac0/actions_final_monitored/actions-20261230T041822Z-7358fef1",
+  "character": "/workspace/scratch/2ffda16e1ac0/actions_final_monitored/actions-20261230T041822Z-7358fef1/character.glb",
+  "scene": "/workspace/scratch/2ffda16e1ac0/actions_final_monitored/actions-20261230T041822Z-7358fef1/actions.blend",
+  "manifest": "/workspace/scratch/2ffda16e1ac0/actions_final_monitored/actions-20261230T041822Z-7358fef1/manifest.json",
+  "source": {
+    "kind": "copied_canonical_glb",
+    "sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+    "bytes": 390876,
+    "meshes": 1,
+    "vertices": 6191,
+    "skins": 1,
+    "skinned_primitives": 5,
+    "max_skin_joints": 17,
+    "animations": 1,
+    "animation_channels": 51,
+    "animation_names": [
+      "Scene"
+    ],
+    "copied_sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba"
+  },
+  "clips": {
+    "idle": {
+      "frame_start": 1,
+      "frame_end": 49,
+      "key_samples": 49,
+      "duration_s": 2.0,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 0.0
+    },
+    "walk": {
+      "frame_start": 1,
+      "frame_end": 25,
+      "key_samples": 25,
+      "duration_s": 1.0,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 1.4
+    },
+    "run": {
+      "frame_start": 1,
+      "frame_end": 17,
+      "key_samples": 17,
+      "duration_s": 0.6666666666666666,
+      "loop": true,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 2.8
+    },
+    "jump": {
+      "frame_start": 1,
+      "frame_end": 18,
+      "key_samples": 18,
+      "duration_s": 0.7083333333333334,
+      "loop": false,
+      "root_motion": "in_place",
+      "authored_speed_hint_m_s": 0.0
+    }
+  },
+  "fps": 24,
+  "seed": 42,
+  "provenance": "authored procedural action curves; not motion capture",
+  "implementation_sha256": {
+    "animation_library.py": "cbd59e7096272bf133193ab0e642254a8f223e66309c19ae0733f5004b67c9d9",
+    "blender_action_worker.py": "38c52a8f3f0962ecbc9ff8cae9f086055320e61e0eccdfb5ea1b802cc41b0eca"
+  },
+  "limitations": [
+    "Only the Motion Studio canonical rest skeleton is supported.",
+    "No foot-contact IK, balance controller or ragdoll is implied.",
+    "The jump clip supplies poses; the game collider supplies ballistic translation.",
+    "Loop velocity checks measure adjacent exported samples, not continuous acceleration."
+  ],
+  "validation": {
+    "status": "passed",
+    "skin": {
+      "meshes": 1,
+      "vertices": 6442,
+      "skins": 1,
+      "skinned_primitives": 5,
+      "max_skin_joints": 17,
+      "animations": 4,
+      "animation_channels": 204,
+      "animation_names": [
+        "idle",
+        "jump",
+        "run",
+        "walk"
+      ]
+    },
+    "clips": {
+      "idle": {
+        "channels": 51,
+        "rotation_endpoint_error_rad": 0.0,
+        "translation_endpoint_error_m": 0.0,
+        "angular_velocity_seam_error_rad_s": 9.307302202140812e-06,
+        "linear_velocity_seam_error_m_s": 5.733715226220562e-06,
+        "animated_rotation_channels": 10,
+        "maximum_rotation_excursion_rad": 0.08336352515929968,
+        "root_displacement_m": 0.0,
+        "measured_root_speed_m_s": 0.0,
+        "time_start_s": 0.0,
+        "time_end_s": 2.0,
+        "loop": true,
+        "seam_method": "first/last sampled interval finite differences",
+        "duration_s": 2.0
+      },
+      "jump": {
+        "channels": 51,
+        "rotation_endpoint_error_rad": 0.0,
+        "translation_endpoint_error_m": 0.0,
+        "angular_velocity_seam_error_rad_s": 1.8990485469797571,
+        "linear_velocity_seam_error_m_s": 0.28187097218639723,
+        "animated_rotation_channels": 12,
+        "maximum_rotation_excursion_rad": 0.7684107424691746,
+        "root_displacement_m": 0.0,
+        "measured_root_speed_m_s": 0.0,
+        "time_start_s": 0.0,
+        "time_end_s": 0.7083333134651184,
+        "loop": false,
+        "seam_method": "first/last sampled interval finite differences",
+        "duration_s": 0.7083333134651184
+      },
+      "run": {
+        "channels": 51,
+        "rotation_endpoint_error_rad": 0.0,
+        "translation_endpoint_error_m": 0.0,
+        "angular_velocity_seam_error_rad_s": 1.0663297108198325e-05,
+        "linear_velocity_seam_error_m_s": 1.1527137675007765e-05,
+        "animated_rotation_channels": 12,
+        "maximum_rotation_excursion_rad": 0.6500000005947093,
+        "root_displacement_m": 0.0,
+        "measured_root_speed_m_s": 0.0,
+        "time_start_s": 0.0,
+        "time_end_s": 0.6666666865348816,
+        "loop": true,
+        "seam_method": "first/last sampled interval finite differences",
+        "duration_s": 0.6666666865348816
+      },
+      "walk": {
+        "channels": 51,
+        "rotation_endpoint_error_rad": 0.0,
+        "translation_endpoint_error_m": 0.0,
+        "angular_velocity_seam_error_rad_s": 8.129621022622556e-06,
+        "linear_velocity_seam_error_m_s": 8.812503684738784e-06,
+        "animated_rotation_channels": 12,
+        "maximum_rotation_excursion_rad": 0.3600000237471593,
+        "root_displacement_m": 0.0,
+        "measured_root_speed_m_s": 0.0,
+        "time_start_s": 0.0,
+        "time_end_s": 1.0,
+        "loop": true,
+        "seam_method": "first/last sampled interval finite differences",
+        "duration_s": 1.0
+      }
+    },
+    "scope": "actual exported linear glTF samples; not foot-contact, balance or arbitrary-rig validation"
+  },
+  "worker": {
+    "status": "completed",
+    "blender_version": "4.3.2",
+    "rig": {
+      "method": "preserved_canonical_skin_and_materials",
+      "max_rest_head_error_m": 2.9977752143190126e-07,
+      "max_rest_axis_error_rad": 0.0,
+      "note": "glTF does not preserve leaf bone display lengths; rest heads, axes and parents are checked"
+    },
+    "bone_names": [
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "upper_arm.L",
+      "forearm.L",
+      "hand.L",
+      "thigh.L",
+      "shin.L",
+      "foot.L",
+      "upper_arm.R",
+      "forearm.R",
+      "hand.R",
+      "thigh.R",
+      "shin.R",
+      "foot.R"
+    ],
+    "mesh_objects": 1,
+    "vertices": 6191,
+    "actions": {
+      "idle": {
+        "frame_range": [
+          1.0,
+          49.0
+        ],
+        "keyframes": 3479
+      },
+      "walk": {
+        "frame_range": [
+          1.0,
+          25.0
+        ],
+        "keyframes": 1775
+      },
+      "run": {
+        "frame_range": [
+          1.0,
+          17.0
+        ],
+        "keyframes": 1207
+      },
+      "jump": {
+        "frame_range": [
+          1.0,
+          18.0
+        ],
+        "keyframes": 1278
+      }
+    },
+    "source_preserved": true,
+    "ballistic_translation_authored": false
+  },
+  "outputs": {
+    "character.glb": {
+      "bytes": 498492,
+      "sha256": "03c073bbd2f8b86036e6b26600f68e77d7c3986b7c7708ba55bab2463c062ff5"
+    },
+    "actions.blend": {
+      "bytes": 2029308,
+      "sha256": "8f1d45c8e5ab23a78eecfeef58642906de31cc0d56f6e5cdf99ff06a48c517ba"
+    },
+    "worker_receipt.json": {
+      "bytes": 1136,
+      "sha256": "fac7a3379cfdd52fce64ab3d6da01e8cb1c2402a6e82ca04e09ff7c0d080764a"
+    },
+    "job.json": {
+      "bytes": 975,
+      "sha256": "32cd1eb4e7d401b1d30639e203058728d1666c3449328db14c252c4607016f46"
+    }
+  },
+  "elapsed_seconds": 2.452
+}

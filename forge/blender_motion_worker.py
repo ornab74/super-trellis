@@ -642,6 +642,10 @@ def main():
                                        config["width"], config["height"], config["seed"])
     if config.get("format") != "trellis-motion-job-v1" or config.get("frames") != expected_frames:
         raise ValueError("Unsupported motion job format or frame count")
+    if type(config.get("repair_contacts", False)) is not bool:
+        raise ValueError("repair_contacts must be a boolean")
+    if config.get("repair_contacts", False) and config["mode"] != "retarget":
+        raise ValueError("Contact repair is only supported after BVH retargeting")
     for key in ("input_glb", "bvh"):
         if key in config:
             asset = job / config[key]
@@ -676,6 +680,12 @@ def main():
         motion_report = retarget_motion(rig, job / config["bvh"], config["mapping"], config["frames"], config["fps"])
     else:
         motion_report = synthetic_motion(rig, config["motion"], config["frames"], config["fps"])
+    contact_report = {"enabled": False}
+    if config.get("repair_contacts", False):
+        from contact_repair import repair_action
+        contact_report = {"enabled": True, **repair_action(rig, config["frames"], config["fps"])}
+        motion_report["alignment_metric_stage"] = "before_contact_repair"
+        (job / "contact_repair.json").write_text(json.dumps(contact_report, indent=2) + "\n", encoding="utf-8")
     floor, root_path = camera_and_stage(scene, rig, config, palette)
     physics_report = simulate_physics(scene, floor, palette, config["frames"], config["seed"], job) if config["physics"] else {"status": "disabled"}
     weights = [sum(group.weight for group in vertex.groups) for obj in bodies for vertex in obj.data.vertices]
@@ -698,6 +708,7 @@ def main():
               "rig": {**rig_report, "bone_names": list(BONE_NAMES), "deform_bones": len(rig.data.bones),
                       "weighted_vertices": len(weights), "weight_sum_range": [min(weights), max(weights)]},
               "motion": motion_report, "root_trajectory": root_path, "physics": physics_report,
+              "contact_repair": contact_report,
               "camera": "Orthographic camera follows horizontal root displacement",
               "animation_keyframes": sum(len(curve.keyframe_points) for curve in rig.animation_data.action.fcurves),
               "elapsed_seconds": round(time.monotonic() - started, 2)}

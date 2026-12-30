@@ -1,0 +1,606 @@
+{
+  "schema": "super-trellis-rig-audit-v1",
+  "version": "1.0",
+  "status": "completed",
+  "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/motion_studio/rig-audit-20261230T041832Z-e0c0ed47",
+  "input": {
+    "file": "source.glb",
+    "sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+    "bytes": 390876
+  },
+  "thresholds": {
+    "weight_sum_tolerance": 0.0001,
+    "max_influences": 8,
+    "max_edge_ratio": 2.0,
+    "min_edge_ratio": 0.25,
+    "min_area_ratio": 0.1,
+    "max_outlier_fraction": 0.0
+  },
+  "base_asset": {
+    "scope": "Original GLB accessors before importer normalization; vertex indices are primitive-local",
+    "skinned_primitive_instances": 5,
+    "vertices": 6191,
+    "triangles": 5152,
+    "counts": {},
+    "hierarchy": {
+      "node_count": 19,
+      "skins": [
+        {
+          "skin": 0,
+          "name": "MotionLab_Rig",
+          "joint_count": 17,
+          "joints": [
+            {
+              "node": 16,
+              "name": "hips",
+              "parent_node": 18,
+              "children": [
+                9,
+                12,
+                15
+              ]
+            },
+            {
+              "node": 9,
+              "name": "spine",
+              "parent_node": 16,
+              "children": [
+                8
+              ]
+            },
+            {
+              "node": 8,
+              "name": "chest",
+              "parent_node": 9,
+              "children": [
+                1,
+                4,
+                7
+              ]
+            },
+            {
+              "node": 1,
+              "name": "neck",
+              "parent_node": 8,
+              "children": [
+                0
+              ]
+            },
+            {
+              "node": 0,
+              "name": "head",
+              "parent_node": 1,
+              "children": []
+            },
+            {
+              "node": 4,
+              "name": "upper_arm.L",
+              "parent_node": 8,
+              "children": [
+                3
+              ]
+            },
+            {
+              "node": 3,
+              "name": "forearm.L",
+              "parent_node": 4,
+              "children": [
+                2
+              ]
+            },
+            {
+              "node": 2,
+              "name": "hand.L",
+              "parent_node": 3,
+              "children": []
+            },
+            {
+              "node": 7,
+              "name": "upper_arm.R",
+              "parent_node": 8,
+              "children": [
+                6
+              ]
+            },
+            {
+              "node": 6,
+              "name": "forearm.R",
+              "parent_node": 7,
+              "children": [
+                5
+              ]
+            },
+            {
+              "node": 5,
+              "name": "hand.R",
+              "parent_node": 6,
+              "children": []
+            },
+            {
+              "node": 12,
+              "name": "thigh.L",
+              "parent_node": 16,
+              "children": [
+                11
+              ]
+            },
+            {
+              "node": 11,
+              "name": "shin.L",
+              "parent_node": 12,
+              "children": [
+                10
+              ]
+            },
+            {
+              "node": 10,
+              "name": "foot.L",
+              "parent_node": 11,
+              "children": []
+            },
+            {
+              "node": 15,
+              "name": "thigh.R",
+              "parent_node": 16,
+              "children": [
+                14
+              ]
+            },
+            {
+              "node": 14,
+              "name": "shin.R",
+              "parent_node": 15,
+              "children": [
+                13
+              ]
+            },
+            {
+              "node": 13,
+              "name": "foot.R",
+              "parent_node": 14,
+              "children": []
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "error_count": 0
+    },
+    "primitives": [
+      {
+        "node": 17,
+        "node_name": "Original_Procedural_Robot_Skin",
+        "mesh": 0,
+        "primitive": 0,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 480,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 480
+        },
+        "max_influences": 1,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      },
+      {
+        "node": 17,
+        "node_name": "Original_Procedural_Robot_Skin",
+        "mesh": 0,
+        "primitive": 1,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 1238,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 936,
+          "2": 302
+        },
+        "max_influences": 2,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      },
+      {
+        "node": 17,
+        "node_name": "Original_Procedural_Robot_Skin",
+        "mesh": 0,
+        "primitive": 2,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 1928,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 1928
+        },
+        "max_influences": 1,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      },
+      {
+        "node": 17,
+        "node_name": "Original_Procedural_Robot_Skin",
+        "mesh": 0,
+        "primitive": 3,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 1617,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 1617
+        },
+        "max_influences": 1,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      },
+      {
+        "node": 17,
+        "node_name": "Original_Procedural_Robot_Skin",
+        "mesh": 0,
+        "primitive": 4,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 928,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 626,
+          "2": 302
+        },
+        "max_influences": 2,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      }
+    ],
+    "source_animations": 1,
+    "review_required": false,
+    "unsafe_to_pose": false
+  },
+  "gate": {
+    "requested": false,
+    "passed": false,
+    "would_block": true,
+    "reasons": [
+      "degenerate_rest_geometry"
+    ],
+    "scope": "Explicit engineering thresholds and declared pose coverage; not an anatomical or aesthetic certification"
+  },
+  "deformation": {
+    "status": "completed",
+    "source_sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+    "blender_version": "4.3.2",
+    "elapsed_seconds": 11.642,
+    "coverage": {
+      "status": "named_major_humanoid",
+      "reason": "All named major trunk/limb roles sampled",
+      "targets": [
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "spine",
+          "role": "spine",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "chest",
+          "role": "chest",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "forearm.L",
+          "role": "forearm.L",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "forearm.R",
+          "role": "forearm.R",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "shin.L",
+          "role": "shin.L",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "shin.R",
+          "role": "shin.R",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "upper_arm.L",
+          "role": "upper_arm.L",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "upper_arm.R",
+          "role": "upper_arm.R",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "thigh.L",
+          "role": "thigh.L",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "thigh.R",
+          "role": "thigh.R",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "foot.L",
+          "role": null,
+          "selection": "generic_weighted_bone"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "foot.R",
+          "role": null,
+          "selection": "generic_weighted_bone"
+        }
+      ],
+      "missing_roles": [],
+      "ambiguous_roles": [],
+      "unsampled_weighted_bones": [
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "hips"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "neck"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "head"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "hand.L"
+        },
+        {
+          "rig": "MotionLab_Rig",
+          "bone": "hand.R"
+        }
+      ],
+      "anatomical_limits_verified": false,
+      "scope": "Six local-axis numerical poses per selected bone; not every bone, combination or animation",
+      "targets_without_measured_vertex_motion": []
+    },
+    "review_required": true,
+    "finding_categories": {
+      "imported_weight_thresholds": false,
+      "degenerate_rest_geometry": true,
+      "posed_surface_thresholds": false
+    },
+    "vertex_index_scope": "Imported Blender mesh vertex indices; source accessor indices are separately reported",
+    "importer_policy": {
+      "guess_original_bind_pose": true,
+      "bone_heuristic": "BLENDER",
+      "disable_bone_shape": true
+    },
+    "baseline": "Imported armature rest pose, identity pose deltas, zero morph weights; no source animation",
+    "sampling": {
+      "poses": 73,
+      "frame_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "bend_degrees": 45.0,
+      "twist_degrees": 30.0,
+      "axis_convention": "Bone-local X/Z bends and Y twist; signs are sampled independently",
+      "pose_data": "pose_samples.json"
+    },
+    "imported_weights": [
+      {
+        "object": "Original_Procedural_Robot_Skin",
+        "rig": "MotionLab_Rig",
+        "vertices": 6191,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 5587,
+          "2": 604
+        },
+        "max_influences": 2,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      }
+    ],
+    "excluded_objects": [],
+    "rest_geometry": [
+      {
+        "object": "Original_Procedural_Robot_Skin",
+        "degenerate_edges": 224,
+        "degenerate_triangles": 224,
+        "length_epsilon_m": 2.9840659581661125e-07,
+        "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+      }
+    ],
+    "offending_regions": [],
+    "render": {
+      "status": "completed",
+      "engine": "CYCLES",
+      "device": "CPU",
+      "samples": 16,
+      "width": 1440,
+      "height": 1080,
+      "file": "contact_sheet.png",
+      "panels": [
+        {
+          "frame": 1,
+          "name": "rest",
+          "edge_outliers": 0,
+          "collapsed_triangles": 0
+        },
+        {
+          "frame": 2,
+          "name": "spine bend X -45deg",
+          "edge_outliers": 0,
+          "collapsed_triangles": 0
+        },
+        {
+          "frame": 3,
+          "name": "spine bend X +45deg",
+          "edge_outliers": 0,
+          "collapsed_triangles": 0
+        },
+        {
+          "frame": 4,
+          "name": "spine bend Z -45deg",
+          "edge_outliers": 0,
+          "collapsed_triangles": 0
+        }
+      ],
+      "colors": {
+        "blue": "within thresholds",
+        "amber": "edge ratio exceeded",
+        "red": "area ratio below threshold",
+        "magenta": "imported weight defect; raw source defects are separately reported"
+      }
+    }
+  },
+  "decision": "review",
+  "review_required": true,
+  "elapsed_seconds": 13.598,
+  "limitations": [
+    "Raw GLB and imported Blender vertex indices are separate namespaces; importer merging can change indices.",
+    "Only recorded local-axis stress poses are sampled. Source animations, facial morphs, cloth and collisions are not audited.",
+    "Bends/twists are numerical stress tests, not verified anatomical ranges for an arbitrary rig.",
+    "Area is unsigned. This does not detect volumetric inversion, self-intersection or changed triangle orientation.",
+    "Intentional squash/stretch or stylized weights can exceed these thresholds; review the image and measurements.",
+    "A low score or within-threshold result does not prove production-ready rigging or runtime engine compatibility."
+  ],
+  "artifacts": {
+    "audit_input.glb": {
+      "sha256": "805088559c2860d863408e182e92a56d0eae90ed2bff8cc587875cfe489ccc95",
+      "bytes": 384252
+    },
+    "audit_scene.blend": {
+      "sha256": "71dda4533362ee47e3f68f2eb6d4258c2902c83b012c8f37f6a01dc4c99e2a68",
+      "bytes": 2267148
+    },
+    "blender.log": {
+      "sha256": "d11925282835901cc55afc18612e58bc41fc3638edd350d5154f7958782259eb",
+      "bytes": 11270
+    },
+    "contact_sheet.png": {
+      "sha256": "c44f706cea94b0e365992a03a0a1c9c364d203a0afebaff2214db2216967d011",
+      "bytes": 1271304
+    },
+    "job.json": {
+      "sha256": "fbce227724b7754016e32397e222bed10d09b0e3a4360821d7b4ea0e8769d87f",
+      "bytes": 473
+    },
+    "pose_report.json": {
+      "sha256": "a1c6d5020a87833c0b80252fecc7b4c4eb7aed190cc2b1b3c67f2cf0bfd20e52",
+      "bytes": 5925
+    },
+    "pose_samples.json": {
+      "sha256": "fd8f72dfe3c26e413dd88ca77375894c0a808af7725c372d3537356b7cfe7e89",
+      "bytes": 131105
+    },
+    "source.glb": {
+      "sha256": "1d1ab6abd19bd1429972cab58984e16034a2e85e4fbeadf067fbf19e6406c2ba",
+      "bytes": 390876
+    },
+    "source_skin.json": {
+      "sha256": "8ea4b2efb2cd5192d0ca4fe64c114710b4b72e6f7dc5a0b27eea2c714cf4f3b5",
+      "bytes": 5554
+    }
+  }
+}

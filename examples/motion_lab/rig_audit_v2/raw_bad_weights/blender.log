@@ -1,0 +1,21 @@
+23:18:42 | INFO: Data are loaded, start creating Blender stuff
+23:18:42 | INFO: Blender create Mesh node known_rigid_cube
+23:18:42 | ERROR: File is invalid: Some vertices are not assigned to bone(s) 
+23:18:42 | INFO: glTF import finished in 0.00s
+AUDIT_POSE 1/13 rest edges=0 areas=0
+AUDIT_POSE 2/13 forearm.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 3/13 forearm.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 4/13 forearm.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 5/13 forearm.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 6/13 forearm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 7/13 forearm.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 8/13 upper_arm.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 9/13 upper_arm.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 10/13 upper_arm.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 11/13 upper_arm.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 12/13 upper_arm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 13/13 upper_arm.L twist Y +30deg edges=0 areas=0
+RIG_AUDIT_COMPLETE {"poses": 13, "review_required": true}
+Blender 4.3.2
+
+Blender quit

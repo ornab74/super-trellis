@@ -1,0 +1,258 @@
+{
+  "schema": "super-trellis-rig-audit-v1",
+  "version": "1.0",
+  "status": "completed",
+  "job_dir": "/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/known_good/rig-audit-20261230T041832Z-51096e3b",
+  "input": {
+    "file": "source.glb",
+    "sha256": "20ec0b4ddbce8cf3a3dc353f0fdddc10d7750373d8c4b84a1204411967abe0d4",
+    "bytes": 1712
+  },
+  "thresholds": {
+    "weight_sum_tolerance": 0.0001,
+    "max_influences": 8,
+    "max_edge_ratio": 2.0,
+    "min_edge_ratio": 0.25,
+    "min_area_ratio": 0.1,
+    "max_outlier_fraction": 0.0
+  },
+  "base_asset": {
+    "scope": "Original GLB accessors before importer normalization; vertex indices are primitive-local",
+    "skinned_primitive_instances": 1,
+    "vertices": 8,
+    "triangles": 12,
+    "counts": {},
+    "hierarchy": {
+      "node_count": 3,
+      "skins": [
+        {
+          "skin": 0,
+          "name": "two_joint_fixture",
+          "joint_count": 2,
+          "joints": [
+            {
+              "node": 0,
+              "name": "upper_arm.L",
+              "parent_node": null,
+              "children": [
+                1
+              ]
+            },
+            {
+              "node": 1,
+              "name": "forearm.L",
+              "parent_node": 0,
+              "children": []
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "error_count": 0
+    },
+    "primitives": [
+      {
+        "node": 2,
+        "node_name": "known_rigid_cube",
+        "mesh": 0,
+        "primitive": 0,
+        "skin": 0,
+        "joint_weight_sets": 1,
+        "vertices": 8,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 8
+        },
+        "max_influences": 1,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      }
+    ],
+    "source_animations": 0,
+    "review_required": false,
+    "unsafe_to_pose": false
+  },
+  "gate": {
+    "requested": false,
+    "passed": false,
+    "would_block": true,
+    "reasons": [
+      "limited_pose_coverage"
+    ],
+    "scope": "Explicit engineering thresholds and declared pose coverage; not an anatomical or aesthetic certification"
+  },
+  "deformation": {
+    "status": "completed",
+    "source_sha256": "20ec0b4ddbce8cf3a3dc353f0fdddc10d7750373d8c4b84a1204411967abe0d4",
+    "blender_version": "4.3.2",
+    "elapsed_seconds": 0.219,
+    "coverage": {
+      "status": "limited",
+      "reason": "Missing/ambiguous names, custom/generic targets, or target cap limits anatomical coverage",
+      "targets": [
+        {
+          "rig": "two_joint_fixture",
+          "bone": "forearm.L",
+          "role": "forearm.L",
+          "selection": "name_alias"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "bone": "upper_arm.L",
+          "role": "upper_arm.L",
+          "selection": "name_alias"
+        }
+      ],
+      "missing_roles": [
+        {
+          "rig": "two_joint_fixture",
+          "role": "spine"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "chest"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "forearm.R"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "shin.L"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "shin.R"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "upper_arm.R"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "thigh.L"
+        },
+        {
+          "rig": "two_joint_fixture",
+          "role": "thigh.R"
+        }
+      ],
+      "ambiguous_roles": [],
+      "unsampled_weighted_bones": [],
+      "anatomical_limits_verified": false,
+      "scope": "Six local-axis numerical poses per selected bone; not every bone, combination or animation",
+      "targets_without_measured_vertex_motion": []
+    },
+    "review_required": false,
+    "finding_categories": {
+      "imported_weight_thresholds": false,
+      "degenerate_rest_geometry": false,
+      "posed_surface_thresholds": false
+    },
+    "vertex_index_scope": "Imported Blender mesh vertex indices; source accessor indices are separately reported",
+    "importer_policy": {
+      "guess_original_bind_pose": true,
+      "bone_heuristic": "BLENDER",
+      "disable_bone_shape": true
+    },
+    "baseline": "Imported armature rest pose, identity pose deltas, zero morph weights; no source animation",
+    "sampling": {
+      "poses": 13,
+      "frame_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "bend_degrees": 45.0,
+      "twist_degrees": 30.0,
+      "axis_convention": "Bone-local X/Z bends and Y twist; signs are sampled independently",
+      "pose_data": "pose_samples.json"
+    },
+    "imported_weights": [
+      {
+        "object": "known_rigid_cube",
+        "rig": "two_joint_fixture",
+        "vertices": 8,
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "weight_sum_max_error": 0.0,
+        "influence_histogram": {
+          "1": 8
+        },
+        "max_influences": 1,
+        "counts": {},
+        "offending_vertices": [],
+        "details_limit": 24
+      }
+    ],
+    "excluded_objects": [],
+    "rest_geometry": [
+      {
+        "object": "known_rigid_cube",
+        "degenerate_edges": 0,
+        "degenerate_triangles": 0,
+        "length_epsilon_m": 2.7712817463587014e-08,
+        "rule": "Degenerate or numerically unreliable: edge <= epsilon, or area <= max(epsilon^2,epsilon*longest_edge/2); epsilon=max(1e-12,bbox_diagonal*1e-7)"
+      }
+    ],
+    "offending_regions": [],
+    "render": {
+      "status": "not_run",
+      "reason": "--no-render selected"
+    }
+  },
+  "decision": "review",
+  "review_required": true,
+  "elapsed_seconds": 2.177,
+  "limitations": [
+    "Raw GLB and imported Blender vertex indices are separate namespaces; importer merging can change indices.",
+    "Only recorded local-axis stress poses are sampled. Source animations, facial morphs, cloth and collisions are not audited.",
+    "Bends/twists are numerical stress tests, not verified anatomical ranges for an arbitrary rig.",
+    "Area is unsigned. This does not detect volumetric inversion, self-intersection or changed triangle orientation.",
+    "Intentional squash/stretch or stylized weights can exceed these thresholds; review the image and measurements.",
+    "A low score or within-threshold result does not prove production-ready rigging or runtime engine compatibility."
+  ],
+  "artifacts": {
+    "audit_input.glb": {
+      "sha256": "47ad0150fa29d635c2ea2727cb2cc0aa19797b3c8ea30c361cf08f4ed1c44385",
+      "bytes": 1580
+    },
+    "blender.log": {
+      "sha256": "2fbbb35dfe7b9567be58c9e0740019af04a9fef4e129f9f067075f6b153d4723",
+      "bytes": 985
+    },
+    "job.json": {
+      "sha256": "4292b9b2fe4e88173b8171711b82dcd0161388008cd6fbcbf6783de5237b9ebe",
+      "bytes": 474
+    },
+    "pose_report.json": {
+      "sha256": "50e5dd2e1b7034d5592fb7d8cb2191e7e9fe617c749c09cacb7934685b54edf1",
+      "bytes": 3326
+    },
+    "pose_samples.json": {
+      "sha256": "13712039b525915fa1ecc78e0105e6c9dc53d9110d345d823323eae344226eba",
+      "bytes": 22963
+    },
+    "source.glb": {
+      "sha256": "20ec0b4ddbce8cf3a3dc353f0fdddc10d7750373d8c4b84a1204411967abe0d4",
+      "bytes": 1712
+    },
+    "source_skin.json": {
+      "sha256": "fd209ca7189e712aa80ef279be060394e0f4591e1367909e62d24f6d5c06b9c2",
+      "bytes": 1267
+    }
+  }
+}

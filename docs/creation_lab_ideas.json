@@ -85,12 +85,12 @@
     {
       "id": 9,
       "title": "A deformation stress test before export",
-      "status": "Proposed",
+      "status": "Prototype",
       "document": "CREATION_LAB_ROADMAP.md",
       "problem": "bad weights often appear only after an animator starts work.",
-      "mechanism": "pose a character through a bounded set of bends and twists; measure inverted triangles, excessive stretch and changes in local volume. Present the worst frames beside the relevant weight regions.",
-      "measure": "catch known shoulder/knee failures without rejecting intentional stylization.",
-      "hardware": "CPU Blender for small meshes; optional GPU preview."
+      "mechanism": "the new [rig audit](RIG_AUDIT.md) checks original weight accessors, then poses a character through bounded bends and twists in CPU Blender. It measures rest-relative edge stretch and triangle-area collapse, identifies affected vertices and renders a pose sheet. A rotated normal is not treated as proof of an inverted triangle.",
+      "measure": "a normalized wrong-joint skin must be distinguished from an analytically rigid fixture; unsupported anatomy must report limited coverage. Broader anatomy and volume tests remain future work.",
+      "hardware": "CPU Blender; report-only by default."
     },
     {
       "id": 10,
@@ -115,12 +115,12 @@
     {
       "id": 12,
       "title": "Contact-first retarget repair",
-      "status": "Proposed",
+      "status": "Prototype",
       "document": "CREATION_LAB_ROADMAP.md",
       "problem": "retargeting onto different proportions reintroduces foot sliding.",
-      "mechanism": "preserve a contact timeline from the source, then solve pelvis and limb adjustments on the destination while penalizing deviations from the original motion. Current source-gait IK is a foundation, not this destination repair solver.",
-      "measure": "destination foot sliding and joint-limit violations before/after, including stair contacts.",
-      "hardware": "CPU optimization first."
+      "mechanism": "[contact repair](CONTACT_REPAIR.md) now freezes inferred stance intervals from the unedited destination and uses bounded pelvis/two-link leg corrections. It preserves the source and reports omitted contacts, clamp events, unreachable targets and residuals.",
+      "measure": "the same destination stance frames before/after, including an actual changed-proportion Blender fixture; transition displacement and all-frame speed remain separate tradeoffs. Semantic contact inference, stairs and dynamic balance remain future work.",
+      "hardware": "CPU kinematics and Blender pose evaluation."
     },
     {
       "id": 13,
@@ -140,7 +140,8 @@
       "problem": "good individual walk, stop and turn clips can still snap when combined.",
       "mechanism": "find compatible contact phases and optimize short transition windows under velocity, joint and balance constraints; cache the approved transitions as a graph.",
       "measure": "seam velocity/acceleration, contact continuity and controller responsiveness.",
-      "hardware": "CPU for small libraries; a learned transition model would need its own evaluation plan."
+      "hardware": "CPU for small libraries; a learned transition model would need its own evaluation plan.",
+      "current_implementation": "The [four-action library](ANIMATION_LIBRARY.md) and actual Godot state graph now provide a measured foundation: whole-cycle clips, loop endpoint and sampled-velocity checks, state selection and bounded crossfades. They do not yet optimize contact phases or balance across action changes; this compiler remains a research direction."
     },
     {
       "id": 15,
@@ -148,7 +149,7 @@
       "status": "Prototype",
       "document": "CREATION_LAB_ROADMAP.md",
       "problem": "animation bugs can pass file-format and syntax tests.",
-      "mechanism": "keep canonical clips, mapped poses and numerical contact tests; add a small rendered contact sheet only when a motion-affecting change occurs. Existing IK/BVH tests and actual Blender evidence are the first layer.",
+      "mechanism": "keep canonical clips, mapped poses and numerical contact tests; add a small rendered contact sheet only when a motion-affecting change occurs. Existing IK/BVH tests, the rendered rig stress sheet, altered-proportion contact evidence and actual Godot state/bone checks now provide that first layer.",
       "measure": "intentionally introduced axis, unit and root-offset mistakes are detected.",
       "hardware": "fast CPU math plus a bounded render job."
     },

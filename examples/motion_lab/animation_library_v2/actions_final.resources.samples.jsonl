@@ -1,0 +1,14 @@
+{"kind":"host","elapsed_s":0.000686,"status":"sampled","process_count":1,"rss_sum_bytes":868352,"max_process_hwm_bytes":868352,"system_available_bytes":9703505920}
+{"kind":"host","elapsed_s":0.201379,"status":"sampled","process_count":2,"rss_sum_bytes":36110336,"max_process_hwm_bytes":21331968,"system_available_bytes":9697177600}
+{"kind":"host","elapsed_s":0.401467,"status":"sampled","process_count":2,"rss_sum_bytes":95981568,"max_process_hwm_bytes":81203200,"system_available_bytes":9690173440}
+{"kind":"host","elapsed_s":0.601433,"status":"sampled","process_count":2,"rss_sum_bytes":165769216,"max_process_hwm_bytes":150990848,"system_available_bytes":9640808448}
+{"kind":"host","elapsed_s":0.801762,"status":"sampled","process_count":2,"rss_sum_bytes":188190720,"max_process_hwm_bytes":173412352,"system_available_bytes":9620008960}
+{"kind":"host","elapsed_s":1.00174,"status":"sampled","process_count":2,"rss_sum_bytes":199802880,"max_process_hwm_bytes":185024512,"system_available_bytes":9608134656}
+{"kind":"host","elapsed_s":1.202097,"status":"sampled","process_count":2,"rss_sum_bytes":201805824,"max_process_hwm_bytes":194019328,"system_available_bytes":9591173120}
+{"kind":"host","elapsed_s":1.402227,"status":"sampled","process_count":2,"rss_sum_bytes":211087360,"max_process_hwm_bytes":196308992,"system_available_bytes":9592963072}
+{"kind":"host","elapsed_s":1.602448,"status":"sampled","process_count":2,"rss_sum_bytes":227840000,"max_process_hwm_bytes":213061632,"system_available_bytes":9568907264}
+{"kind":"host","elapsed_s":1.802412,"status":"sampled","process_count":2,"rss_sum_bytes":238497792,"max_process_hwm_bytes":227422208,"system_available_bytes":9564495872}
+{"kind":"host","elapsed_s":2.002664,"status":"sampled","process_count":2,"rss_sum_bytes":249212928,"max_process_hwm_bytes":234434560,"system_available_bytes":9561722880}
+{"kind":"host","elapsed_s":2.203222,"status":"sampled","process_count":2,"rss_sum_bytes":253452288,"max_process_hwm_bytes":238673920,"system_available_bytes":9557786624}
+{"kind":"host","elapsed_s":2.402968,"status":"sampled","process_count":2,"rss_sum_bytes":257835008,"max_process_hwm_bytes":243056640,"system_available_bytes":9542434816}
+{"kind":"host","elapsed_s":2.521705,"status":"no_live_process_sample","process_count":0,"rss_sum_bytes":null,"max_process_hwm_bytes":null,"system_available_bytes":9687216128}

@@ -1,0 +1,19 @@
+{
+  "schema": "super-trellis-rig-audit-job-v1",
+  "version": "1.0",
+  "source_sha256": "d7da72af71fe04cacf5f83374071e0b5e177f2635eb71a594e2be075c76761c6",
+  "thresholds": {
+    "weight_sum_tolerance": 0.0001,
+    "max_influences": 8,
+    "max_edge_ratio": 2.0,
+    "min_edge_ratio": 0.25,
+    "min_area_ratio": 0.1,
+    "max_outlier_fraction": 0.0
+  },
+  "bend_degrees": 45.0,
+  "twist_degrees": 30.0,
+  "max_targets": 10,
+  "bones": [],
+  "render": true,
+  "threads": 2
+}

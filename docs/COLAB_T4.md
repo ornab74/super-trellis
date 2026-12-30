@@ -237,12 +237,19 @@ four-second `walk`, 12 FPS, 640 × 480, with prop physics enabled.
 | `MOTION_CHARACTER = "demo"` | Use the known procedural humanoid and rig |
 | `MOTION_CHARACTER = "generated"` or `"upload"` | Use a suitable upright humanoid GLB; requires `ACKNOWLEDGE_HEURISTIC_HUMANOID` |
 | `MOTION_ACTION` | Choose the synthetic `idle`, `walk`, `run` or `jump` clip |
+| `MOTION_RENDER_PREVIEW` | Defaults to true; disable to export rig/scene without rendering video frames while iterating |
 | `USE_UPLOADED_BVH` | Upload authorized BVH motion instead of the synthetic clip |
 | `UPLOAD_BONE_MAP` | Provide an explicit target-to-source bone map for BVH retargeting |
 | `UPLOAD_NEW_MOTION_INPUT` | Save new uploaded motion inputs instead of restoring the previous ones |
 | `RUN_MOTION_SEARCH` | Search a bounded synthetic walking family; mutually exclusive with uploaded BVH |
 | `MOTION_CANDIDATES` | Defaults to 2,048 actual candidate evaluations |
+| `REPAIR_FOOT_CONTACTS` | Apply bounded destination-foot repair after BVH retargeting; default off |
 | `FORCE_MOTION` | Make another Motion Studio attempt instead of reusing a matching result |
+| `BUILD_ACTION_LIBRARY` | Preserve the canonical character and author separate idle/walk/run/jump clips |
+| `ACTION_LIBRARY_FPS` | Sampling rate for the action library; defaults to 24 FPS |
+| `RUN_RIG_AUDIT` | Inspect original skin weights and sample bend/twist deformation; default off |
+| `RIG_AUDIT_RENDER` | Include a CPU-rendered pose sheet in the optional audit |
+| `RIG_AUDIT_GATE` | Optionally stop an audit stage when review is required; default off |
 | `EXPORT_PLAYABLE_GAME` | Package the animated character in a Godot controller arena |
 
 The heuristic rig assumes an upright humanoid in a suitable rest pose. It does
@@ -258,6 +265,17 @@ analytic IK trajectories before interpolation, retargeting and gameplay. The
 2,048 evaluations are not software development iterations, captured performances
 or proof of dynamic balance.
 
+The optional [contact repair](CONTACT_REPAIR.md) operates after retargeting.
+It infers and freezes a contact timeline from the unedited destination motion,
+then solves bounded pelvis and leg adjustments. Its report compares the same
+stance frames before and after, records omitted/uncertain frames and preserves
+unreachable targets and clamp residuals. It is a kinematic floor-contact tool;
+it does not add balance, stair negotiation or reliable contact semantics for
+arbitrary mocap. Review noncontact motion as well as stance gains.
+Contact cleanup can break cyclic endpoint agreement; inspect its loop-seam
+diagnostics before using the repaired clip for looping playback. It remains
+default-off and is not applied to the separately authored action library.
+
 Only a new motion attempt prepares Blender 4.3+ and ffmpeg. If portable Blender
 4.3.2 is needed, its archive is checked against the publisher's SHA-256 list.
 Rendering uses the CPU and adds time and disk use, without loading TRELLIS or
@@ -265,13 +283,35 @@ local image models. Outputs include `character.glb`, `scene.blend`, a poster,
 simulation/retarget receipts and an actual **silent MP4**. See the
 [Motion Studio guide](MOTION_STUDIO.md) for input conventions and limits.
 
-Game export packages that animated GLB into a Godot 4 character-controller
-arena. It does not download or run Godot in the notebook: its runtime-validation
-status is `not_run`. Download the ZIP, open `project.godot` in Godot 4.3+ and test
-the asset. Controls are WASD/arrows to move, Shift to run, Space to jump and R
-to reset. The starter does not synthesize missing idle/run/jump clips or add
-per-limb foot IK or a dynamic ragdoll. Successful packaging is separate from
-validated engine behavior.
+The optional [action library](ANIMATION_LIBRARY.md) creates a separate animated
+GLB and editable scene while preserving the source character. It requires the
+known Motion Studio rest skeleton and checks its axes, hierarchy and proportions.
+Idle, walk and run contain complete loop cycles; jump is a one-shot pose clip.
+The exported manifest measures endpoint and adjacent-sample velocity seams.
+The clips are authored in-place, with zero forward root speed. Controller
+speed hints are explicit authored settings; the collider owns travel and
+ballistic jump height. This library does not retain the cinematic clip's
+contact repair, because it authors new motion on the preserved rig.
+
+The optional [rig audit](RIG_AUDIT.md) reads original GLB weight accessors before
+importer normalization and independently samples deformation in Blender. Its
+rest-relative stretch and area metrics are inspection thresholds, with the
+tested poses and vertex namespaces stated. Limited anatomy coverage cannot
+produce a universal pass. The default report does not block export; enable
+`RIG_AUDIT_GATE` only when you intend its review decision to stop the stage.
+
+Game export selects the action-library character when available, otherwise the
+original Motion Studio character. A stale library whose source character changed
+requires rebuilding or disabling the library cell. With all four clips, the
+controller selects idle/walk/run/jump and blends action changes, with an explicit
+landing state. A single-clip character keeps the earlier playback behavior.
+Controls are WASD/arrows to move, Shift to run, Space to jump and R to reset.
+The starter does not add per-limb foot IK, dynamic balance or a ragdoll.
+
+The notebook packages the Godot 4 arena without downloading or running Godot:
+its runtime-validation status is `not_run`. Download the ZIP, open
+`project.godot` in Godot 4.3+ and test your asset. Successful packaging remains
+separate from actual engine validation of that particular package.
 
 ## Receipts, failure recovery and export
 
@@ -308,6 +348,17 @@ before export. Both exclude preprocessing subprocesses and other processes.
 Native CUDA extensions can allocate outside the PyTorch counters. See the
 [16 GB guide](16GB_VRAM.md#validate-the-actual-card) for device-wide sampling
 and its limits.
+
+The notebook now automates [external memory sampling](RESOURCE_MONITOR.md)
+around local neural commands. It saves process-tree RSS, observed per-process
+high-water marks and selected whole-device GPU memory in
+`*.resources.json` and a bounded `*.resources.samples.jsonl` timeline. These
+complement the internal inference receipt, including native CUDA allocations
+outside PyTorch's allocator. Whole-device GPU samples include other processes;
+summed host RSS can count shared pages more than once. Sampling can miss short
+peaks. CPU-only Motion/action/audit stages label GPU sampling `not_requested`;
+unavailable GPU metrics are `null`, never a fabricated zero. Both files travel
+with the project ZIP and Drive mirror.
 
 The project ZIP includes declared artifacts from retained attempts, source
 revision/settings, references, audits, generation receipts and redacted logs.

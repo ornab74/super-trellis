@@ -414,6 +414,11 @@ class ProjectJob:
     def _include_logs(self, record, directory):
         for index, path in enumerate(sorted(directory.glob("*.log"))):
             record["artifacts"][f"log_{index}"] = self._artifact(path)
+        # Resource receipts contain numeric measurements only, with no command
+        # arguments or environment. Preserve both summaries and bounded samples.
+        resources = sorted({*directory.glob("*.resources.json"), *directory.glob("*.resources.samples.jsonl")})
+        for index, path in enumerate(resources):
+            record["artifacts"][f"resource_{index}"] = self._artifact(path)
 
     def status(self):
         return [{"stage": name, "status": attempts[-1]["status"], "attempts": len(attempts),
@@ -499,7 +504,8 @@ def preserve_changed_evidence(patterns, destination):
 
 
 def run_command(command, *, log, environment=None, cwd=None, show_stdout=True, follow=(), follow_globs=(),
-                secrets=(), emit=print, heartbeat_seconds=15, timeout=4 * 3600, capture_stdout=True):
+                secrets=(), emit=print, heartbeat_seconds=15, timeout=4 * 3600, capture_stdout=True,
+                resource_log=None, resource_gpu=True, resource_interval=.2):
     """Stream progress, follow Forge's nested logs, and preserve a redacted log.
 
     Child stdout is also returned for JSON parsing. Cancellation terminates only
@@ -548,7 +554,12 @@ def run_command(command, *, log, environment=None, cwd=None, show_stdout=True, f
                 if label == "stderr":
                     stderr_tail.append(safe)
                     del stderr_tail[:-40]
+        monitor = None
         try:
+            if resource_log is not None:
+                from resource_monitor import ResourceMonitor
+                monitor = ResourceMonitor(process.pid, resource_log, interval=resource_interval,
+                                          gpu=resource_gpu).start()
             while selector.get_map() or process.poll() is None:
                 for key, _ in selector.select(timeout=0.25):
                     block = os.read(key.fileobj.fileno(), 65536)
@@ -605,6 +616,15 @@ def run_command(command, *, log, environment=None, cwd=None, show_stdout=True, f
             for pipe in (process.stdout, process.stderr):
                 if not pipe.closed:
                     pipe.close()
+            if monitor is not None:
+                try:
+                    monitor.finish(returncode=process.poll())
+                except Exception as exc:
+                    # A telemetry failure must not discard a successful mesh or
+                    # hide the command's original failure. Partial rows remain.
+                    message = "[resources] Receipt incomplete: " + type(exc).__name__
+                    output.write(message + "\n")
+                    emit(message)
 
 
 def resource_report(work_root):

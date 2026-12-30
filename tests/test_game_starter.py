@@ -77,6 +77,38 @@ class GameStarterTests(unittest.TestCase):
         self.assertNotEqual(first["job_dir"], second["job_dir"])
         self.assertTrue(Path(first["archive"]).exists())
 
+    def test_named_action_library_enables_state_machine_and_keeps_speed_hints_distinct(self):
+        fixture(self.source, animations=[{"name": name} for name in ("idle", "walk", "run", "jump")],
+                asset={"version": "2.0", "extras": {"trellis_action_library": {"clips": {
+                    "walk": {"authored_speed_hint_m_s": 1.4}, "run": {"authored_speed_hint_m_s": 2.8}}}}})
+        result = game.create_project(input_glb=self.source, output_root=self.root / "library")
+        project = Path(result["project"]).parent
+        config = json.loads((project / "character_config.json").read_text())
+        self.assertTrue(config["expected_action_library"])
+        self.assertEqual(config["walk_speed_hint_m_s"], 1.4)
+        self.assertEqual(config["run_speed_hint_m_s"], 2.8)
+        manifest = json.loads(Path(result["manifest"]).read_text())
+        self.assertEqual(manifest["animation_mode"], "named_action_state_machine")
+        single = game.create_project(input_glb=self.source, output_root=self.root / "single", clip="walk")
+        self.assertEqual(json.loads(Path(single["manifest"]).read_text())["animation_mode"], "single_clip_compatibility")
+
+    def test_optional_nonobject_extras_preserve_single_clip_compatibility(self):
+        fixture(self.source, asset={"version": "2.0", "extras": "user metadata"})
+        record = game.inspect_glb(self.source)
+        self.assertFalse(record["named_action_library"])
+        self.assertEqual(record["authored_speed_hints_m_s"], {"walk": 1.4, "run": 2.8})
+
+    def test_invalid_authored_speed_hint_is_rejected(self):
+        fixture(self.source, asset={"version": "2.0", "extras": {"trellis_action_library": {
+            "clips": {"walk": {"authored_speed_hint_m_s": 1000}}}}})
+        with self.assertRaisesRegex(ValueError, "movement-speed hint"):
+            game.inspect_glb(self.source)
+
+    def test_missing_explicit_clip_does_not_silently_select_another_animation(self):
+        with self.assertRaisesRegex(ValueError, "Requested clip is absent"):
+            game.create_project(input_glb=self.source, output_root=self.root / "out", clip="missing")
+        self.assertFalse((self.root / "out").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

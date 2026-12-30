@@ -1,0 +1,15 @@
+23:18:23 | INFO: Data are loaded, start creating Blender stuff
+23:18:23 | INFO: Blender create Mesh node Cube
+23:18:24 | INFO: glTF import finished in 0.04s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:18:24 | INFO: Starting glTF 2.0 export
+23:18:24 | INFO: Extracting primitive: Cube
+23:18:24 | INFO: Primitives created: 5
+23:18:24 | INFO: Finished glTF 2.0 export in 0.21057653427124023 s
+
+Info: No new files have been packed
+Info: Saved "actions.blend"
+ACTION_LIBRARY_COMPLETE {"status": "completed", "blender_version": "4.3.2", "rig": {"method": "preserved_canonical_skin_and_materials", "max_rest_head_error_m": 2.9977752143190126e-07, "max_rest_axis_error_rad": 0.0, "note": "glTF does not preserve leaf bone display lengths; rest heads, axes and parents are checked"}, "bone_names": ["hips", "spine", "chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "thigh.L", "shin.L", "foot.L", "upper_arm.R", "forearm.R", "hand.R", "thigh.R", "shin.R", "foot.R"], "mesh_objects": 1, "vertices": 6191, "actions": {"idle": {"frame_range": [1.0, 49.0], "keyframes": 3479}, "walk": {"frame_range": [1.0, 25.0], "keyframes": 1775}, "run": {"frame_range": [1.0, 17.0], "keyframes": 1207}, "jump": {"frame_range": [1.0, 18.0], "keyframes": 1278}}, "source_preserved": true, "ballistic_translation_authored": false}
+Blender 4.3.2
+
+Blender quit

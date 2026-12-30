@@ -7,8 +7,12 @@ Open-source research and prototype tooling for AI-guided 3D game assets, streame
 **[Open the T4 Colab notebook](https://colab.research.google.com/github/ornab74/super-trellis/blob/codex/16gb-vram-profile/notebooks/super_trellis_colab_t4.ipynb)**
 · [Colab guide](docs/COLAB_T4.md)
 · [40 engineering ideas](docs/CREATION_LAB_ROADMAP.md)
-· [Actual video](examples/motion_lab/validated_walk/preview.mp4)
-· [Playable character ZIP](examples/motion_lab/playable_game/playable_character.zip)
+· [New action reel](examples/motion_lab/animation_library_v2/action_reel.mp4)
+· [Original motion video](examples/motion_lab/validated_walk/preview.mp4)
+· [Four-action playable ZIP](examples/motion_lab/playable_actions_v2/playable_character.zip)
+· [Four-action library](docs/ANIMATION_LIBRARY.md)
+· [Rig stress audit](docs/RIG_AUDIT.md)
+· [Measured improvements and tradeoffs](examples/motion_lab/contact_repair_v2/README.md)
 
 The smaller workflow now has a complete animation and game-export path.
 GPT-6.3 Astra plans the asset and GPT Image creates its reference in the cloud;
@@ -24,13 +28,20 @@ cached artifacts before reusing paid work.
 | [Synthetic motion search](docs/MOTION_SEARCH.md) | 2,048 distinct gait candidates, saved baseline and full scores, finite cinematic BVH and a separately validated whole-cycle loop. |
 | [Video export](examples/motion_lab/validated_walk/README.md) | Actual four-second silent Blender render, 640×480, with editable `.blend`, animated GLB, settings and hashes. |
 | [Playable Godot export](docs/GAME_STARTER.md) | Movement, jumping, collisions, camera and skeletal playback. The included package passed actual headless Godot import, bone-motion and controller-physics checks. |
+| [Four-action character](docs/ANIMATION_LIBRARY.md) | Separate idle/walk/run/jump animations, exported loop/seam measurements, and actual Godot clip selection and crossfades. In-place motion and authored controller speed hints are identified separately. |
+| [Contact repair](docs/CONTACT_REPAIR.md) | Opt-in bounded pelvis/leg correction after retargeting, with fixed contact intervals, before/after measurements and explicit residuals on changed proportions. |
+| [Rig stress report](docs/RIG_AUDIT.md) | Original GLB weight checks plus CPU Blender bend/twist samples, rest-relative stretch/area metrics, limited-coverage status and a rendered inspection sheet. |
+| [Memory telemetry](docs/RESOURCE_MONITOR.md) | Process-tree host memory and whole-device GPU samples around actual commands, preserved with failure status and bounded raw samples. Missing GPU measurements remain unavailable. |
 | [Resumable notebook](docs/COLAB_T4.md) | Optional Drive persistence, hash-checked paid-stage reuse, live logs, resource/download checks, previews and portable exports. |
 
 [![Original procedural character with synthetic motion and simulated props](examples/motion_lab/validated_walk/poster.png)](examples/motion_lab/validated_walk/preview.mp4)
 
 **Try animation before downloading neural weights:** choose
 `WORKFLOW="motion-demo"` in the notebook. Enable `RUN_MOTION_SEARCH` for the
-candidate search and `EXPORT_PLAYABLE_GAME` for the Godot ZIP. This route needs
+candidate search, `BUILD_ACTION_LIBRARY` for four gameplay clips,
+`RUN_RIG_AUDIT` for deformation inspection and `EXPORT_PLAYABLE_GAME` for the
+Godot ZIP. `REPAIR_FOOT_CONTACTS` optionally repairs the retargeted BVH clip;
+the separate action library authors new motion. This route needs
 Blender/FFmpeg but no paid model call or TRELLIS checkpoint. The original robot
 and its clip are procedural/synthetic fixtures; they are not neural outputs or
 captured human mocap. BVH import is implemented; human video-to-mocap recovery,

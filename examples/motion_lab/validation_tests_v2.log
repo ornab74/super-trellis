@@ -1,0 +1,900 @@
+test_each_role_and_surface_is_separately_planned (test_advanced_prompt_studio.Tests.test_each_role_and_surface_is_separately_planned) ... PASS: llama.cpp shared-library extraction, archive links, SHA256 and runtime loader
+PASS: TUI checks SSH fingerprint interactively; no auto-accept and no network
+[advanced prompts] Designing tower
+[advanced prompts] Designing midrise
+[advanced prompts] Designing corner_shop
+[advanced prompts] Designing stop_sign
+[advanced prompts] Designing streetlamp
+[advanced prompts] Designing signal_housing
+[advanced prompts] Designing bike_body
+[advanced prompts] Designing bike_wheel
+[advanced prompts] Designing bike_fork
+[advanced prompts] Designing bike_handlebar
+[advanced prompts] Designing asphalt
+[advanced prompts] Designing sidewalk
+ok
+test_fixed_roles_and_legacy_prompt_formula (test_advanced_prompt_studio.Tests.test_fixed_roles_and_legacy_prompt_formula) ... ok
+test_interrupted_pack_recovers_accepted_role (test_advanced_prompt_studio.Tests.test_interrupted_pack_recovers_accepted_role) ... [advanced prompts] Designing tower
+[advanced prompts] Designing midrise
+[advanced prompts] Reusing tower
+[advanced prompts] Designing midrise
+[advanced prompts] Designing corner_shop
+[advanced prompts] Designing stop_sign
+[advanced prompts] Designing streetlamp
+[advanced prompts] Designing signal_housing
+[advanced prompts] Designing bike_body
+[advanced prompts] Designing bike_wheel
+[advanced prompts] Designing bike_fork
+[advanced prompts] Designing bike_handlebar
+[advanced prompts] Designing asphalt
+[advanced prompts] Designing sidewalk
+ok
+test_invalid_role_is_not_accepted (test_advanced_prompt_studio.Tests.test_invalid_role_is_not_accepted) ... [advanced prompts] Designing tower
+ok
+test_same_inputs_reuse_every_dossier (test_advanced_prompt_studio.Tests.test_same_inputs_reuse_every_dossier) ... [advanced prompts] Designing tower
+[advanced prompts] Designing midrise
+[advanced prompts] Designing corner_shop
+[advanced prompts] Designing stop_sign
+[advanced prompts] Designing streetlamp
+[advanced prompts] Designing signal_housing
+[advanced prompts] Designing bike_body
+[advanced prompts] Designing bike_wheel
+[advanced prompts] Designing bike_fork
+[advanced prompts] Designing bike_handlebar
+[advanced prompts] Designing asphalt
+[advanced prompts] Designing sidewalk
+[advanced prompts] Reusing tower
+[advanced prompts] Reusing midrise
+[advanced prompts] Reusing corner_shop
+[advanced prompts] Reusing stop_sign
+[advanced prompts] Reusing streetlamp
+[advanced prompts] Reusing signal_housing
+[advanced prompts] Reusing bike_body
+[advanced prompts] Reusing bike_wheel
+[advanced prompts] Reusing bike_fork
+[advanced prompts] Reusing bike_handlebar
+[advanced prompts] Reusing asphalt
+[advanced prompts] Reusing sidewalk
+ok
+test_finalized_legacy_plan_never_replans (test_advanced_studio.AdvancedTests.test_finalized_legacy_plan_never_replans) ... ok
+test_fixed_pack_and_presets (test_advanced_studio.AdvancedTests.test_fixed_pack_and_presets) ... ok
+test_lot_clearance (test_advanced_studio.AdvancedTests.test_lot_clearance) ... ok
+test_reject_duplicate_role (test_advanced_studio.AdvancedTests.test_reject_duplicate_role) ... ok
+test_reviewed_motion_presets (test_advanced_studio.AdvancedTests.test_reviewed_motion_presets) ... ok
+test_variant_and_rig_contract (test_advanced_studio.AdvancedTests.test_variant_and_rig_contract) ... ok
+test_bounded_subtree_repair_preserves_axle_center (test_agent_studio.AgentTests.test_bounded_subtree_repair_preserves_axle_center) ... ok
+test_budget_and_deferred_vehicle (test_agent_studio.AgentTests.test_budget_and_deferred_vehicle) ... ok
+test_cycle_and_missing_parent (test_agent_studio.AgentTests.test_cycle_and_missing_parent) ... ok
+test_generation_budgets_and_profiles (test_agent_studio.AgentTests.test_generation_budgets_and_profiles) ... ok
+test_invalid_repair_target_rejected (test_agent_studio.AgentTests.test_invalid_repair_target_rejected) ... ok
+test_reusable_scene_source_and_graph (test_agent_studio.AgentTests.test_reusable_scene_source_and_graph) ... ok
+test_valid_component_graph_and_parent_order (test_agent_studio.AgentTests.test_valid_component_graph_and_parent_order) ... ok
+test_vehicle_needs_real_pivots_chassis_and_lights (test_agent_studio.AgentTests.test_vehicle_needs_real_pivots_chassis_and_lights) ... ok
+test_clip_specs_include_complete_cycle_endpoint_and_one_shot_jump (test_animation_library.LibraryDataTests.test_clip_specs_include_complete_cycle_endpoint_and_one_shot_jump) ... ok
+test_duplicate_channels_or_missing_clip_are_rejected (test_animation_library.LibraryDataTests.test_duplicate_channels_or_missing_clip_are_rejected) ... ok
+test_exported_samples_have_actual_motion_and_measured_seams (test_animation_library.LibraryDataTests.test_exported_samples_have_actual_motion_and_measured_seams) ... ok
+test_failed_worker_keeps_an_honest_failure_manifest (test_animation_library.LibraryDataTests.test_failed_worker_keeps_an_honest_failure_manifest) ... ok
+test_jump_is_not_required_to_close_a_loop_velocity_seam (test_animation_library.LibraryDataTests.test_jump_is_not_required_to_close_a_loop_velocity_seam) ... ok
+test_metadata_embedding_preserves_binary_samples_and_labels_speed_hints (test_animation_library.LibraryDataTests.test_metadata_embedding_preserves_binary_samples_and_labels_speed_hints) ... ok
+test_missing_blender_and_invalid_settings_fail_before_work (test_animation_library.LibraryDataTests.test_missing_blender_and_invalid_settings_fail_before_work) ... ok
+test_noncanonical_rig_fails_before_creating_an_output_job (test_animation_library.LibraryDataTests.test_noncanonical_rig_fails_before_creating_an_output_job) ... ok
+test_static_tracks_cannot_pass_as_an_action_library (test_animation_library.LibraryDataTests.test_static_tracks_cannot_pass_as_an_action_library) ... ok
+test_wrong_pose_endpoint_and_wrong_velocity_seam_are_rejected (test_animation_library.LibraryDataTests.test_wrong_pose_endpoint_and_wrong_velocity_seam_are_rejected) ... ok
+test_canonical_input_is_preserved_while_its_copied_animation_is_replaced (test_animation_library.LibraryIntegrationTests.test_canonical_input_is_preserved_while_its_copied_animation_is_replaced) ... ok
+test_changed_rest_proportions_are_rejected_by_real_blender (test_animation_library.LibraryIntegrationTests.test_changed_rest_proportions_are_rejected_by_real_blender) ... ok
+test_explicit_single_clip_keeps_the_real_compatibility_path (test_animation_library.LibraryIntegrationTests.test_explicit_single_clip_keeps_the_real_compatibility_path) ... ok
+test_real_blender_exports_four_distinct_animated_clips (test_animation_library.LibraryIntegrationTests.test_real_blender_exports_four_distinct_animated_clips) ... ok
+test_real_godot_checks_selected_clips_bone_motion_and_transitions (test_animation_library.LibraryIntegrationTests.test_real_godot_checks_selected_clips_bone_motion_and_transitions) ... ok
+test_16gb_masks_on_cpu_even_when_cuda_is_available (test_background_removal.TestBackgroundRemoval.test_16gb_masks_on_cpu_even_when_cuda_is_available) ... [RMBG] 16 GB profile: CPU mask inference to preserve GPU memory
+[RMBG] Reference alpha ready: CPUExecutionProvider
+ok
+test_16gb_skips_cuda_library_setup (test_background_removal.TestBackgroundRemoval.test_16gb_skips_cuda_library_setup) ... ok
+test_bad_weights_rejected (test_background_removal.TestBackgroundRemoval.test_bad_weights_rejected) ... [RMBG] Downloading pinned public BiRefNet ONNX (973 MB; MIT model card)
+ok
+test_cache_extra_and_symlink (test_background_removal.TestBackgroundRemoval.test_cache_extra_and_symlink) ... [RMBG] Downloading pinned public BiRefNet ONNX (973 MB; MIT model card)
+[RMBG] Model SHA-256 verified
+ok
+test_cpu_runtime_does_not_import_torch (test_background_removal.TestBackgroundRemoval.test_cpu_runtime_does_not_import_torch) ... ok
+test_cuda_library_discovery (test_background_removal.TestBackgroundRemoval.test_cuda_library_discovery) ... ok
+test_cuda_loader_env_isolated_and_idempotent (test_background_removal.TestBackgroundRemoval.test_cuda_loader_env_isolated_and_idempotent) ... ok
+test_cuda_loader_reexec_only_once (test_background_removal.TestBackgroundRemoval.test_cuda_loader_reexec_only_once) ... [RMBG] Reusing 1 existing CUDA/library directories (no package changes)
+[RMBG] cuDNN 9 advanced library not found in Python environment; checking system loader/CPU fallback
+ok
+test_download_and_cache (test_background_removal.TestBackgroundRemoval.test_download_and_cache) ... [RMBG] Downloading pinned public BiRefNet ONNX (973 MB; MIT model card)
+[RMBG] Model SHA-256 verified
+[RMBG] Verified cached public BiRefNet ONNX weights
+ok
+test_existing_alpha_preserved (test_background_removal.TestBackgroundRemoval.test_existing_alpha_preserved) ... [RMBG] Reference alpha ready: source_alpha
+ok
+test_mask_contract (test_background_removal.TestBackgroundRemoval.test_mask_contract) ... ok
+test_pipeline_config_and_fail_closed_adapter (test_background_removal.TestBackgroundRemoval.test_pipeline_config_and_fail_closed_adapter) ... ok
+test_standard_profile_keeps_cuda_masking (test_background_removal.TestBackgroundRemoval.test_standard_profile_keeps_cuda_masking) ... [RMBG] Reference alpha ready: CUDAExecutionProvider
+ok
+test_failed_child_returns_redacted_error_and_saves_progress (test_colab_jobs.LiveCommandTests.test_failed_child_returns_redacted_error_and_saves_progress) ... ok
+test_final_json_parser_accepts_forge_progress_but_rejects_incomplete_output (test_colab_jobs.LiveCommandTests.test_final_json_parser_accepts_forge_progress_but_rejects_incomplete_output) ... ok
+test_nested_log_tail_follows_new_motion_folder (test_colab_jobs.LiveCommandTests.test_nested_log_tail_follows_new_motion_folder) ... ok
+test_progress_redaction_handles_split_pipe_reads_and_preserves_final_json (test_colab_jobs.LiveCommandTests.test_progress_redaction_handles_split_pipe_reads_and_preserves_final_json) ... ok
+test_provider_audits_are_preserved_when_later_gpu_work_fails (test_colab_jobs.LiveCommandTests.test_provider_audits_are_preserved_when_later_gpu_work_fails) ... ok
+test_timeout_stops_the_started_child_without_a_retry (test_colab_jobs.LiveCommandTests.test_timeout_stops_the_started_child_without_a_retry) ... ok
+test_artifacts_cannot_escape_the_attempt_or_use_symlinks (test_colab_jobs.ProjectTests.test_artifacts_cannot_escape_the_attempt_or_use_symlinks) ... ok
+test_changed_paid_input_requires_force_and_preserves_older_attempt (test_colab_jobs.ProjectTests.test_changed_paid_input_requires_force_and_preserves_older_attempt) ... ok
+test_corrupt_drive_artifact_preserves_paid_history_and_blocks_rebill (test_colab_jobs.ProjectTests.test_corrupt_drive_artifact_preserves_paid_history_and_blocks_rebill) ... ok
+test_crashed_running_stage_and_paid_flag_downgrade_are_blocked (test_colab_jobs.ProjectTests.test_crashed_running_stage_and_paid_flag_downgrade_are_blocked) ... ok
+test_credentials_cannot_enter_metadata_and_errors_are_redacted (test_colab_jobs.ProjectTests.test_credentials_cannot_enter_metadata_and_errors_are_redacted) ... ok
+test_drive_failure_after_paid_success_preserves_a_reusable_local_result (test_colab_jobs.ProjectTests.test_drive_failure_after_paid_success_preserves_a_reusable_local_result) ... ok
+test_drive_failure_before_paid_command_does_not_mark_it_as_billed (test_colab_jobs.ProjectTests.test_drive_failure_before_paid_command_does_not_mark_it_as_billed) ... ok
+test_drive_restore_verifies_hashes_and_excludes_weights_and_credentials (test_colab_jobs.ProjectTests.test_drive_restore_verifies_hashes_and_excludes_weights_and_credentials) ... ok
+test_explicit_replacement_can_export_even_if_an_older_artifact_was_lost (test_colab_jobs.ProjectTests.test_explicit_replacement_can_export_even_if_an_older_artifact_was_lost) ... ok
+test_failed_or_interrupted_paid_request_requires_explicit_retry (test_colab_jobs.ProjectTests.test_failed_or_interrupted_paid_request_requires_explicit_retry) ... ok
+test_failure_before_billable_boundary_can_be_retried_without_force (test_colab_jobs.ProjectTests.test_failure_before_billable_boundary_can_be_retried_without_force) ... ok
+test_local_stage_can_regenerate_changed_input_without_touching_prior_output (test_colab_jobs.ProjectTests.test_local_stage_can_regenerate_changed_input_without_touching_prior_output) ... ok
+test_matching_paid_stage_is_reused_across_sessions_without_executor (test_colab_jobs.ProjectTests.test_matching_paid_stage_is_reused_across_sessions_without_executor) ... ok
+test_missing_or_modified_paid_artifact_never_silently_rebills (test_colab_jobs.ProjectTests.test_missing_or_modified_paid_artifact_never_silently_rebills) ... ok
+test_package_refuses_changed_evidence_and_preserves_valid_receipts (test_colab_jobs.ProjectTests.test_package_refuses_changed_evidence_and_preserves_valid_receipts) ... ok
+test_stage_lock_prevents_a_second_job_from_starting (test_colab_jobs.ProjectTests.test_stage_lock_prevents_a_second_job_from_starting) ... ok
+test_download_budget_uses_metadata_and_counts_only_missing_bytes (test_colab_jobs.ResourceTests.test_download_budget_uses_metadata_and_counts_only_missing_bytes) ... ok
+test_missing_file_size_or_traversal_never_yields_an_optimistic_budget (test_colab_jobs.ResourceTests.test_missing_file_size_or_traversal_never_yields_an_optimistic_budget) ... ok
+test_t4_gpu_and_disk_are_gates_while_low_ram_is_a_warning (test_colab_jobs.ResourceTests.test_t4_gpu_and_disk_are_gates_while_low_ram_is_a_warning) ... ok
+test_action_library_and_audit_reuse_outputs_and_game_selects_library (test_colab_t4.ColabNotebookTests.test_action_library_and_audit_reuse_outputs_and_game_selects_library) ... ok
+test_api_key_is_lazy_environment_only_and_cleanup_handles_partial_setup (test_colab_t4.ColabNotebookTests.test_api_key_is_lazy_environment_only_and_cleanup_handles_partial_setup) ... ok
+test_asset_and_world_archives_include_image_receipts_and_stage_evidence (test_colab_t4.ColabNotebookTests.test_asset_and_world_archives_include_image_receipts_and_stage_evidence) ... ok
+test_changed_paid_image_settings_stop_before_api (test_colab_t4.ColabNotebookTests.test_changed_paid_image_settings_stop_before_api) ... ok
+test_cloud_and_uploaded_references_download_and_run_no_flux (test_colab_t4.ColabNotebookTests.test_cloud_and_uploaded_references_download_and_run_no_flux) ... ok
+test_completed_mesh_reuse_skips_cuda_models_and_inference (test_colab_t4.ColabNotebookTests.test_completed_mesh_reuse_skips_cuda_models_and_inference) ... ok
+test_contact_repair_requires_bvh_before_starting_blender (test_colab_t4.ColabNotebookTests.test_contact_repair_requires_bvh_before_starting_blender) ... ok
+test_creation_outputs_must_belong_to_this_attempt (test_colab_t4.ColabNotebookTests.test_creation_outputs_must_belong_to_this_attempt) ... ok
+test_default_api_brief_and_image_are_created_once_then_reused_without_credentials (test_colab_t4.ColabNotebookTests.test_default_api_brief_and_image_are_created_once_then_reused_without_credentials) ... ok
+test_force_image_control_is_consumed_and_preserves_first_paid_image (test_colab_t4.ColabNotebookTests.test_force_image_control_is_consumed_and_preserves_first_paid_image) ... ok
+test_game_export_packages_character_without_engine_or_api (test_colab_t4.ColabNotebookTests.test_game_export_packages_character_without_engine_or_api) ... ok
+test_gpu_or_disk_preflight_failure_occurs_before_install_or_model_download (test_colab_t4.ColabNotebookTests.test_gpu_or_disk_preflight_failure_occurs_before_install_or_model_download) ... ok
+test_motion_demo_routes_around_paid_reference_and_neural_setup (test_colab_t4.ColabNotebookTests.test_motion_demo_routes_around_paid_reference_and_neural_setup) ... ok
+test_motion_routes_to_real_cli_and_reuses_saved_silent_preview (test_colab_t4.ColabNotebookTests.test_motion_routes_to_real_cli_and_reuses_saved_silent_preview) ... ok
+test_neural_commands_get_resource_receipts_without_monitoring_paid_api_only_calls (test_colab_t4.ColabNotebookTests.test_neural_commands_get_resource_receipts_without_monitoring_paid_api_only_calls) ... ok
+test_notebook_has_no_saved_outputs_and_all_cells_compile (test_colab_t4.ColabNotebookTests.test_notebook_has_no_saved_outputs_and_all_cells_compile) ... ok
+test_optional_motion_and_game_export_are_disabled_by_default (test_colab_t4.ColabNotebookTests.test_optional_motion_and_game_export_are_disabled_by_default) ... ok
+test_runtime_can_find_isolated_conda_and_setup_receives_no_api_credentials (test_colab_t4.ColabNotebookTests.test_runtime_can_find_isolated_conda_and_setup_receives_no_api_credentials) ... ok
+test_synthetic_search_routes_complete_cycle_bvh_and_duration_to_motion (test_colab_t4.ColabNotebookTests.test_synthetic_search_routes_complete_cycle_bvh_and_duration_to_motion) ... ok
+test_upload_can_skip_astra_and_reuse_without_upload_dialog (test_colab_t4.ColabNotebookTests.test_upload_can_skip_astra_and_reuse_without_upload_dialog) ... ok
+test_setup_exits_after_kernel_checks_before_model_downloads (test_colab_t4.ColabSetupTests.test_setup_exits_after_kernel_checks_before_model_downloads) ... ok
+test_turing_install_uses_xformers_and_skips_flash_attention (test_colab_t4.ColabSetupTests.test_turing_install_uses_xformers_and_skips_flash_attention) ... ok
+test_wrapper_preserves_home_and_strips_install_credentials (test_colab_t4.ColabSetupTests.test_wrapper_preserves_home_and_strips_install_credentials) ... ok
+test_bad_stops_and_reserved_colors (test_completion_colorizer.Tests.test_bad_stops_and_reserved_colors) ... ok
+test_board_receipt_bound_to_evidence (test_completion_colorizer.Tests.test_board_receipt_bound_to_evidence) ... ok
+test_feedback_rejects_unknown_or_duplicate_target (test_completion_colorizer.Tests.test_feedback_rejects_unknown_or_duplicate_target) ... ok
+test_projection_preserves_gate_counts_and_inherits_branch_state (test_completion_colorizer.Tests.test_projection_preserves_gate_counts_and_inherits_branch_state) ... ok
+test_range_and_interpolation (test_completion_colorizer.Tests.test_range_and_interpolation) ... ok
+test_status_overrides_gradient (test_completion_colorizer.Tests.test_status_overrides_gradient) ... ok
+test_actual_different_proportion_retarget_and_bounded_repair (test_contact_repair.ContactRepairBlenderTests.test_actual_different_proportion_retarget_and_bounded_repair) ... ok
+test_evaluation_does_not_reinfer_contacts_from_improved_output (test_contact_repair.ContactRepairTests.test_evaluation_does_not_reinfer_contacts_from_improved_output) ... ok
+test_folded_inner_limit_and_straight_bend_fallback (test_contact_repair.ContactRepairTests.test_folded_inner_limit_and_straight_bend_fallback) ... ok
+test_inference_records_selected_and_omitted_frames (test_contact_repair.ContactRepairTests.test_inference_records_selected_and_omitted_frames) ... ok
+test_invalid_settings_and_tracks_fail (test_contact_repair.ContactRepairTests.test_invalid_settings_and_tracks_fail) ... ok
+test_launcher_flag_is_opt_in_and_retarget_only (test_contact_repair.ContactRepairTests.test_launcher_flag_is_opt_in_and_retarget_only) ... ok
+test_pelvis_projection_is_bounded_and_does_not_hide_conflict (test_contact_repair.ContactRepairTests.test_pelvis_projection_is_bounded_and_does_not_hide_conflict) ... ok
+test_short_contact_candidate_is_explicitly_uncertain (test_contact_repair.ContactRepairTests.test_short_contact_candidate_is_explicitly_uncertain) ... ok
+test_two_link_solution_preserves_lengths_and_reaches_target (test_contact_repair.ContactRepairTests.test_two_link_solution_preserves_lengths_and_reaches_target) ... ok
+test_unreachable_goal_is_clamped_and_reported (test_contact_repair.ContactRepairTests.test_unreachable_goal_is_clamped_and_reported) ... ok
+test_bad_layout_fails_closed (test_dino_compat.DinoCompatTests.test_bad_layout_fails_closed) ... ok
+test_install_and_pre_affine_normalization (test_dino_compat.DinoCompatTests.test_install_and_pre_affine_normalization) ... ok
+test_old_and_new_layer_layouts (test_dino_compat.DinoCompatTests.test_old_and_new_layer_layouts) ... ok
+test_preflight_rejects_unsupported_resolution_before_loading_models (test_dino_compat.DinoCompatTests.test_preflight_rejects_unsupported_resolution_before_loading_models) ... ok
+test_preflight_runs_only_requested_resolution (test_dino_compat.DinoCompatTests.test_preflight_runs_only_requested_resolution) ... [DINOv3] Testing Transformers test feature extraction on CUDA
+[DINOv3] CUDA feature extraction OK: 512px, (1, 1029, 3)
+ok
+test_rotary_names (test_dino_compat.DinoCompatTests.test_rotary_names) ... ok
+test_bad_new_weights_never_installed (test_dino_weights.DinoTests.test_bad_new_weights_never_installed) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+ok
+test_config_and_extra_files_rejected (test_dino_weights.DinoTests.test_config_and_extra_files_rejected) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+[DINOv3] Pinned weight SHA-256 and configuration verified
+ok
+test_corrupt_cache_rejected_not_redownloaded (test_dino_weights.DinoTests.test_corrupt_cache_rejected_not_redownloaded) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+[DINOv3] Pinned weight SHA-256 and configuration verified
+ok
+test_local_pipeline_keeps_original_unchanged (test_dino_weights.DinoTests.test_local_pipeline_keeps_original_unchanged) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+[DINOv3] Pinned weight SHA-256 and configuration verified
+ok
+test_pinned_download_and_cache (test_dino_weights.DinoTests.test_pinned_download_and_cache) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+[DINOv3] Pinned weight SHA-256 and configuration verified
+[DINOv3] Verified cached pinned Meta weights
+ok
+test_symlink_and_approval_rejected (test_dino_weights.DinoTests.test_symlink_and_approval_rejected) ... [DINOv3] Downloading pinned licensed mirror (1.21 GB); terms: https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md
+[DINOv3] Pinned weight SHA-256 and configuration verified
+ok
+test_broken_container_is_rejected (test_game_starter.GameStarterTests.test_broken_container_is_rejected) ... ok
+test_external_resources_are_rejected_before_project_creation (test_game_starter.GameStarterTests.test_external_resources_are_rejected_before_project_creation) ... ok
+test_inspection_reports_skin_and_animation_metadata (test_game_starter.GameStarterTests.test_inspection_reports_skin_and_animation_metadata) ... ok
+test_invalid_authored_speed_hint_is_rejected (test_game_starter.GameStarterTests.test_invalid_authored_speed_hint_is_rejected) ... ok
+test_missing_explicit_clip_does_not_silently_select_another_animation (test_game_starter.GameStarterTests.test_missing_explicit_clip_does_not_silently_select_another_animation) ... ok
+test_named_action_library_enables_state_machine_and_keeps_speed_hints_distinct (test_game_starter.GameStarterTests.test_named_action_library_enables_state_machine_and_keeps_speed_hints_distinct) ... ok
+test_optional_nonobject_extras_preserve_single_clip_compatibility (test_game_starter.GameStarterTests.test_optional_nonobject_extras_preserve_single_clip_compatibility) ... ok
+test_package_preserves_source_and_does_not_claim_runtime_validation (test_game_starter.GameStarterTests.test_package_preserves_source_and_does_not_claim_runtime_validation) ... ok
+test_repeated_export_keeps_distinct_projects (test_game_starter.GameStarterTests.test_repeated_export_keeps_distinct_projects) ... ok
+test_static_unskinned_or_unanimated_assets_fail_early (test_game_starter.GameStarterTests.test_static_unskinned_or_unanimated_assets_fail_early) ... ok
+test_add_new_fit_script_to_old_world (test_godot_recovery.RecoveryTests.test_add_new_fit_script_to_old_world) ... ok
+test_error_detection (test_godot_recovery.RecoveryTests.test_error_detection) ... ok
+test_model_fit_and_camera_contract (test_godot_recovery.RecoveryTests.test_model_fit_and_camera_contract) ... ok
+test_old_capture_preserved (test_godot_recovery.RecoveryTests.test_old_capture_preserved) ... [Godot] Previous capture files preserved: /workspace/scratch/2ffda16e1ac0/super-trellis/tmp8meyxoke/capture-backups/capture-_gj9sz08
+ok
+test_preserve_assets_and_backup (test_godot_recovery.RecoveryTests.test_preserve_assets_and_backup) ... ok
+test_street_and_joint_contract (test_godot_recovery.RecoveryTests.test_street_and_joint_contract) ... ok
+test_street_kit_migrates_existing_world (test_godot_recovery.RecoveryTests.test_street_kit_migrates_existing_world) ... ok
+test_template_fixes (test_godot_recovery.RecoveryTests.test_template_fixes) ... ok
+test_async_failure_stops_checks_and_preserves_failed_stage (test_gpu_compat_check.GPUCompatCheckTests.test_async_failure_stops_checks_and_preserves_failed_stage) ... ok
+test_checks_pass_only_after_synchronization (test_gpu_compat_check.GPUCompatCheckTests.test_checks_pass_only_after_synchronization) ... ok
+test_dependency_banners_do_not_corrupt_stdout_receipt (test_gpu_compat_check.GPUCompatCheckTests.test_dependency_banners_do_not_corrupt_stdout_receipt) ... ok
+test_failure_receipt_retains_completed_checks_and_returns_nonzero (test_gpu_compat_check.GPUCompatCheckTests.test_failure_receipt_retains_completed_checks_and_returns_nonzero) ... ok
+test_missing_source_writes_failure_without_importing_torch (test_gpu_compat_check.GPUCompatCheckTests.test_missing_source_writes_failure_without_importing_torch) ... ok
+test_module_import_does_not_load_gpu_or_model_libraries (test_gpu_compat_check.GPUCompatCheckTests.test_module_import_does_not_load_gpu_or_model_libraries) ... ok
+test_source_revision_is_verified_before_execution (test_gpu_compat_check.GPUCompatCheckTests.test_source_revision_is_verified_before_execution) ... ok
+test_t4_pins_do_not_replace_the_standard_ampere_stack (test_gpu_compat_check.GPUCompatCheckTests.test_t4_pins_do_not_replace_the_standard_ampere_stack) ... ok
+test_t4_requires_matching_runtime_and_extension_versions (test_gpu_compat_check.GPUCompatCheckTests.test_t4_requires_matching_runtime_and_extension_versions) ... ok
+test_ciphertext_reopen_and_wrong_password (test_history_vault.VaultTests.test_ciphertext_reopen_and_wrong_password) ... ok
+test_concurrent_update_rejected (test_history_vault.VaultTests.test_concurrent_update_rejected) ... ok
+test_16gb_card_accepted_only_with_low_memory_profile (test_memory_launcher.MemoryNodePreflightTests.test_16gb_card_accepted_only_with_low_memory_profile) ... ok
+test_small_busy_and_recorded_planner_gpus_fail_before_inference (test_memory_launcher.MemoryNodePreflightTests.test_small_busy_and_recorded_planner_gpus_fail_before_inference) ... ok
+test_default_preserves_standard_settings (test_memory_launcher.MemoryTuiTests.test_default_preserves_standard_settings) ... ok
+test_history_keeps_profile_and_normalizes_conflicting_settings (test_memory_launcher.MemoryTuiTests.test_history_keeps_profile_and_normalizes_conflicting_settings) ... ok
+test_openai_planner_is_preserved_for_asset_generation (test_memory_launcher.MemoryTuiTests.test_openai_planner_is_preserved_for_asset_generation) ... ok
+test_profile_reaches_launcher_with_bounded_settings (test_memory_launcher.MemoryTuiTests.test_profile_reaches_launcher_with_bounded_settings) ... ok
+test_unsupported_workflows_never_launch (test_memory_launcher.MemoryTuiTests.test_unsupported_workflows_never_launch) ... ok
+test_flux_workers_use_correct_offload_and_write_actual_counter_fields (test_memory_profile.IsolatedRunnerTests.test_flux_workers_use_correct_offload_and_write_actual_counter_fields) ... ok
+test_trellis_worker_enforces_profile_and_releases_pipeline_before_export (test_memory_profile.IsolatedRunnerTests.test_trellis_worker_enforces_profile_and_releases_pipeline_before_export) ... ok
+test_ampere_preserves_native_checkpoint_precision_and_supported_backends (test_memory_profile.MemoryProfileTests.test_ampere_preserves_native_checkpoint_precision_and_supported_backends) ... ok
+test_cli_environment_and_explicit_selection (test_memory_profile.MemoryProfileTests.test_cli_environment_and_explicit_selection) ... ok
+test_cuda_preflight_checks_available_memory_and_preserves_standard_minimum (test_memory_profile.MemoryProfileTests.test_cuda_preflight_checks_available_memory_and_preserves_standard_minimum) ... ok
+test_cuda_telemetry_reports_allocator_scope (test_memory_profile.MemoryProfileTests.test_cuda_telemetry_reports_allocator_scope) ... ok
+test_direct_muse_calls_fail_before_downloads (test_memory_profile.MemoryProfileTests.test_direct_muse_calls_fail_before_downloads) ... ok
+test_effective_settings_preserve_lower_valid_triangle_budget (test_memory_profile.MemoryProfileTests.test_effective_settings_preserve_lower_valid_triangle_budget) ... ok
+test_normalization_notices_preserve_json_stdout (test_memory_profile.MemoryProfileTests.test_normalization_notices_preserve_json_stdout) ... ok
+test_profile_validation_and_explicit_override (test_memory_profile.MemoryProfileTests.test_profile_validation_and_explicit_override) ... ok
+test_real_offline_one_shot_uses_deterministic_draft_profile (test_memory_profile.MemoryProfileTests.test_real_offline_one_shot_uses_deterministic_draft_profile) ... ok
+test_turing_native_conversion_preserves_non_bfloat_models (test_memory_profile.MemoryProfileTests.test_turing_native_conversion_preserves_non_bfloat_models) ... ok
+test_turing_selects_both_supported_attention_backends_before_import (test_memory_profile.MemoryProfileTests.test_turing_selects_both_supported_attention_backends_before_import) ... ok
+test_unsupported_workflows_fail_before_workspace_or_model_access (test_memory_profile.MemoryProfileTests.test_unsupported_workflows_fail_before_workspace_or_model_access) ... ok
+test_direct_flux_stops_recorded_muse_and_passes_profile (test_memory_profile.WorkerRoutingTests.test_direct_flux_stops_recorded_muse_and_passes_profile) ... ok
+test_direct_trellis_clamps_before_subprocess_and_stops_recorded_muse (test_memory_profile.WorkerRoutingTests.test_direct_trellis_clamps_before_subprocess_and_stops_recorded_muse) ... ok
+test_checkpoint_paths_resolve_without_retrying_loading_failures (test_model_memory.StagingContractTests.test_checkpoint_paths_resolve_without_retrying_loading_failures) ... ok
+test_host_rss_report_has_scope_without_claiming_a_memory_cap (test_model_memory.StagingContractTests.test_host_rss_report_has_scope_without_claiming_a_memory_cap) ... ok
+test_staged_driver_cannot_replace_standard_profile_or_accept_eager_models (test_model_memory.StagingContractTests.test_staged_driver_cannot_replace_standard_profile_or_accept_eager_models) ... ok
+test_decoder_failure_stops_before_export_and_releases_pipeline_ownership (test_model_memory.TorchStagingTests.test_decoder_failure_stops_before_export_and_releases_pipeline_ownership) ... ok
+test_loader_failure_does_not_retry_or_continue_and_disposes_pipeline (test_model_memory.TorchStagingTests.test_loader_failure_does_not_retry_or_continue_and_disposes_pipeline) ... ok
+test_missing_late_checkpoint_fails_before_sampling_and_releases_encoder (test_model_memory.TorchStagingTests.test_missing_late_checkpoint_fails_before_sampling_and_releases_encoder) ... ok
+test_previous_models_and_parameter_storage_owners_die_before_next_load (test_model_memory.TorchStagingTests.test_previous_models_and_parameter_storage_owners_die_before_next_load) ... ok
+test_real_safetensors_staged_result_and_rng_match_eager_execution (test_model_memory.TorchStagingTests.test_real_safetensors_staged_result_and_rng_match_eager_execution) ... ok
+test_export_has_canonical_hierarchy_and_finite_consistent_channels (test_motion_search.MotionSearchTests.test_export_has_canonical_hierarchy_and_finite_consistent_channels) ... ok
+test_ik_matches_reachable_targets_and_keeps_foot_upright (test_motion_search.MotionSearchTests.test_ik_matches_reachable_targets_and_keeps_foot_upright) ... ok
+test_limits_reject_invalid_values_before_creating_outputs (test_motion_search.MotionSearchTests.test_limits_reject_invalid_values_before_creating_outputs) ... ok
+test_loop_export_closes_pose_and_retains_deliberate_root_travel (test_motion_search.MotionSearchTests.test_loop_export_closes_pose_and_retains_deliberate_root_travel) ... ok
+test_search_is_reproducible_and_improves_disclosed_score (test_motion_search.MotionSearchTests.test_search_is_reproducible_and_improves_disclosed_score) ... ok
+test_stance_foot_is_fixed_in_world_space (test_motion_search.MotionSearchTests.test_stance_foot_is_fixed_in_world_space) ... ok
+test_swing_joins_have_matching_velocity (test_motion_search.MotionSearchTests.test_swing_joins_have_matching_velocity) ... ok
+test_unreachable_target_is_reported_and_projected (test_motion_search.MotionSearchTests.test_unreachable_target_is_reported_and_projected) ... ok
+test_actual_armature_skin_animation_and_bullet_export (test_motion_studio.MotionStudioBlenderTests.test_actual_armature_skin_animation_and_bullet_export) ... ok
+test_bvh_preserves_channel_order_and_samples (test_motion_studio.MotionStudioDataTests.test_bvh_preserves_channel_order_and_samples) ... ok
+test_bvh_rejects_declared_excess_before_parsing_samples (test_motion_studio.MotionStudioDataTests.test_bvh_rejects_declared_excess_before_parsing_samples) ... ok
+test_bvh_rejects_nonfinite_and_inconsistent_data (test_motion_studio.MotionStudioDataTests.test_bvh_rejects_nonfinite_and_inconsistent_data) ... ok
+test_glb_inspection_requires_real_skin_metadata (test_motion_studio.MotionStudioDataTests.test_glb_inspection_requires_real_skin_metadata) ... ok
+test_glb_rejects_external_resources_and_duplicate_channels (test_motion_studio.MotionStudioDataTests.test_glb_rejects_external_resources_and_duplicate_channels) ... ok
+test_glb_rejects_size_disagreement_and_excess_vertices (test_motion_studio.MotionStudioDataTests.test_glb_rejects_size_disagreement_and_excess_vertices) ... ok
+test_invalid_modes_fail_before_binary_lookup_or_directory_creation (test_motion_studio.MotionStudioDataTests.test_invalid_modes_fail_before_binary_lookup_or_directory_creation) ... ok
+test_job_isolated_and_failed_receipt_preserved (test_motion_studio.MotionStudioDataTests.test_job_isolated_and_failed_receipt_preserved) ... ok
+test_mapping_aliases_are_target_to_source (test_motion_studio.MotionStudioDataTests.test_mapping_aliases_are_target_to_source) ... ok
+test_mapping_rejects_unknown_names_and_nonroot_hips (test_motion_studio.MotionStudioDataTests.test_mapping_rejects_unknown_names_and_nonroot_hips) ... ok
+test_parser_preserves_paths_with_spaces (test_motion_studio.MotionStudioDataTests.test_parser_preserves_paths_with_spaces) ... ok
+test_settings_are_bounded (test_motion_studio.MotionStudioDataTests.test_settings_are_bounded) ... ok
+test_audit_preserves_rejected_then_accepted_final_proposals (test_muse_engine.MuseTests.test_audit_preserves_rejected_then_accepted_final_proposals) ... [Muse] world: attempt 1/3, completion budget 4096
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] world: rejected response: $.cell_size_m is outside supported bounds
+[Muse] world: attempt 2/3, completion budget 8192
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+ok
+test_blueprint_interaction_priority (test_muse_engine.MuseTests.test_blueprint_interaction_priority) ... ok
+test_cuda_archive_links (test_muse_engine.MuseTests.test_cuda_archive_links) ... ok
+test_cuda_archive_rejects_escaping_link (test_muse_engine.MuseTests.test_cuda_archive_rejects_escaping_link) ... ok
+test_deep_profiles_and_vision_args (test_muse_engine.MuseTests.test_deep_profiles_and_vision_args) ... ok
+test_gpu_pid_accounting (test_muse_engine.MuseTests.test_gpu_pid_accounting) ... ok
+test_invalid_json_fails_closed (test_muse_engine.MuseTests.test_invalid_json_fails_closed) ... [Muse] world: attempt 1/3, completion budget 4096
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] world: rejected response: $ has missing or unexpected fields
+[Muse] world: attempt 2/3, completion budget 8192
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] world: rejected response: $ has missing or unexpected fields
+[Muse] world: attempt 3/3, completion budget 9001
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] world: rejected response: $ has missing or unexpected fields
+ok
+test_isolated_env_and_gpu_flags (test_muse_engine.MuseTests.test_isolated_env_and_gpu_flags) ... ok
+test_local_blueprint_repairs_preserve_original_and_pass_first_attempt (test_muse_engine.MuseTests.test_local_blueprint_repairs_preserve_original_and_pass_first_attempt) ... [Muse] gameplay_blueprint: attempt 1/3, completion budget 4096
+[Muse] gameplay_blueprint finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] gameplay_blueprint: repaired $.entities[2].size: Static prop collider limited to 0.15..30 m per axis; visual mesh is separate
+[Muse] gameplay_blueprint: repaired $.objectives[1]: Reach is a cumulative travel-distance action, not a named-target trigger
+ok
+test_quantum_state_augments_structured_prompt_and_sampling (test_muse_engine.MuseTests.test_quantum_state_augments_structured_prompt_and_sampling) ... [Muse] world: attempt 1/3, completion budget 16384
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+ok
+test_reasoning_only_retry (test_muse_engine.MuseTests.test_reasoning_only_retry) ... [Muse] world: attempt 1/3, completion budget 4096
+[Muse] world finish=length metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+[Muse] world: rejected response: Completion truncated or final content empty; reasoning alone is not a plan
+[Muse] world: attempt 2/3, completion budget 7799
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+ok
+test_repairs_never_hide_invalid_actor_or_malformed_static_geometry (test_muse_engine.MuseTests.test_repairs_never_hide_invalid_actor_or_malformed_static_geometry) ... ok
+test_schema_http_fallback_still_validates (test_muse_engine.MuseTests.test_schema_http_fallback_still_validates) ... [Muse] world: attempt 1/3, completion budget 4096
+[Muse] world: rejected response: HTTP 400
+[Muse] world: attempt 2/3, completion budget 8192
+[Muse] world finish=stop metrics={"predicted_per_second": 70, "draft_n": 20, "draft_n_accepted": 15}
+ok
+test_schema_numeric_bounds_and_types (test_muse_engine.MuseTests.test_schema_numeric_bounds_and_types) ... ok
+test_strict_json_rejects_duplicates_and_nonfinite_values (test_muse_engine.MuseTests.test_strict_json_rejects_duplicates_and_nonfinite_values) ... ok
+test_colorizer_feedback_reaches_later_layers_and_final_tree (test_nested_prompt_studio.ColorTests.test_colorizer_feedback_reaches_later_layers_and_final_tree) ... [PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-design
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | layer-node_0 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_4 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_8 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_8
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_1 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_3 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_5 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_5
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-mid
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_7 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_7
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_9 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_9
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_11 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_11
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_2 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_6 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_6
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_10 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_10
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-authored
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | composition | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-review
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+ok
+test_existing_expanded_tree_keeps_previous_identity (test_nested_prompt_studio.ColorTests.test_existing_expanded_tree_keeps_previous_identity) ... [PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | layer-node_0 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_4 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_8 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_8
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_1 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_3 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_5 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_5
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_7 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_7
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_9 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_9
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_11 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_11
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_2 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_6 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_6
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_10 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_10
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | composition | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+ok
+test_expanded_runtime_keeps_legacy_tree (test_nested_prompt_studio.ExpandedTests.test_expanded_runtime_keeps_legacy_tree) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+ok
+test_expanded_tree_distinct_micro_agents_and_live_ledger (test_nested_prompt_studio.ExpandedTests.test_expanded_tree_distinct_micro_agents_and_live_ledger) ... [PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | layer-node_0 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_4 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_8 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_8
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_1 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_3 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_5 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_5
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_7 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_7
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_9 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_9
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_11 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_11
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_2 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_6 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_6
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_10 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_10
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | composition | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+ok
+test_blocker_revises_only_target_leaf_then_recomposes (test_nested_prompt_studio.ReviewTests.test_blocker_revises_only_target_leaf_then_recomposes) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptForge] advanced_role_visual_bike_wheel / repair-node_4
+[PromptForge] advanced_role_visual_bike_wheel / composition-revised
+[PromptForge] advanced_role_visual_bike_wheel / review-01
+ok
+test_clean_tree_needs_only_one_review_and_resumes (test_nested_prompt_studio.ReviewTests.test_clean_tree_needs_only_one_review_and_resumes) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+ok
+test_completed_legacy_tree_is_not_reauthored (test_nested_prompt_studio.ReviewTests.test_completed_legacy_tree_is_not_reauthored) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+ok
+test_excessive_leaf_repairs_stop_before_any_revision (test_nested_prompt_studio.ReviewTests.test_excessive_leaf_repairs_stop_before_any_revision) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+ok
+test_integration_only_repair_and_final_review_has_prior_findings (test_nested_prompt_studio.ReviewTests.test_integration_only_repair_and_final_review_has_prior_findings) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptForge] advanced_role_visual_bike_wheel / composition-revised
+[PromptForge] advanced_role_visual_bike_wheel / review-01
+ok
+test_persistent_or_structural_blockers_never_publish_tree (test_nested_prompt_studio.ReviewTests.test_persistent_or_structural_blockers_never_publish_tree) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[PromptForge] advanced_role_visual_bike_wheel / repair-node_4
+[PromptForge] advanced_role_visual_bike_wheel / composition-revised
+[PromptForge] advanced_role_visual_bike_wheel / review-01
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+ok
+test_review_targets_cannot_collide_with_generated_ids (test_nested_prompt_studio.ReviewTests.test_review_targets_cannot_collide_with_generated_ids) ... ok
+test_bounded_profiles_and_excluded_trivial_requests (test_nested_prompt_studio.Tests.test_bounded_profiles_and_excluded_trivial_requests) ... ok
+test_checkpoint_reuses_and_recovers_partial_tree (test_nested_prompt_studio.Tests.test_checkpoint_reuses_and_recovers_partial_tree) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+ok
+test_cycles_unknown_parents_and_duplicate_objectives_rejected (test_nested_prompt_studio.Tests.test_cycles_unknown_parents_and_duplicate_objectives_rejected) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+ok
+test_different_subjects_get_different_generated_hierarchies (test_nested_prompt_studio.Tests.test_different_subjects_get_different_generated_hierarchies) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+ok
+test_generated_delimiters_are_literal_data (test_nested_prompt_studio.Tests.test_generated_delimiters_are_literal_data) ... ok
+test_model_authors_each_nested_layer_and_integration (test_nested_prompt_studio.Tests.test_model_authors_each_nested_layer_and_integration) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[PromptForge] advanced_role_visual_bike_wheel / composition
+ok
+test_reserved_dynamic_section_tag_is_rejected (test_nested_prompt_studio.Tests.test_reserved_dynamic_section_tag_is_rejected) ... [PromptForge] advanced_role_visual_bike_wheel / plan
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+ok
+test_image_model_check_returns_clean_json_without_generation (test_openai_image_cli.OpenAIImageCLITests.test_image_model_check_returns_clean_json_without_generation) ... ok
+test_image_quality_is_independent_of_16gb_mesh_quality_and_needs_no_gpu (test_openai_image_cli.OpenAIImageCLITests.test_image_quality_is_independent_of_16gb_mesh_quality_and_needs_no_gpu) ... ok
+test_image_request_requires_approval_before_adapter_call (test_openai_image_cli.OpenAIImageCLITests.test_image_request_requires_approval_before_adapter_call) ... ok
+test_output_outside_workspace_is_rejected_before_api_call (test_openai_image_cli.OpenAIImageCLITests.test_output_outside_workspace_is_rejected_before_api_call) ... ok
+test_animated_png_is_rejected (test_openai_images.OpenAIImageTests.test_animated_png_is_rejected) ... ok
+test_bad_envelopes_base64_and_image_count_keep_existing_outputs (test_openai_images.OpenAIImageTests.test_bad_envelopes_base64_and_image_count_keep_existing_outputs) ... ok
+test_encoded_and_decoded_limits_are_checked_before_image_loading (test_openai_images.OpenAIImageTests.test_encoded_and_decoded_limits_are_checked_before_image_loading) ... ok
+test_fully_transparent_png_fails_without_replacing_existing_outputs (test_openai_images.OpenAIImageTests.test_fully_transparent_png_fails_without_replacing_existing_outputs) ... ok
+test_generation_imports_no_local_inference_frameworks (test_openai_images.OpenAIImageTests.test_generation_imports_no_local_inference_frameworks) ... ok
+test_http_failure_never_retries_or_replaces_existing_outputs (test_openai_images.OpenAIImageTests.test_http_failure_never_retries_or_replaces_existing_outputs) ... ok
+test_image_model_environment_is_independent_from_text_model (test_openai_images.OpenAIImageTests.test_image_model_environment_is_independent_from_text_model) ... ok
+test_local_validation_errors_fail_before_any_paid_request (test_openai_images.OpenAIImageTests.test_local_validation_errors_fail_before_any_paid_request) ... ok
+test_metadata_and_usage_are_bounded_and_do_not_copy_secrets_or_base64 (test_openai_images.OpenAIImageTests.test_metadata_and_usage_are_bounded_and_do_not_copy_secrets_or_base64) ... ok
+test_model_access_check_is_metadata_only (test_openai_images.OpenAIImageTests.test_model_access_check_is_metadata_only) ... ok
+test_one_paid_request_uses_image_api_settings_and_preserves_png_alpha (test_openai_images.OpenAIImageTests.test_one_paid_request_uses_image_api_settings_and_preserves_png_alpha) ... ok
+test_opaque_return_is_not_misrepresented_as_transparent (test_openai_images.OpenAIImageTests.test_opaque_return_is_not_misrepresented_as_transparent) ... ok
+test_real_transport_selects_images_endpoint_and_larger_response_cap (test_openai_images.OpenAIImageTests.test_real_transport_selects_images_endpoint_and_larger_response_cap) ... ok
+test_wrong_format_dimensions_and_truncated_images_keep_existing_outputs (test_openai_images.OpenAIImageTests.test_wrong_format_dimensions_and_truncated_images_keep_existing_outputs) ... ok
+test_model_access_hints_are_actionable_without_echoing_remote_errors (test_openai_images.SharedHTTPBoundsTests.test_model_access_hints_are_actionable_without_echoing_remote_errors) ... ok
+test_planner_retains_small_default_and_image_can_request_a_larger_bound (test_openai_images.SharedHTTPBoundsTests.test_planner_retains_small_default_and_image_can_request_a_larger_bound) ... ok
+test_response_limit_cannot_be_disabled_or_increased_without_bound (test_openai_images.SharedHTTPBoundsTests.test_response_limit_cannot_be_disabled_or_increased_without_bound) ... ok
+test_asset_cli_saves_brief_and_requires_approved_api_call (test_openai_planner.OpenAIPlannerTests.test_asset_cli_saves_brief_and_requires_approved_api_call) ... ok
+test_duplicate_json_keys_are_not_accepted (test_openai_planner.OpenAIPlannerTests.test_duplicate_json_keys_are_not_accepted) ... ok
+test_http_error_never_echoes_key_and_is_not_retried (test_openai_planner.OpenAIPlannerTests.test_http_error_never_echoes_key_and_is_not_retried) ... ok
+test_incomplete_refusal_and_missing_final_output_fail_without_retry (test_openai_planner.OpenAIPlannerTests.test_incomplete_refusal_and_missing_final_output_fail_without_retry) ... ok
+test_local_schema_and_semantics_remain_enforced (test_openai_planner.OpenAIPlannerTests.test_local_schema_and_semantics_remain_enforced) ... ok
+test_malformed_response_envelopes_fail_with_controlled_errors (test_openai_planner.OpenAIPlannerTests.test_malformed_response_envelopes_fail_with_controlled_errors) ... ok
+test_model_preflight_is_metadata_only_and_missing_key_fails_early (test_openai_planner.OpenAIPlannerTests.test_model_preflight_is_metadata_only_and_missing_key_fails_early) ... ok
+test_openai_world_on_16gb_uses_hosted_plan_and_blueprint_only (test_openai_planner.OpenAIPlannerTests.test_openai_world_on_16gb_uses_hosted_plan_and_blueprint_only) ... [memory] 16gb profile: using draft geometry and textures
+ok
+test_receipt_contains_usage_and_no_credentials_or_reasoning (test_openai_planner.OpenAIPlannerTests.test_receipt_contains_usage_and_no_credentials_or_reasoning) ... ok
+test_responses_payload_uses_requested_model_strict_schema_and_bounded_budget (test_openai_planner.OpenAIPlannerTests.test_responses_payload_uses_requested_model_strict_schema_and_bounded_budget) ... ok
+test_no_wheels_does_not_fabricate_pair (test_production_control.MeshWorkshopTests.test_no_wheels_does_not_fabricate_pair) ... ok
+test_partition_and_articulated_rebuild (test_production_control.MeshWorkshopTests.test_partition_and_articulated_rebuild) ... ok
+test_dependency_gates_and_denominator (test_production_control.ProductionBoardTests.test_dependency_gates_and_denominator) ... ok
+test_hash_evidence_tampering (test_production_control.ProductionBoardTests.test_hash_evidence_tampering) ... ok
+test_live_role_dossier_progress_is_separate_from_mesh_generation (test_production_control.ProductionBoardTests.test_live_role_dossier_progress_is_separate_from_mesh_generation) ... ok
+test_all_five_specialists_are_exercised_and_checkpointed (test_prompt_compiler.CompilerTests.test_all_five_specialists_are_exercised_and_checkpointed) ... [Specialist] Planning specialist_requirements
+[Specialist] Planning specialist_assembly_motorcycle
+[Specialist] Planning specialist_motion_motorcycle
+[Specialist] Planning specialist_material_motorcycle_body
+[Specialist] Planning specialist_material_motorcycle_wheel
+[Specialist] Planning specialist_acceptance_motorcycle
+[Specialist] Reusing requirements
+[Agent] Reusing validated manifest.json
+[Agent] Reusing validated motorcycle graph; no prompt-driven cache invalidation
+ok
+test_context_budget_keeps_complete_original_input (test_prompt_compiler.CompilerTests.test_context_budget_keeps_complete_original_input) ... ok
+test_delimiters_in_project_data_are_not_packet_sections (test_prompt_compiler.CompilerTests.test_delimiters_in_project_data_are_not_packet_sections) ... ok
+test_every_runtime_stage_and_specialist_registered (test_prompt_compiler.CompilerTests.test_every_runtime_stage_and_specialist_registered) ... ok
+test_generated_prompt_tree_is_delivered_to_final_muse_request (test_prompt_compiler.CompilerTests.test_generated_prompt_tree_is_delivered_to_final_muse_request) ... [PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / plan
+[Muse] nested_prompt_plan: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_plan finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [..................] plan pending | running | plan | 0 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-design
+[Muse] nested_prompt_colorizer_design: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_colorizer_design finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | colorizer-design | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [..................]   3.7% 1/27 | running | layer-node_0 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_0
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_0 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]   7.4% 2/27 | running | layer-node_4 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_4
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_4 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#.................]  11.1% 3/27 | running | layer-node_8 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_8
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_8 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##................]  14.8% 4/27 | running | layer-node_1 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_1
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_1 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  18.5% 5/27 | running | layer-node_3 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_3
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_3 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [###...............]  22.2% 6/27 | running | layer-node_5 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_5
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_5 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-mid
+[Muse] nested_prompt_colorizer_feedback: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_colorizer_feedback finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | colorizer-feedback-mid | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [####..............]  25.9% 7/27 | running | layer-node_7 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_7
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_7 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  29.6% 8/27 | running | layer-node_9 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_9
+[Muse] nested_prompt_layer: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_layer finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_9 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#####.............]  33.3% 9/27 | running | layer-node_11 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_11
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_11 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [######............]  37.0% 10/27 | running | layer-node_2 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_2
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_2 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  40.7% 11/27 | running | layer-node_6 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_6
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_6 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#######...........]  44.4% 12/27 | running | layer-node_10 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / layer-node_10
+[Muse] nested_prompt_micro_agent: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_micro_agent finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | layer-node_10 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-authored
+[Muse] nested_prompt_colorizer_feedback: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_colorizer_feedback finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | colorizer-feedback-authored | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [########..........]  48.1% 13/27 | running | composition | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / composition
+[Muse] nested_prompt_compose: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_compose finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | composition | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / review-00
+[Muse] nested_prompt_review: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_review finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#########.........]  51.9% 14/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | review-00 | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel / colorizer-feedback-review
+[Muse] nested_prompt_colorizer_feedback: attempt 1/3, completion budget 32768
+[Muse] nested_prompt_colorizer_feedback finish=stop metrics={}
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [#################.]  96.3% 26/27 | running | colorizer-feedback-review | 6 micro-agents
+[PromptMesh] advanced_role_visual_bike_wheel [##################] 100.0% 27/27 | complete | publish | 6 micro-agents
+[PromptForge] advanced_role_visual_bike_wheel: 12 authored layers, 32480 characters, 19 new authoring passes
+[PromptMesh] 6 independent leaf micro-agents; adaptive capacity 29 layers / depth 7
+[Colorizer] 4 palette/feedback passes; immutable completion ranges applied
+[PromptForge] Prompt review: 0 initial blockers; 0 revised leaves; 0 advisories (not runtime acceptance)
+[Muse] advanced_role_visual_bike_wheel: attempt 1/3, completion budget 32768
+[Muse] advanced_role_visual_bike_wheel finish=stop metrics={}
+ok
+test_image_briefs_are_compact_and_menu_is_world_aware (test_prompt_compiler.CompilerTests.test_image_briefs_are_compact_and_menu_is_world_aware) ... ok
+test_legacy_final_graph_is_preserved (test_prompt_compiler.CompilerTests.test_legacy_final_graph_is_preserved) ... [Agent] Reusing validated manifest.json
+[Agent] Reusing validated motorcycle graph; no prompt-driven cache invalidation
+ok
+test_material_specialist_cannot_change_inventory (test_prompt_compiler.CompilerTests.test_material_specialist_cannot_change_inventory) ... ok
+test_retry_uses_specific_failure (test_prompt_compiler.CompilerTests.test_retry_uses_specific_failure) ... ok
+test_subject_category_overrides_unrelated_world_words (test_prompt_compiler.CompilerTests.test_subject_category_overrides_unrelated_world_words) ... ok
+test_actual_count_reallocates_detail (test_prompt_mesh.Tests.test_actual_count_reallocates_detail) ... ok
+test_adaptive_caps_and_depth (test_prompt_mesh.Tests.test_adaptive_caps_and_depth) ... ok
+test_blockers_never_complete (test_prompt_mesh.Tests.test_blockers_never_complete) ... ok
+test_colored_branch_inherits_blocking_child (test_prompt_mesh.Tests.test_colored_branch_inherits_blocking_child) ... ok
+test_gradient_and_ascii (test_prompt_mesh.Tests.test_gradient_and_ascii) ... ok
+test_parent_rollup_and_microagent (test_prompt_mesh.Tests.test_parent_rollup_and_microagent) ... ok
+test_quantum_json_cannot_break_bracket_sections (test_prompt_protocol.Tests.test_quantum_json_cannot_break_bracket_sections) ... ok
+test_repair_packet_is_structured (test_prompt_protocol.Tests.test_repair_packet_is_structured) ... ok
+test_structured_protocol_contains_required_surfaces (test_prompt_protocol.Tests.test_structured_protocol_contains_required_surfaces) ... ok
+test_cached_model_program_is_reexecuted_each_invocation (test_quantum_entropy.Tests.test_cached_model_program_is_reexecuted_each_invocation) ... [QuantumRGB] world_layout: H=1.000 JSD=0.00000 H=1.00000|JSD=0.000000|RGB=0.3333,0.3333,0.3333|d55032301efd888d
+[QuantumRGB] world_layout: H=1.000 JSD=0.00000 H=1.00000|JSD=0.000000|RGB=0.3333,0.3333,0.3333|d55032301efd888d
+ok
+test_generator_policy_is_long_structured_and_explicitly_executable (test_quantum_entropy.Tests.test_generator_policy_is_long_structured_and_explicitly_executable) ... ok
+test_program_validator_accepts_only_bounded_exact_execution_surface (test_quantum_entropy.Tests.test_program_validator_accepts_only_bounded_exact_execution_surface) ... ok
+test_real_pennylane_execution_when_runtime_is_available (test_quantum_entropy.Tests.test_real_pennylane_execution_when_runtime_is_available) ... skipped 'Pinned PennyLane runtime unavailable'
+test_sampling_governor_remains_bounded_and_review_is_conservative (test_quantum_entropy.Tests.test_sampling_governor_remains_bounded_and_review_is_conservative) ... ok
+test_signature_anchors_change_with_generation_identity (test_quantum_entropy.Tests.test_signature_anchors_change_with_generation_identity) ... ok
+test_actual_child_allocation_is_measured_and_missing_gpu_is_not_zero (test_resource_monitor.ResourceMonitorTests.test_actual_child_allocation_is_measured_and_missing_gpu_is_not_zero) ... ok
+test_actual_grandchild_is_included_and_row_cap_does_not_cap_peak_tracking (test_resource_monitor.ResourceMonitorTests.test_actual_grandchild_is_included_and_row_cap_does_not_cap_peak_tracking) ... ok
+test_existing_measurement_is_never_overwritten (test_resource_monitor.ResourceMonitorTests.test_existing_measurement_is_never_overwritten) ... ok
+test_failed_logged_command_keeps_resource_receipt_without_secrets (test_resource_monitor.ResourceMonitorTests.test_failed_logged_command_keeps_resource_receipt_without_secrets) ... ok
+test_gpu_protocol_handles_unknown_fields_and_rejects_impossible_readings (test_resource_monitor.ResourceMonitorTests.test_gpu_protocol_handles_unknown_fields_and_rejects_impossible_readings) ... ok
+test_project_packages_verified_resource_summaries_and_samples (test_resource_monitor.ResourceMonitorTests.test_project_packages_verified_resource_summaries_and_samples) ... ok
+test_sampler_exit_after_one_valid_sample_reports_partial_gpu_coverage (test_resource_monitor.ResourceMonitorTests.test_sampler_exit_after_one_valid_sample_reports_partial_gpu_coverage) ... ok
+test_simulated_gpu_stream_preserves_peak_and_monitor_process_exits (test_resource_monitor.ResourceMonitorTests.test_simulated_gpu_stream_preserves_peak_and_monitor_process_exits) ... ok
+test_stat_parser_handles_parentheses_and_pid_reuse_is_not_followed (test_resource_monitor.ResourceMonitorTests.test_stat_parser_handles_parentheses_and_pid_reuse_is_not_followed) ... ok
+test_analytical_rigid_skin_is_preserved_and_wrong_joint_skin_is_measurably_bad (test_rig_audit.RigAuditBlenderTests.test_analytical_rigid_skin_is_preserved_and_wrong_joint_skin_is_measurably_bad) ... ok
+test_known_scale_and_collapse_are_distinct_measurements (test_rig_audit.RigAuditNumericalTests.test_known_scale_and_collapse_are_distinct_measurements) ... ok
+test_near_collinear_rest_triangle_is_not_reported_as_a_new_collapse (test_rig_audit.RigAuditNumericalTests.test_near_collinear_rest_triangle_is_not_reported_as_a_new_collapse) ... ok
+test_rest_degeneracy_is_counted_and_excluded_not_divided_by_zero (test_rig_audit.RigAuditNumericalTests.test_rest_degeneracy_is_counted_and_excluded_not_divided_by_zero) ... ok
+test_rigid_rotation_that_reverses_normal_has_no_deformation (test_rig_audit.RigAuditNumericalTests.test_rigid_rotation_that_reverses_normal_has_no_deformation) ... ok
+test_threshold_and_topology_failures_are_explicit (test_rig_audit.RigAuditNumericalTests.test_threshold_and_topology_failures_are_explicit) ... ok
+test_duplicate_positive_joints_and_influence_budget_are_separate (test_rig_audit.RigAuditSkinTests.test_duplicate_positive_joints_and_influence_budget_are_separate) ... ok
+test_hierarchy_cycle_is_reviewed_without_passing_to_blender (test_rig_audit.RigAuditSkinTests.test_hierarchy_cycle_is_reviewed_without_passing_to_blender) ... ok
+test_interleaved_and_sparse_accessor_values_match_literal_data (test_rig_audit.RigAuditSkinTests.test_interleaved_and_sparse_accessor_values_match_literal_data) ... ok
+test_original_bad_weights_are_reported_without_normalizing (test_rig_audit.RigAuditSkinTests.test_original_bad_weights_are_reported_without_normalizing) ... ok
+test_valid_integer_weights_are_decoded_before_sum_and_influence_checks (test_rig_audit.RigAuditSkinTests.test_valid_integer_weights_are_decoded_before_sum_and_influence_checks) ... ok
+test_worker_failure_preserves_source_and_separate_attempt_receipt (test_rig_audit.RigAuditSkinTests.test_worker_failure_preserves_source_and_separate_attempt_receipt) ... ok
+test_duplicate_and_unsafe_identifiers_are_rejected (test_world_prompt_studio.WorldDossierTests.test_duplicate_and_unsafe_identifiers_are_rejected) ... ok
+test_invalid_dossier_is_not_checkpointed (test_world_prompt_studio.WorldDossierTests.test_invalid_dossier_is_not_checkpointed) ... [World prompt studio] 1/2 entity_player_asset
+ok
+test_plans_selected_visuals_and_reuses_identical_checkpoints (test_world_prompt_studio.WorldDossierTests.test_plans_selected_visuals_and_reuses_identical_checkpoints) ... [World prompt studio] 1/3 entity_player_asset
+[World prompt studio] 2/3 entity_menu_portal
+[World prompt studio] 3/3 menu_portal
+[World prompt studio] 1/3 entity_player_asset
+[World prompt studio] 2/3 entity_menu_portal
+[World prompt studio] 3/3 menu_portal
+[World prompt studio] 1/3 entity_player_asset
+[World prompt studio] 2/3 entity_menu_portal
+[World prompt studio] 3/3 menu_portal
+ok
+test_provided_image_skips_unused_generation_dossier (test_world_prompt_studio.WorldDossierTests.test_provided_image_skips_unused_generation_dossier) ... [World prompt studio] 1/3 entity_player_asset
+[World prompt studio] 2/3 entity_menu_portal
+[World prompt studio] 3/3 menu_portal
+ok
+test_routes_actual_subject_and_preserves_namespaces (test_world_prompt_studio.WorldDossierTests.test_routes_actual_subject_and_preserves_namespaces) ... ok
+test_lighting (test_world_qa.WorldQATests.test_lighting) ... ok
+test_tuning (test_world_qa.WorldQATests.test_tuning) ... ok
+test_variant (test_world_qa.WorldQATests.test_variant) ... ok
+
+----------------------------------------------------------------------
+Ran 327 tests in 40.985s
+
+OK (skipped=1)

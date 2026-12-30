@@ -112,14 +112,17 @@ already validates/maps the input bones; expand this into a portable passport.
 **Measure:** explain each unsupported mapping before rendering, then verify
 known poses after conversion. **Hardware:** CPU metadata and matrix math.
 
-### 09. A deformation stress test before export — Proposed
+### 09. A deformation stress test before export — Prototype
 
 **Problem:** bad weights often appear only after an animator starts work.
-**Mechanism:** pose a character through a bounded set of bends and twists;
-measure inverted triangles, excessive stretch and changes in local volume.
-Present the worst frames beside the relevant weight regions. **Measure:**
-catch known shoulder/knee failures without rejecting intentional stylization.
-**Hardware:** CPU Blender for small meshes; optional GPU preview.
+**Mechanism:** the new [rig audit](RIG_AUDIT.md) checks original weight accessors,
+then poses a character through bounded bends and twists in CPU Blender. It
+measures rest-relative edge stretch and triangle-area collapse, identifies
+affected vertices and renders a pose sheet. A rotated normal is not treated
+as proof of an inverted triangle. **Measure:** a normalized wrong-joint skin
+must be distinguished from an analytically rigid fixture; unsupported anatomy
+must report limited coverage. Broader anatomy and volume tests remain future
+work. **Hardware:** CPU Blender; report-only by default.
 
 ### 10. A bone-space debugger that explains retarget errors — Prototype
 
@@ -142,14 +145,17 @@ then export the best BVH and all scores. See
 stance sliding, contact height, joint limits, speed error and smoothness.
 **Hardware:** CPU only. It generates synthetic motion, not recorded mocap.
 
-### 12. Contact-first retarget repair — Proposed
+### 12. Contact-first retarget repair — Prototype
 
 **Problem:** retargeting onto different proportions reintroduces foot sliding.
-**Mechanism:** preserve a contact timeline from the source, then solve pelvis
-and limb adjustments on the destination while penalizing deviations from the
-original motion. Current source-gait IK is a foundation, not this destination
-repair solver. **Measure:** destination foot sliding and joint-limit violations
-before/after, including stair contacts. **Hardware:** CPU optimization first.
+**Mechanism:** [contact repair](CONTACT_REPAIR.md) now freezes inferred stance
+intervals from the unedited destination and uses bounded pelvis/two-link leg
+corrections. It preserves the source and reports omitted contacts, clamp events,
+unreachable targets and residuals. **Measure:** the same destination stance
+frames before/after, including an actual changed-proportion Blender fixture;
+transition displacement and all-frame speed remain separate tradeoffs. Semantic
+contact inference, stairs and dynamic balance remain future work.
+**Hardware:** CPU kinematics and Blender pose evaluation.
 
 ### 13. Motion editing through explicit intent constraints — Proposed
 
@@ -169,12 +175,19 @@ approved transitions as a graph. **Measure:** seam velocity/acceleration,
 contact continuity and controller responsiveness. **Hardware:** CPU for small
 libraries; a learned transition model would need its own evaluation plan.
 
+The [four-action library](ANIMATION_LIBRARY.md) and actual Godot state graph
+now provide a measured foundation: whole-cycle clips, loop endpoint and
+sampled-velocity checks, state selection and bounded crossfades. They do not
+yet optimize contact phases or balance across action changes; this compiler
+remains a research direction.
+
 ### 15. Motion regressions with visible failure frames — Prototype
 
 **Problem:** animation bugs can pass file-format and syntax tests.
 **Mechanism:** keep canonical clips, mapped poses and numerical contact tests;
 add a small rendered contact sheet only when a motion-affecting change occurs.
-Existing IK/BVH tests and actual Blender evidence are the first layer.
+Existing IK/BVH tests, the rendered rig stress sheet, altered-proportion
+contact evidence and actual Godot state/bone checks now provide that first layer.
 **Measure:** intentionally introduced axis, unit and root-offset mistakes are
 detected. **Hardware:** fast CPU math plus a bounded render job.
 
@@ -381,7 +394,10 @@ user files and measured execution without reading hidden logs. **Hardware:** CPU
 **Problem:** a Colab disconnect or out-of-memory report lacks enough context
 to reproduce. **Mechanism:** package public settings, stage status, bounded
 redacted logs and hardware readings without credentials or weights. Current
-job manifests and log handling supply a foundation. **Measure:** reproduce a
+job manifests and log handling supply a foundation. The new
+[resource monitor](RESOURCE_MONITOR.md) preserves a bounded host/device timeline,
+summary and failed-command status, with explicit unavailable GPU readings.
+**Measure:** reproduce a
 known failure from the capsule and verify secrets are absent. **Hardware:**
 CPU packaging and small persistent storage.
 
@@ -415,10 +431,11 @@ the current CPU evidence is useful but cannot substitute for a T4 run.
 ## What should be built next
 
 The highest-value next gates are an actual T4 end-to-end generation/export
-measurement, destination contact repair, guided rig landmarks, a deformation
-stress suite, and a small library of loopable action transitions. Those five
-reduce concrete failure modes before expanding into learned mocap, active
-ragdolls or open-ended world generation.
+measurement using the new telemetry, guided rig landmarks, a broader rig
+deformation benchmark, stride/contact synchronization in the game controller,
+and phase-aware transition optimization. The new contact repair, stress audit
+and four-action library make these gaps concrete; they do not establish
+arbitrary anatomy support, dynamic balance or a universal memory guarantee.
 
 The machine-readable index is [`creation_lab_ideas.json`](creation_lab_ideas.json).
 The runnable motion workflow is documented in [`MOTION_STUDIO.md`](MOTION_STUDIO.md),

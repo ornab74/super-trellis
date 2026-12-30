@@ -330,7 +330,7 @@ def inspect_video(path, ffprobe, width, height, fps, frames):
 
 def run_job(*, output_root, mode="demo", input_glb=None, bvh=None, bone_map=None,
             motion="walk", duration=4.0, fps=12, width=640, height=480, seed=42,
-            render=True, physics=True, blender_bin=None, ffmpeg_bin=None):
+            render=True, physics=True, blender_bin=None, ffmpeg_bin=None, repair_contacts=False):
     frames = validate_settings(mode, motion, duration, fps, width, height, seed)
     if mode == "rig" and input_glb is None:
         raise ValueError("rig mode requires --input with an upright humanoid GLB")
@@ -340,8 +340,10 @@ def run_job(*, output_root, mode="demo", input_glb=None, bvh=None, bone_map=None
         raise ValueError("retarget mode requires --bvh")
     if mode != "retarget" and (bvh is not None or bone_map is not None):
         raise ValueError("BVH and bone mappings are only accepted by retarget mode")
-    if type(render) is not bool or type(physics) is not bool:
-        raise ValueError("render and physics must be booleans")
+    if any(type(value) is not bool for value in (render, physics, repair_contacts)):
+        raise ValueError("render, physics and repair_contacts must be booleans")
+    if repair_contacts and mode != "retarget":
+        raise ValueError("Contact repair is currently supported only in retarget mode")
     sources, source_info, mapping = {}, {}, None
     if input_glb is not None:
         sources["input_glb"] = _regular_file(input_glb, ".glb", MAX_GLB_BYTES)
@@ -368,7 +370,7 @@ def run_job(*, output_root, mode="demo", input_glb=None, bvh=None, bone_map=None
     config = {"format": "trellis-motion-job-v1", "mode": mode, "motion": motion,
               "duration": duration, "fps": fps, "width": width, "height": height,
               "seed": seed, "frames": frames, "render": render, "physics": physics,
-              "mapping": mapping, "source_info": source_info}
+              "repair_contacts": repair_contacts, "mapping": mapping, "source_info": source_info}
     provenance = {}
     for key, source in sources.items():
         destination = job / {"input_glb": "source.glb", "bvh": "source.bvh", "bone_map": "source_bone_map.json"}[key]
@@ -378,7 +380,7 @@ def run_job(*, output_root, mode="demo", input_glb=None, bvh=None, bone_map=None
     (job / "job.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     receipt = {"format": "trellis-motion-receipt-v1", "status": "running", "job_dir": str(job),
                "mode": mode, "sources": provenance, "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-               "requested": {key: config[key] for key in ("motion", "duration", "fps", "width", "height", "render", "physics", "seed")}}
+               "requested": {key: config[key] for key in ("motion", "duration", "fps", "width", "height", "render", "physics", "seed", "repair_contacts")}}
     started = time.monotonic()
     try:
         worker = Path(__file__).with_name("blender_motion_worker.py").resolve()
@@ -403,7 +405,7 @@ def run_job(*, output_root, mode="demo", input_glb=None, bvh=None, bone_map=None
             receipt["video_validation"] = inspect_video(job / "preview.mp4", ffprobe, width, height, fps, frames)
             shutil.copyfile(rendered[frames // 3], job / "poster.png")
         receipt["outputs"] = {}
-        for name in ("character.glb", "scene.blend", "preview.mp4", "poster.png", "bone_map.example.json", "physics_samples.json"):
+        for name in ("character.glb", "scene.blend", "preview.mp4", "poster.png", "bone_map.example.json", "physics_samples.json", "contact_repair.json"):
             path = job / name
             if path.is_file():
                 receipt["outputs"][name] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
@@ -432,6 +434,8 @@ def create_parser():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-render", action="store_false", dest="render")
     parser.add_argument("--no-physics", action="store_false", dest="physics")
+    parser.add_argument("--repair-contacts", action="store_true",
+                        help="Opt-in bounded kinematic stance repair after BVH retargeting; writes before/after metrics")
     parser.add_argument("--blender-bin")
     parser.add_argument("--ffmpeg-bin")
     return parser

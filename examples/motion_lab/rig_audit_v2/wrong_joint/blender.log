@@ -1,0 +1,78 @@
+23:18:36 | INFO: Data are loaded, start creating Blender stuff
+23:18:36 | INFO: Blender create Mesh node known_rigid_cube
+23:18:36 | INFO: glTF import finished in 0.00s
+AUDIT_POSE 1/13 rest edges=0 areas=0
+AUDIT_POSE 2/13 forearm.L bend X -45deg edges=2 areas=0
+AUDIT_POSE 3/13 forearm.L bend X +45deg edges=6 areas=0
+AUDIT_POSE 4/13 forearm.L bend Z -45deg edges=6 areas=0
+AUDIT_POSE 5/13 forearm.L bend Z +45deg edges=2 areas=0
+AUDIT_POSE 6/13 forearm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 7/13 forearm.L twist Y +30deg edges=0 areas=0
+AUDIT_POSE 8/13 upper_arm.L bend X -45deg edges=0 areas=0
+AUDIT_POSE 9/13 upper_arm.L bend X +45deg edges=0 areas=0
+AUDIT_POSE 10/13 upper_arm.L bend Z -45deg edges=0 areas=0
+AUDIT_POSE 11/13 upper_arm.L bend Z +45deg edges=0 areas=0
+AUDIT_POSE 12/13 upper_arm.L twist Y -30deg edges=0 areas=0
+AUDIT_POSE 13/13 upper_arm.L twist Y +30deg edges=0 areas=0
+Blender 4.3.2
+Fra:13 Mem:24.95M (Peak 24.95M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_1_known_rigid_cube
+Fra:13 Mem:24.95M (Peak 24.95M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label
+Fra:13 Mem:25.00M (Peak 25.00M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.001
+Fra:13 Mem:25.29M (Peak 25.29M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_3_known_rigid_cube
+Fra:13 Mem:25.29M (Peak 25.29M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.002
+Fra:13 Mem:25.48M (Peak 25.48M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.003
+Fra:13 Mem:25.77M (Peak 25.77M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_4_known_rigid_cube
+Fra:13 Mem:25.77M (Peak 25.77M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.004
+Fra:13 Mem:25.95M (Peak 25.95M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.005
+Fra:13 Mem:26.24M (Peak 26.24M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | frame_2_known_rigid_cube
+Fra:13 Mem:26.24M (Peak 26.24M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.006
+Fra:13 Mem:26.42M (Peak 26.42M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.007
+Fra:13 Mem:26.71M (Peak 26.71M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.008
+Fra:13 Mem:26.90M (Peak 26.90M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.009
+Fra:13 Mem:27.59M (Peak 27.59M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Audit label.010
+Fra:13 Mem:28.26M (Peak 28.26M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:13 Mem:19.01M (Peak 28.26M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Waiting for render to start
+Fra:13 Mem:19.01M (Peak 28.26M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:13 Mem:19.01M (Peak 28.26M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Scene
+Fra:13 Mem:19.01M (Peak 28.26M) | Time:00:00.03 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Shaders
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Procedurals
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Background
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Camera
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Meshes Flags
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Objects
+Fra:13 Mem:19.09M (Peak 28.26M) | Time:00:00.04 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:13 Mem:19.10M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:13 Mem:19.10M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Particle Systems
+Fra:13 Mem:19.10M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:13 Mem:19.10M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Meshes
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.04 | Mem:0.01M, Peak:0.01M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.04 | Mem:1.01M, Peak:1.01M | Scene, ViewLayer | Updating Scene BVH | Building BVH 0%
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.05 | Mem:2.31M, Peak:3.32M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:13 Mem:19.60M (Peak 28.26M) | Time:00:00.05 | Mem:2.31M, Peak:3.32M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:2.31M, Peak:3.32M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:3.96M, Peak:3.96M | Scene, ViewLayer | Updating Objects Flags
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:3.96M, Peak:3.96M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:3.96M, Peak:3.96M | Scene, ViewLayer | Updating Images
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:3.96M, Peak:3.96M | Scene, ViewLayer | Updating Camera Volume
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:3.96M, Peak:3.96M | Scene, ViewLayer | Updating Lookup Tables
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:4.04M, Peak:4.04M | Scene, ViewLayer | Updating Lights
+Fra:13 Mem:21.24M (Peak 28.26M) | Time:00:00.06 | Mem:4.04M, Peak:4.04M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:13 Mem:27.35M (Peak 31.36M) | Time:00:00.19 | Mem:10.15M, Peak:10.15M | Scene, ViewLayer | Updating Integrator
+Fra:13 Mem:27.35M (Peak 31.36M) | Time:00:00.19 | Mem:10.15M, Peak:10.15M | Scene, ViewLayer | Updating Film
+Fra:13 Mem:27.36M (Peak 31.36M) | Time:00:00.19 | Mem:10.07M, Peak:10.15M | Scene, ViewLayer | Updating Lookup Tables
+Fra:13 Mem:27.36M (Peak 31.36M) | Time:00:00.19 | Mem:10.15M, Peak:10.15M | Scene, ViewLayer | Updating Baking
+Fra:13 Mem:27.36M (Peak 31.36M) | Time:00:00.19 | Mem:10.15M, Peak:10.15M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:13 Mem:27.36M (Peak 31.36M) | Time:00:00.19 | Mem:10.15M, Peak:10.15M | Scene, ViewLayer | Sample 0/16
+Fra:13 Mem:80.76M (Peak 80.76M) | Time:00:00.72 | Remaining:00:07.81 | Mem:63.55M, Peak:63.55M | Scene, ViewLayer | Sample 1/16
+Fra:13 Mem:104.49M (Peak 151.95M) | Time:00:04.15 | Mem:63.55M, Peak:63.55M | Scene, ViewLayer | Sample 16/16
+Fra:13 Mem:104.49M (Peak 151.95M) | Time:00:04.15 | Mem:63.55M, Peak:63.55M | Scene, ViewLayer | Finished
+Saved: '/workspace/scratch/2ffda16e1ac0/rig_audit_runs/final/wrong_joint/rig-audit-20261230T041834Z-c0f34f7d/contact_sheet.png'
+Time: 00:04.31 (Saving: 00:00.15)
+
+Info: Saved "audit_scene.blend"
+RIG_AUDIT_COMPLETE {"poses": 13, "review_required": true}
+
+Blender quit

@@ -106,11 +106,39 @@ func _block(label: String, size: Vector3, at: Vector3, color: Color) -> void:
 func _process(delta: float) -> void:
     camera.position = camera.position.lerp(actor.position + Vector3(0.0, 3.5, 6.0), minf(1.0, delta*8.0))
     camera.look_at(actor.position + Vector3(0.0, 1.0, 0.0))
-    status.text = "Speed %.2f m/s   |   Ground %s   |   Clip %s   |   Loop endpoints %s" % [Vector2(actor.velocity.x, actor.velocity.z).length(), str(actor.is_on_floor()), str(actor.get("selected_clip")), str(actor.get("loop_verified"))]
+    status.text = "Speed %.2f m/s   |   Ground %s   |   State %s   |   Clip %s" % [Vector2(actor.velocity.x, actor.velocity.z).length(), str(actor.is_on_floor()), str(actor.get("action_state")), str(actor.get("selected_clip"))]
+
+func _action_checks() -> Dictionary:
+    var transitions: Array = actor.get("action_transitions")
+    var sequence: Array[String] = []
+    for transition in transitions:
+        sequence.append(str(transition["to"]))
+    var required: Array[String] = ["idle", "walk", "run", "jump", "landing", "idle"]
+    var clips: Dictionary = actor.get("action_clips")
+    var changes: Dictionary = actor.get("state_pose_deltas")
+    var samples: Dictionary = actor.get("state_pose_samples")
+    var observed: Dictionary = actor.get("state_observed_clips")
+    var player: AnimationPlayer = actor.get("animation")
+    var poses_change: bool = true
+    var correct_sources: bool = true
+    for state in ["idle", "walk", "run", "jump", "landing"]:
+        poses_change = poses_change and float(changes.get(state, 0.0)) > 0.01 and int(samples.get(state, 0)) >= 3
+        var source: String = "idle" if state == "landing" else state
+        correct_sources = correct_sources and str(clips.get(source, "missing")) in observed.get(state, [])
+    var loops_valid: bool = true
+    for state in ["idle", "walk", "run"]:
+        loops_valid = loops_valid and player.get_animation(clips[state]).loop_mode == Animation.LOOP_LINEAR
+    return {"action_sequence": sequence == required,
+            "actual_source_clips_selected": correct_sources,
+            "bone_poses_change_in_every_state": poses_change,
+            "named_gaits_loop": loops_valid,
+            "jump_is_one_shot": player.get_animation(clips["jump"]).loop_mode == Animation.LOOP_NONE,
+            "crossfades_used": int(actor.get("blended_transitions")) >= 4,
+            "bounded_pose_steps_during_blends": float(actor.get("max_blend_bone_step")) < 0.45}
 
 func _physics_process(_delta: float) -> void:
     tick += 1
-    if smoke and tick == 245:
+    if smoke and tick == 360:
         var travel: float = Vector2(actor.position.x, actor.position.z).length()
         var checks: Dictionary = {
             "skinned_mesh_loaded": int(actor.get("imported_skins")) > 0,
@@ -123,6 +151,11 @@ func _physics_process(_delta: float) -> void:
             "floor_collision": int(actor.get("floor_contacts")) > 30,
             "finished_above_ground": actor.position.y > -0.05,
         }
+        var library_enabled: bool = bool(actor.get("action_library_enabled"))
+        if bool(actor.get("action_library_expected")):
+            checks["expected_action_library_loaded"] = library_enabled
+        if library_enabled:
+            checks.merge(_action_checks())
         var passed: bool = true
         for value in checks.values():
             passed = passed and bool(value)
@@ -138,6 +171,15 @@ func _physics_process(_delta: float) -> void:
             "loop_endpoint_compatible": actor.get("loop_verified"),
             "source_root_speed_m_s": actor.get("source_root_speed"),
             "controller_walk_speed_m_s": actor.get("walk_speed"),
+            "controller_run_speed_m_s": actor.get("run_speed"),
+            "action_library_enabled": library_enabled,
+            "action_clips": actor.get("action_clips"),
+            "action_transitions": actor.get("action_transitions"),
+            "state_bone_pose_delta_rad": actor.get("state_pose_deltas"),
+            "state_pose_samples": actor.get("state_pose_samples"),
+            "state_observed_clips": actor.get("state_observed_clips"),
+            "blended_transitions": actor.get("blended_transitions"),
+            "max_blend_bone_step_rad": actor.get("max_blend_bone_step"),
             "scope": "real headless import, animation loading and character physics; no rendered-frame quality claim"}
         var output := FileAccess.open("res://smoke_report.json", FileAccess.WRITE)
         output.store_string(JSON.stringify(report, "  ")+"\n")
